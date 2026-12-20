@@ -1,0 +1,76 @@
+# CLAUDE.md — RentPlay
+
+P2P marketplace for renting PlayStation 4/5 consoles in Uzbekistan (UZS). The full spec (TZ, in Uzbek) is
+`docs/TZ.md`; progress and the stage list are in `docs/ROADMAP.md`.
+
+## Working with the owner
+
+- The owner is **learning backend development** (Python + FastAPI). This is their first real project.
+- **Claude writes all the code.** The owner does not want homework or to type code themselves.
+- After each step, explain **in Uzbek** what was done, **why**, and what each file or concept is for:
+  the reasoning, the security/business rule behind it, and the TZ section it comes from.
+  Tables and short code fragments help. Explanations are how they learn, so don't skip them.
+- Communicate in Uzbek.
+
+## Stack (deliberate deviation from the TZ)
+
+The TZ says NestJS + Prisma. The owner chose **FastAPI** instead. The architecture and business rules stay as in the TZ.
+
+FastAPI · SQLAlchemy 2 (async, asyncpg) · Alembic · Pydantic v2 · PostgreSQL 16 · pytest.
+Later: Redis + ARQ (background jobs, rate limiting), Next.js frontend.
+
+## Layout and conventions
+
+```
+backend/app/
+├── core/          config, database (Base + UUID/timestamp mixins), security, exceptions, pagination, phone, sms
+├── modules/<x>/   models.py · schemas.py · service.py (ALL business rules) · router.py (thin) · dependencies.py
+├── api/router.py  register every module router here
+├── models.py      import every module's models here (Alembic autogenerate needs it)
+└── cli.py         server commands (create-superadmin)
+```
+
+- The service layer raises `AppError` subclasses (`core/exceptions.py`), never `HTTPException`.
+  Error format: `{"error": {"code", "message"}}`. Messages are in Uzbek.
+- One `commit` per public service method. Audit records (`audit.service.record`) go in the same transaction.
+- Money is an integer in tiyin. UUID PKs. `created_at`/`updated_at` everywhere. Phones are normalized to `+998XXXXXXXXX`.
+- Protect routes with `CurrentUser`/`CurrentAuth`. For roles, use `require_roles(...)` at router level when possible.
+- Comments and docstrings are in Uzbek.
+
+## Migrations
+
+- `alembic revision --autogenerate -m "..."`. **Always review the generated file**, then test
+  `upgrade` → `downgrade -1` → `upgrade`.
+- Migrations must be data-safe (expand → migrate → contract). The test suite downgrades to base with data present.
+- Never edit an applied migration after the project is deployed. Until then, it is allowed when needed.
+
+## Tests
+
+- `cd backend && pytest`. Tests use the separate DB `rentplay_test` (override with `TEST_DATABASE_URL`) and truncate tables before each test.
+- Helpers are in `tests/helpers.py` (`register`, `make_user(..., roles=...)`, `age_otps`, `error_code`). `FakeSms` captures OTP codes.
+- For each new security or business rule: add a test, then temporarily break the rule and confirm the test fails (we've done this every stage).
+
+## Git workflow (owner's rule — see docs/GIT_WORKFLOW.md)
+
+- `main` = production. Merge `develop` → `main` **only when the owner agrees** it is release-ready. Never commit to main.
+- `develop` = integration, close to main, used to watch progress.
+- Section branches: `backend`, `frontend`, `ui-ux`, `devops`. Daily work happens there.
+- When a ROADMAP stage is done and tests pass: `git merge --no-ff <section>` into `develop`, push both.
+- Commit messages are in English and end with the Co-Authored-By line for Claude.
+
+## Running locally
+
+`docker compose up -d` (Postgres on port 5433). Without Docker, use `./scripts/db.sh start`.
+Then `cd backend`, activate the venv, `alembic upgrade head`, and `uvicorn app.main:app --reload`. Full guide: `docs/SETUP.md`.
+
+## Status (2026-12-20)
+
+Done: stages 0–4 (foundation, DB, auth with OTP/JWT/rotating refresh sessions, users/roles/admin/audit log). 66 tests.
+**Next: stage 5 — Locations** (regions / cities / districts reference data + seed for Uzbekistan), then 6 Listings.
+
+Open items:
+- Password-login rate limiting (needs Redis).
+- Real SMS provider (Eskiz.uz). In dev, OTP codes print to the uvicorn console as `[DEV SMS]`.
+- Host identity verification (`verification_requests`), with file uploads in stage 6.
+- Booking overlap protection: `SELECT ... FOR UPDATE`, plus an EXCLUDE constraint (btree_gist is enabled in the Docker DB;
+  the pip-based `pgserver` Postgres lacks it).

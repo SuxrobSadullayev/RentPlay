@@ -11,11 +11,12 @@ P2P marketplace (O'zbekiston, UZS).
 - [Texnik topshiriq (TZ)](docs/TZ.md)
 - [Yo'l xaritasi va ishga tushirish](docs/ROADMAP.md)
 - [Git ish tartibi (branch'lar)](docs/GIT_WORKFLOW.md)
+- [Yangi kompyuterda o'rnatish](docs/SETUP.md)
 
 ## Tez start
 
 ```bash
-./scripts/db.sh start
+docker compose up -d            # PostgreSQL (Docker'siz: ./scripts/db.sh start)
 cd backend
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
@@ -23,3 +24,5 @@ cp .env.example .env
 alembic upgrade head
 uvicorn app.main:app --reload   # http://127.0.0.1:8000/docs
 ```
+
+Batafsil (Windows, SSH kalit, muammolar): [docs/SETUP.md](docs/SETUP.md)

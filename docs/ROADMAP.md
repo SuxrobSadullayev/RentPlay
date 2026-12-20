@@ -44,7 +44,7 @@ Frontend (Next.js) — backend API tayyor bo'lgach alohida bosqichda.
 ## Ishga tushirish
 
 ```bash
-./scripts/db.sh start              # lokal PostgreSQL (port 5433)
+docker compose up -d               # PostgreSQL (port 5433); Docker'siz: ./scripts/db.sh start
 cd backend
 source .venv/bin/activate
 pip install -r requirements.txt    # faqat birinchi marta
