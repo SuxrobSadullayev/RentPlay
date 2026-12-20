@@ -3,14 +3,17 @@
 #   ./scripts/db.sh start | stop | status | psql
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-PGBIN="$ROOT/backend/.venv/lib/python3.12/site-packages/pgserver/pginstall/bin"
+# pgserver pip paketi ichidagi PostgreSQL (Docker bo'lmagan kompyuterlar uchun).
+# Docker bor bo'lsa, bu skript o'rniga: docker compose up -d
+PGBIN="$("$ROOT/backend/.venv/bin/python" -c 'import pgserver, os; print(os.path.join(os.path.dirname(pgserver.__file__), "pginstall", "bin"))' 2>/dev/null)" \
+  || { echo "pgserver topilmadi: cd backend && pip install -r requirements.txt"; exit 1; }
 DATA="$ROOT/.pgdata"
 PORT=5433
 
 case "${1:-}" in
   start)
     if [ ! -d "$DATA" ]; then
-      "$PGBIN/initdb" -D "$DATA" -U postgres --auth=trust -E UTF8 >/dev/null
+      "$PGBIN/initdb" -D "$DATA" -U postgres --auth=trust -E UTF8 >/dev/null  # trust: parol so'ralmaydi (faqat lokal)
     fi
     "$PGBIN/pg_ctl" -D "$DATA" -o "-p $PORT -k /tmp" -l "$DATA/server.log" start
     sleep 1
