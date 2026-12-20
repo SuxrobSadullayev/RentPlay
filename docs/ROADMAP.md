@@ -22,7 +22,9 @@ Har bir bosqich: **tushuncha → kod → test → commit**.
 - [x] **0. Muhit** — venv, FastAPI, birinchi endpoint (`/api/v1/health`)
 - [x] **1. Loyiha tuzilmasi** — modullar (routers/services/models/schemas), config, `.env`
 - [x] **2. Ma'lumotlar bazasi** — PostgreSQL, SQLAlchemy, Alembic, birinchi migratsiya (`users`, `user_roles`)
-- [ ] **3. Users + Auth** — ro'yxatdan o'tish, telefon OTP, parol hash, JWT access/refresh
+- [x] **3. Users + Auth** — ro'yxatdan o'tish, telefon OTP, parol hash, JWT access/refresh
+  - ⏳ Login (parol) rate limiting — Redis bilan, 15-bosqichda (TZ 7.4)
+  - ⏳ Haqiqiy SMS provayder (Eskiz.uz) — hozir kod terminalga chiqadi
 - [ ] **4. Rollar va ruxsatlar** — Guest / Renter / Host / Admin (dependency injection)
 - [ ] **5. Locations** — viloyat / shahar / tuman
 - [ ] **6. Listings** — e'lon CRUD, rasmlar (S3), statuslar
@@ -52,6 +54,19 @@ pytest                             # testlar
 ```
 
 Bazaga qo'lda kirish: `./scripts/db.sh psql`. To'xtatish: `./scripts/db.sh stop`.
+
+## Auth oqimi (qisqacha)
+
+| Maqsad | Qadamlar |
+|---|---|
+| Ro'yxatdan o'tish | `POST /auth/send-otp` (REGISTER) → `POST /auth/register` |
+| Kirish (OTP) | `POST /auth/send-otp` (LOGIN) → `POST /auth/verify-otp` |
+| Kirish (parol) | `POST /auth/login` |
+| Parolni tiklash | `POST /auth/send-otp` (RESET_PASSWORD) → `POST /auth/reset-password` |
+| Token yangilash | `POST /auth/refresh` (har safar yangi refresh token) |
+| Chiqish | `POST /auth/logout` |
+
+Development'da SMS kod uvicorn terminaliga `[DEV SMS]` bilan chiqadi.
 
 ## Eslatma: lokal PostgreSQL
 

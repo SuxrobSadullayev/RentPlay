@@ -33,14 +33,26 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
     # +998XXXXXXXXX formatida saqlanadi. TZ: telefon raqami unique.
     phone: Mapped[str] = mapped_column(String(13), unique=True, index=True)
-    full_name: Mapped[str] = mapped_column(String(120))
-    # Parolning o'zi hech qachon saqlanmaydi, faqat hash (3-bosqich).
-    password_hash: Mapped[str] = mapped_column(String(255))
+    first_name: Mapped[str] = mapped_column(String(60))
+    last_name: Mapped[str] = mapped_column(String(60))
+    # Parolning o'zi hech qachon saqlanmaydi, faqat argon2 hash.
+    # NULL bo'lishi mumkin: TZ 7.2 bo'yicha faqat OTP bilan kiradiganlar ham bor.
+    password_hash: Mapped[str | None] = mapped_column(String(255))
+    # TZ 7.1: foydalanish shartlariga rozilik — qachon rozi bo'lgani huquqiy dalil.
+    terms_accepted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     status: Mapped[UserStatus] = mapped_column(
         Enum(UserStatus, native_enum=False, length=20), default=UserStatus.ACTIVE
     )
     phone_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    @property
+    def role_names(self) -> list[Role]:
+        return sorted(r.role for r in self.roles)
+
+    @property
+    def is_active(self) -> bool:
+        return self.status == UserStatus.ACTIVE
 
     roles: Mapped[list["UserRole"]] = relationship(
         back_populates="user", cascade="all, delete-orphan", lazy="selectin"

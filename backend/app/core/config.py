@@ -9,6 +9,7 @@ git'ga tushmaydi.
 from functools import lru_cache
 from typing import Literal
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -18,6 +19,20 @@ class Settings(BaseSettings):
     app_env: Literal["development", "test", "staging", "production"] = "development"
     database_url: str = "postgresql+asyncpg://postgres@localhost:5433/rentplay"
     api_prefix: str = "/api/v1"
+
+    # --- Auth ---
+    # Kamida 32 belgi: qisqa kalitni brute-force bilan topish mumkin.
+    jwt_secret: str = Field(min_length=32)
+    jwt_algorithm: str = "HS256"
+    access_token_ttl_minutes: int = 15
+    refresh_token_ttl_days: int = 30
+
+    # --- OTP (TZ 7.4) ---
+    otp_length: int = 6
+    otp_ttl_minutes: int = 5  # kod amal qilish muddati
+    otp_max_attempts: int = 5  # bitta kodni necha marta noto'g'ri kiritish mumkin
+    otp_resend_seconds: int = 60  # qayta yuborish orasidagi minimal vaqt
+    otp_max_per_hour: int = 5  # bitta raqamga soatiga nechta SMS
 
 
 @lru_cache

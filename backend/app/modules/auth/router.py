@@ -1,0 +1,86 @@
+"""Auth endpoint'lari (TZ 19.1).
+
+Router "yupqa" bo'ladi: so'rovni qabul qiladi, service'ni chaqiradi,
+javobni shakllantiradi. Hech qanday biznes qoida bu yerda emas.
+"""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Request, status
+
+from app.modules.auth.dependencies import CurrentAuth, CurrentUser, get_auth_service
+from app.modules.auth.schemas import (
+    AuthOut,
+    OtpLoginIn,
+    PasswordLoginIn,
+    RefreshIn,
+    RegisterIn,
+    ResetPasswordIn,
+    SendOtpIn,
+    SendOtpOut,
+    TokenPair,
+)
+from app.modules.auth.service import AuthService, ClientInfo
+from app.modules.users.schemas import UserOut
+
+router = APIRouter(prefix="/auth", tags=["auth"])
+Service = Annotated[AuthService, Depends(get_auth_service)]
+
+
+def _client(request: Request) -> ClientInfo:
+    return ClientInfo(
+        user_agent=request.headers.get("user-agent"),
+        ip_address=request.client.host if request.client else None,
+    )
+
+
+@router.post("/send-otp", response_model=SendOtpOut)
+async def send_otp(data: SendOtpIn, service: Service) -> SendOtpOut:
+    """Telefonga tasdiqlash kodini yuborish (purpose: REGISTER | LOGIN | RESET_PASSWORD)."""
+    expires_in, resend_in = await service.send_otp(data.phone, data.purpose)
+    return SendOtpOut(expires_in=expires_in, resend_in=resend_in)
+
+
+@router.post("/register", response_model=AuthOut, status_code=status.HTTP_201_CREATED)
+async def register(data: RegisterIn, request: Request, service: Service) -> AuthOut:
+    """Ro'yxatdan o'tish: avval send-otp(REGISTER), keyin shu kod bilan."""
+    user, tokens = await service.register(data, _client(request))
+    return AuthOut(**tokens.model_dump(), user=UserOut.from_user(user))
+
+
+@router.post("/verify-otp", response_model=AuthOut)
+async def login_with_otp(data: OtpLoginIn, request: Request, service: Service) -> AuthOut:
+    """Telefon + OTP bilan kirish: avval send-otp(LOGIN)."""
+    user, tokens = await service.login_with_otp(data.phone, data.code, _client(request))
+    return AuthOut(**tokens.model_dump(), user=UserOut.from_user(user))
+
+
+@router.post("/login", response_model=AuthOut)
+async def login_with_password(data: PasswordLoginIn, request: Request, service: Service) -> AuthOut:
+    """Telefon + parol bilan kirish."""
+    user, tokens = await service.login_with_password(data.phone, data.password, _client(request))
+    return AuthOut(**tokens.model_dump(), user=UserOut.from_user(user))
+
+
+@router.post("/reset-password", status_code=status.HTTP_204_NO_CONTENT)
+async def reset_password(data: ResetPasswordIn, service: Service) -> None:
+    """Parolni tiklash: avval send-otp(RESET_PASSWORD). Barcha sessiyalar yopiladi."""
+    await service.reset_password(data.phone, data.code, data.new_password)
+
+
+@router.post("/refresh", response_model=TokenPair)
+async def refresh(data: RefreshIn, service: Service) -> TokenPair:
+    """Access token muddati tugaganda yangi juftlik olish. Eski refresh token yaroqsiz bo'ladi."""
+    return await service.refresh(data.refresh_token)
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+async def logout(auth: CurrentAuth, service: Service) -> None:
+    """Joriy qurilmadagi sessiyani yopish."""
+    await service.logout(auth.session_id)
+
+
+@router.get("/me", response_model=UserOut)
+async def me(user: CurrentUser) -> UserOut:
+    """Token egasi kim?"""
+    return UserOut.from_user(user)
