@@ -228,6 +228,33 @@ class AuthService:
         )
         await self.db.commit()
 
+    async def list_sessions(self, user_id: uuid.UUID) -> list[AuthSession]:
+        result = await self.db.scalars(
+            select(AuthSession)
+            .where(
+                AuthSession.user_id == user_id,
+                AuthSession.revoked_at.is_(None),
+                AuthSession.expires_at > _now(),
+            )
+            .order_by(AuthSession.updated_at.desc())
+        )
+        return list(result)
+
+    async def revoke_session(self, user_id: uuid.UUID, session_id: uuid.UUID) -> None:
+        """Boshqa qurilmadan chiqarish ("telefonim yo'qoldi")."""
+        result = await self.db.execute(
+            update(AuthSession)
+            .where(
+                AuthSession.id == session_id,
+                AuthSession.user_id == user_id,  # faqat O'Z sessiyasini yopa oladi
+                AuthSession.revoked_at.is_(None),
+            )
+            .values(revoked_at=_now())
+        )
+        if result.rowcount == 0:
+            raise NotFound("Sessiya topilmadi", code="SESSION_NOT_FOUND")
+        await self.db.commit()
+
     async def _open_session(self, user: User, client: ClientInfo) -> TokenPair:
         refresh_token = security.generate_refresh_token()
         auth_session = AuthSession(

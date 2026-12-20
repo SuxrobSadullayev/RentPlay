@@ -20,6 +20,6 @@ case "${1:-}" in
     done ;;
   stop)   "$PGBIN/pg_ctl" -D "$DATA" stop ;;
   status) "$PGBIN/pg_ctl" -D "$DATA" status ;;
-  psql)   shift; exec "$PGBIN/psql" -h localhost -p $PORT -U postgres -d "${1:-rentplay}" ;;
+  psql)   shift; db="${1:-rentplay}"; shift || true; exec "$PGBIN/psql" -h localhost -p $PORT -U postgres -d "$db" "$@" ;;
   *) echo "usage: $0 start|stop|status|psql [db]"; exit 1 ;;
 esac

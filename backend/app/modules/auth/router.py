@@ -4,6 +4,7 @@ Router "yupqa" bo'ladi: so'rovni qabul qiladi, service'ni chaqiradi,
 javobni shakllantiradi. Hech qanday biznes qoida bu yerda emas.
 """
 
+import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, status
@@ -18,6 +19,7 @@ from app.modules.auth.schemas import (
     ResetPasswordIn,
     SendOtpIn,
     SendOtpOut,
+    SessionOut,
     TokenPair,
 )
 from app.modules.auth.service import AuthService, ClientInfo
@@ -84,3 +86,26 @@ async def logout(auth: CurrentAuth, service: Service) -> None:
 async def me(user: CurrentUser) -> UserOut:
     """Token egasi kim?"""
     return UserOut.from_user(user)
+
+
+@router.get("/sessions", response_model=list[SessionOut])
+async def list_sessions(auth: CurrentAuth, service: Service) -> list[SessionOut]:
+    """Faol sessiyalar (qurilmalar) ro'yxati."""
+    sessions = await service.list_sessions(auth.user.id)
+    return [
+        SessionOut(
+            id=s.id,
+            user_agent=s.user_agent,
+            ip_address=s.ip_address,
+            created_at=s.created_at,
+            updated_at=s.updated_at,
+            is_current=s.id == auth.session_id,
+        )
+        for s in sessions
+    ]
+
+
+@router.delete("/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def revoke_session(session_id: uuid.UUID, auth: CurrentAuth, service: Service) -> None:
+    """Tanlangan qurilmadagi sessiyani yopish."""
+    await service.revoke_session(auth.user.id, session_id)

@@ -7,7 +7,7 @@ jadvali (bir foydalanuvchida bir nechta rol).
 
 import enum
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 
 from sqlalchemy import DateTime, Enum, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -43,6 +43,10 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     status: Mapped[UserStatus] = mapped_column(
         Enum(UserStatus, native_enum=False, length=20), default=UserStatus.ACTIVE
     )
+    # Admin bloklaganda: sabab (foydalanuvchiga ko'rsatiladi) va muddat.
+    # blocked_until NULL bo'lsa — muddatsiz blok (TZ 16.2 "Vaqtincha bloklash").
+    status_reason: Mapped[str | None] = mapped_column(String(500))
+    blocked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     phone_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
@@ -52,7 +56,16 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
     @property
     def is_active(self) -> bool:
-        return self.status == UserStatus.ACTIVE
+        if self.status == UserStatus.ACTIVE:
+            return True
+        # Vaqtincha blok muddati o'tgan bo'lsa, foydalanuvchi yana faol hisoblanadi.
+        # Alohida fon vazifasi shart emas: tekshiruv har so'rovda shu yerda bo'ladi.
+        if self.status == UserStatus.BLOCKED and self.blocked_until is not None:
+            return self.blocked_until <= datetime.now(UTC)
+        return False
+
+    def has_role(self, *roles: "Role") -> bool:
+        return any(r.role in roles for r in self.roles)
 
     roles: Mapped[list["UserRole"]] = relationship(
         back_populates="user", cascade="all, delete-orphan", lazy="selectin"
