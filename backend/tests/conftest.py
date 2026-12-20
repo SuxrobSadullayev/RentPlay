@@ -10,8 +10,12 @@ import os
 
 # Muhit o'zgaruvchilari app import qilinishidan OLDIN o'rnatilishi kerak:
 # sozlamalar va DB engine import paytida yaratiladi.
+# TEST_DATABASE_URL bilan boshqa manzil berish mumkin (masalan, CI'da).
+TEST_DB_URL = os.environ.get(
+    "TEST_DATABASE_URL", "postgresql+asyncpg://postgres:postgres@localhost:5433/rentplay_test"
+)
 os.environ["APP_ENV"] = "test"
-os.environ["DATABASE_URL"] = "postgresql+asyncpg://postgres@localhost:5433/rentplay_test"
+os.environ["DATABASE_URL"] = TEST_DB_URL
 os.environ["JWT_SECRET"] = "test-secret-test-secret-test-secret-test-secret"
 
 from pathlib import Path
@@ -25,7 +29,7 @@ from fastapi.testclient import TestClient
 from app.core.sms import get_sms_sender
 from app.main import app
 
-SYNC_DSN = "postgresql://postgres@localhost:5433/rentplay_test"
+SYNC_DSN = TEST_DB_URL.replace("postgresql+asyncpg://", "postgresql://")  # psycopg uchun
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
 

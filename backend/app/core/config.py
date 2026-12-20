@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     app_env: Literal["development", "test", "staging", "production"] = "development"
-    database_url: str = "postgresql+asyncpg://postgres@localhost:5433/rentplay"
+    database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5433/rentplay"
     api_prefix: str = "/api/v1"
 
     # --- Auth ---
