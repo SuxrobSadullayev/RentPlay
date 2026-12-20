@@ -1,0 +1,61 @@
+# RentPlay — Backend o'quv yo'l xaritasi (Python + FastAPI)
+
+TZ (`docs/TZ.md`) backend uchun NestJS'ni ko'rsatadi. Biz uni **FastAPI** bilan
+quramiz — arxitektura, DB, biznes qoidalar TZ'dagidek qoladi.
+
+## Stek moslashuvi
+
+| TZ (NestJS)        | Bizda (Python)                     | Nima uchun kerak                  |
+|--------------------|------------------------------------|-----------------------------------|
+| NestJS             | FastAPI                            | HTTP API                          |
+| Prisma ORM         | SQLAlchemy 2.0                     | Python obyektlari ↔ DB jadvallar  |
+| Prisma migrate     | Alembic                            | DB sxemasini versiyalash          |
+| class-validator    | Pydantic v2                        | Kirish/chiqish ma'lumotlarini tekshirish |
+| PostgreSQL         | PostgreSQL                         | Asosiy baza                       |
+| Redis + BullMQ     | Redis + ARQ (yoki Celery)          | Fon vazifalari (EXPIRED, SMS)     |
+| Jest               | pytest + httpx                     | Testlar                           |
+
+## Bosqichlar
+
+Har bir bosqich: **tushuncha → kod → test → commit**.
+
+- [x] **0. Muhit** — venv, FastAPI, birinchi endpoint (`/api/v1/health`)
+- [x] **1. Loyiha tuzilmasi** — modullar (routers/services/models/schemas), config, `.env`
+- [x] **2. Ma'lumotlar bazasi** — PostgreSQL, SQLAlchemy, Alembic, birinchi migratsiya (`users`, `user_roles`)
+- [ ] **3. Users + Auth** — ro'yxatdan o'tish, telefon OTP, parol hash, JWT access/refresh
+- [ ] **4. Rollar va ruxsatlar** — Guest / Renter / Host / Admin (dependency injection)
+- [ ] **5. Locations** — viloyat / shahar / tuman
+- [ ] **6. Listings** — e'lon CRUD, rasmlar (S3), statuslar
+- [ ] **7. Catalog / Search** — filtrlash, saralash, pagination
+- [ ] **8. Availability** — band sanalar, overlap'ni DB darajasida taqiqlash
+- [ ] **9. Bookings** — status mashinasi (state machine), host tasdig'i, EXPIRED
+- [ ] **10. Payments** — Payme sandbox, callback imzosi, idempotency, ledger
+- [ ] **11. Handover / Deposit / Return**
+- [ ] **12. Messaging** — chat (WebSocket)
+- [ ] **13. Reviews, Disputes, Notifications**
+- [ ] **14. Admin API, audit log**
+- [ ] **15. Testlar, xavfsizlik, Docker, deploy**
+
+Frontend (Next.js) — backend API tayyor bo'lgach alohida bosqichda.
+
+## Ishga tushirish
+
+```bash
+./scripts/db.sh start              # lokal PostgreSQL (port 5433)
+cd backend
+source .venv/bin/activate
+pip install -r requirements.txt    # faqat birinchi marta
+cp .env.example .env               # faqat birinchi marta
+alembic upgrade head               # DB sxemasini oxirgi versiyaga keltirish
+uvicorn app.main:app --reload      # http://127.0.0.1:8000/docs
+pytest                             # testlar
+```
+
+Bazaga qo'lda kirish: `./scripts/db.sh psql`. To'xtatish: `./scripts/db.sh stop`.
+
+## Eslatma: lokal PostgreSQL
+
+Bu kompyuterda Docker yo'q, shuning uchun PostgreSQL `pgserver` pip paketi
+ichidagi binary fayllardan ishlaydi. Unda `btree_gist` kengaytmasi yo'q:
+bron sanalari to'qnashuvi 8-bosqichda `SELECT ... FOR UPDATE` bilan
+himoyalanadi, production'da esa qo'shimcha ravishda EXCLUDE constraint qo'yiladi.

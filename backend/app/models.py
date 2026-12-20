@@ -1,0 +1,8 @@
+"""Barcha SQLAlchemy modellarini bitta joyda import qilish.
+
+Alembic `Base.metadata` orqali jadvallarni ko'radi, lekin model fayli
+import qilinmasa, u jadval haqida bilmaydi. Yangi modul qo'shilganda
+uning models.py faylini shu yerga qo'shish kerak.
+"""
+
+from app.modules.users.models import User, UserRole  # noqa: F401
