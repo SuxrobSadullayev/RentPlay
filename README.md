@@ -10,6 +10,7 @@ P2P marketplace (O'zbekiston, UZS).
 
 - [Texnik topshiriq (TZ)](docs/TZ.md)
 - [Yo'l xaritasi va ishga tushirish](docs/ROADMAP.md)
+- [Git ish tartibi (branch'lar)](docs/GIT_WORKFLOW.md)
 
 ## Tez start
 
