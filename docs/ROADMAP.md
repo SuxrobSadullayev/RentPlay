@@ -25,7 +25,8 @@ Har bir bosqich: **tushuncha → kod → test → commit**.
 - [x] **3. Users + Auth** — ro'yxatdan o'tish, telefon OTP, parol hash, JWT access/refresh
   - ⏳ Login (parol) rate limiting — Redis bilan, 15-bosqichda (TZ 7.4)
   - ⏳ Haqiqiy SMS provayder (Eskiz.uz) — hozir kod terminalga chiqadi
-- [ ] **4. Rollar va ruxsatlar** — Guest / Renter / Host / Admin (dependency injection)
+- [x] **4. Rollar va ruxsatlar** — profil, Host bo'lish, sessiyalar, admin: foydalanuvchilar/bloklash/rollar, audit log, CLI
+  - ⏳ Shaxsni tasdiqlash (pasport, `verification_requests`) — 6-bosqichda, fayl yuklash bilan birga
 - [ ] **5. Locations** — viloyat / shahar / tuman
 - [ ] **6. Listings** — e'lon CRUD, rasmlar (S3), statuslar
 - [ ] **7. Catalog / Search** — filtrlash, saralash, pagination
@@ -53,7 +54,9 @@ uvicorn app.main:app --reload      # http://127.0.0.1:8000/docs
 pytest                             # testlar
 ```
 
-Bazaga qo'lda kirish: `./scripts/db.sh psql`. To'xtatish: `./scripts/db.sh stop`.
+Bazaga qo'lda kirish: `./scripts/db.sh psql`.
+
+Birinchi super admin (serverda): `python -m app.cli create-superadmin --phone +998... --first-name ... --last-name ...` To'xtatish: `./scripts/db.sh stop`.
 
 ## Auth oqimi (qisqacha)
 

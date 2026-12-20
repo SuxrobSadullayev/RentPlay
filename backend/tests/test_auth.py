@@ -1,46 +1,9 @@
 """Auth oqimlarini to'liq HTTP orqali tekshirish (integratsion testlar)."""
 
 from tests.conftest import sql
+from tests.helpers import PHONE, age_otps, auth_header, error_code, register, send_otp
 
-PHONE = "+998901234567"
 API = "/api/v1/auth"
-
-
-# ---------------------------------------------------------------- yordamchilar
-
-def send_otp(client, purpose: str, phone: str = PHONE):
-    return client.post(f"{API}/send-otp", json={"phone": phone, "purpose": purpose})
-
-
-def age_otps(seconds: int, phone: str = PHONE) -> None:
-    """Vaqt o'tganini simulyatsiya qilish: kodlarni "eskiroq" qilib qo'yamiz."""
-    sql(
-        "UPDATE otp_codes SET created_at = created_at - make_interval(secs => %s),"
-        " expires_at = expires_at - make_interval(secs => %s) WHERE phone = %s",
-        seconds, seconds, phone,
-    )
-
-
-def register(client, sms, password: str | None = "Secret123", phone: str = PHONE):
-    assert send_otp(client, "REGISTER", phone).status_code == 200
-    body = {
-        "first_name": "Suxrob",
-        "last_name": "Sadullayev",
-        "phone": phone,
-        "code": sms.last_code(phone),
-        "accept_terms": True,
-    }
-    if password:
-        body["password"] = password
-    return client.post(f"{API}/register", json=body)
-
-
-def auth_header(token: str) -> dict:
-    return {"Authorization": f"Bearer {token}"}
-
-
-def error_code(response) -> str:
-    return response.json()["error"]["code"]
 
 
 # -------------------------------------------------------------- ro'yxatdan o'tish

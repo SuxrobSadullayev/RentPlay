@@ -1,0 +1,86 @@
+"""Server uchun boshqaruv buyruqlari.
+
+"Tovuq va tuxum" muammosi: adminni faqat super admin tayinlaydi, lekin
+eng birinchi super adminni kim tayinlaydi? API orqali emas — aks holda
+bu xavfli teshik bo'lardi. Faqat serverga kirish huquqi bor odam (SSH)
+shu buyruqni ishga tushira oladi:
+
+    python -m app.cli create-superadmin --phone +998901234567 \\
+        --first-name Suxrob --last-name Sadullayev
+
+Foydalanuvchi mavjud bo'lsa, unga SUPER_ADMIN roli qo'shiladi; bo'lmasa,
+yangi akkaunt yaratiladi va parol terminalda (ko'rinmas holda) so'raladi.
+"""
+
+import argparse
+import asyncio
+import getpass
+import sys
+from datetime import UTC, datetime
+
+from sqlalchemy import select
+
+from app.core.database import SessionLocal
+from app.core.phone import normalize_uz_phone
+from app.core.security import hash_password
+from app.modules.audit.service import record
+from app.modules.users.models import Role, User, UserRole
+
+
+async def create_superadmin(phone: str, first_name: str | None, last_name: str | None, password: str | None) -> str:
+    async with SessionLocal() as db:
+        user = await db.scalar(select(User).where(User.phone == phone))
+        if user is None:
+            if not (first_name and last_name):
+                raise SystemExit("Yangi foydalanuvchi uchun --first-name va --last-name kerak")
+            if password is None:
+                password = getpass.getpass("Parol (kamida 8 belgi): ")
+                if password != getpass.getpass("Parolni takrorlang: "):
+                    raise SystemExit("Parollar mos emas")
+            if len(password) < 8:
+                raise SystemExit("Parol kamida 8 belgi bo'lishi kerak")
+            now = datetime.now(UTC)
+            user = User(
+                phone=phone,
+                first_name=first_name,
+                last_name=last_name,
+                password_hash=hash_password(password),
+                terms_accepted_at=now,
+                roles=[UserRole(role=Role.RENTER)],
+            )
+            db.add(user)
+            await db.flush()
+            result = "yaratildi"
+        else:
+            result = "mavjud foydalanuvchiga rol qo'shildi"
+
+        if user.has_role(Role.SUPER_ADMIN):
+            return "allaqachon super admin"
+        user.roles.append(UserRole(role=Role.SUPER_ADMIN))
+        record(db, actor_id=None, action="role.grant", entity_type="user", entity_id=user.id,
+               data={"role": Role.SUPER_ADMIN, "via": "cli"})
+        await db.commit()
+        return result
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(prog="python -m app.cli")
+    sub = parser.add_subparsers(dest="command", required=True)
+    p = sub.add_parser("create-superadmin", help="Super admin yaratish yoki tayinlash")
+    p.add_argument("--phone", required=True)
+    p.add_argument("--first-name")
+    p.add_argument("--last-name")
+    p.add_argument("--password", help="Faqat avtomatlashtirish uchun; odatda so'ralgani ma'qul")
+    args = parser.parse_args(argv)
+
+    if args.command == "create-superadmin":
+        try:
+            phone = normalize_uz_phone(args.phone)
+        except ValueError as e:
+            raise SystemExit(str(e))
+        result = asyncio.run(create_superadmin(phone, args.first_name, args.last_name, args.password))
+        print(f"{phone}: {result}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

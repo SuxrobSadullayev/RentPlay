@@ -5,6 +5,8 @@ noto'g'ri telefon, qisqa parol yoki yo'q maydon bo'lsa, avtomatik
 422 javob qaytadi va bizning kodimiz umuman ishlamaydi.
 """
 
+import uuid
+from datetime import datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, field_validator
@@ -74,3 +76,14 @@ class TokenPair(BaseModel):
 
 class AuthOut(TokenPair):
     user: UserOut
+
+
+class SessionOut(BaseModel):
+    """Foydalanuvchi o'zi qaysi qurilmalarda kirganini ko'radi."""
+
+    id: uuid.UUID
+    user_agent: str | None
+    ip_address: str | None
+    created_at: datetime  # qachon kirgan
+    updated_at: datetime  # oxirgi marta token yangilangan
+    is_current: bool  # shu so'rovni yuborayotgan qurilma

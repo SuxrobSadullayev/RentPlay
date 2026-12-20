@@ -7,3 +7,4 @@ uning models.py faylini shu yerga qo'shish kerak.
 
 from app.modules.users.models import User, UserRole  # noqa: F401
 from app.modules.auth.models import AuthSession, OtpCode  # noqa: F401
+from app.modules.audit.models import AuditLog  # noqa: F401
