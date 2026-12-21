@@ -51,7 +51,9 @@ Har bir bosqich: **tushuncha → kod → test → commit**.
   - ⏳ Pulni haqiqatan qaytarish (REFUND_PENDING → REFUNDED) — 14-bosqich (admin qo'lda)
 - [x] **14. Admin API, audit log** — dashboard (ledger bo'yicha), bronlar, to'lovlar (provayder almashinuvi bilan), qo'lda pul qaytarish, e'lonni yashirish, chat shikoyatlari navbati
   - ⏳ Komissiyani bazadan sozlash, CMS (banner, FAQ) — keyinroq
-- [ ] **15. Testlar, xavfsizlik, Docker, deploy**
+- [x] **15. Testlar, xavfsizlik, Docker, deploy** — yopiq fayllar (imzolangan havola), WebSocket sessiya nazorati, xavfsizlik sarlavhalari, Redis (rate limit, Pub/Sub), Eskiz SMS, production sozlamalari himoyasi, Dockerfile + compose + nginx + DEPLOY.md
+  - ⏳ Docker fayllarini staging serverda build qilib sinash (bu kompyuterda Docker yo'q)
+  - ⏳ S3, ARQ navbati, monitoring
 
 Frontend (Next.js) — backend API tayyor bo'lgach alohida bosqichda.
 
@@ -61,7 +63,7 @@ Frontend (Next.js) — backend API tayyor bo'lgach alohida bosqichda.
 docker compose up -d               # PostgreSQL (port 5433); Docker'siz: ./scripts/db.sh start
 cd backend
 source .venv/bin/activate
-pip install -r requirements.txt    # faqat birinchi marta
+pip install -r requirements-dev.txt    # faqat birinchi marta
 cp .env.example .env               # faqat birinchi marta
 alembic upgrade head               # DB sxemasini oxirgi versiyaga keltirish
 python -m app.cli seed-locations   # viloyat/shahar/tuman ro'yxati
