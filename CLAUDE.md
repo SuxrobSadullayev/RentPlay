@@ -65,8 +65,8 @@ Then `cd backend`, activate the venv, `alembic upgrade head`, `python -m app.cli
 
 ## Status (2026-12-22)
 
-Done: stages 0–10 (foundation, DB, auth with OTP/JWT/rotating refresh sessions, users/roles/admin/audit log,
-locations, listings, catalog, availability, bookings, payments). 247 tests.
+Done: stages 0–11 (foundation, DB, auth with OTP/JWT/rotating refresh sessions, users/roles/admin/audit log,
+locations, listings, catalog, availability, bookings, payments, handover/return). 267 tests.
 - Listings: status machine DRAFT → PENDING_MODERATION → ACTIVE/REJECTED, PAUSED, ARCHIVED (soft delete);
   admin moderation `/admin/listings` (approve/reject with reason, audit log). Content edits or a new image on an
   ACTIVE/PAUSED listing send it back to moderation; price/terms edits and image reordering don't.
@@ -107,8 +107,15 @@ locations, listings, catalog, availability, bookings, payments). 247 tests.
   Refund = Payme CancelTransaction on a performed tx (only PAID/READY_FOR_HANDOVER, else -31007) → REFUNDED.
   `ledger_entries`: double-entry (PROVIDER_CLEARING +total, HOST_PAYABLE −payout, PLATFORM_REVENUE −commission;
   each group sums to 0; refunds are reversing entries). Append-only enforced by a DB trigger.
-**Next: stage 11 — Handover / Deposit / Return** (READY_FOR_HANDOVER → ACTIVE → RETURN_PENDING → COMPLETED, handover
-records with photos and both parties' confirmation; TZ 11.3–11.4, 12). Still open from stage 10: cancellation after
+- Handovers (`modules/handovers`): the GIVING party creates a record (2–8 photos re-encoded like listing images,
+  checklist, condition note), the RECEIVING party confirms. PAID →(host `/handover`)→ READY_FOR_HANDOVER →(renter
+  `/start`)→ ACTIVE →(renter `/return`)→ RETURN_PENDING →(host `/complete`)→ COMPLETED, or (host `/report-damage`)→
+  DISPUTED. Handover allowed from start_date − 1. Records compare the checklist (handover ↔ listing, return ↔
+  handover) as `differences`. `late_days` on return. Host silent for `return_confirm_hours` (48h) → auto COMPLETED
+  (same lazy sweep as EXPIRED). Payme refunds only in PAID now.
+  Deposit (TZ 12) = recorded facts only, no escrow: REQUIRED → HELD (host got it) → RELEASED / RELEASE_PENDING /
+  DISPUTED. Handover photos are served from /media under unguessable keys — must become private (signed URLs) in prod.
+**Next: stage 12 — Messaging** (chat between renter and host per booking; WebSocket; TZ 12/19). Still open from stage 10: cancellation after
 payment with a policy snapshot (TZ 9.5) — needs refunds initiated by us (Payme receipts API or manual by admin),
 host payouts (TZ 10.4), Click.
 

@@ -12,7 +12,7 @@ from typing import Annotated
 from pydantic import BaseModel, StringConstraints, model_validator
 
 from app.core.storage import get_storage
-from app.modules.bookings.models import Booking, BookingEvent, BookingStatus, Fulfillment, Party
+from app.modules.bookings.models import Booking, BookingEvent, BookingStatus, DepositStatus, Fulfillment, Party
 from app.modules.users.schemas import PublicUserOut
 
 Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
@@ -124,6 +124,12 @@ class BookingOut(BaseModel):
     rejection_reason: str | None
     cancelled_by: Party | None
     cancel_reason: str | None
+    deposit_status: DepositStatus
+    handed_over_at: datetime | None
+    returned_at: datetime | None
+    completed_at: datetime | None
+    late_days: int
+    damage_report: str | None
     contacts: ContactsOut | None
     events: list[BookingEventOut]
     created_at: datetime
@@ -151,7 +157,9 @@ class BookingOut(BaseModel):
             commission_amount=b.commission_amount if is_host else None,
             host_payout_amount=b.host_payout_amount if is_host else None,
             expires_at=b.expires_at, rejection_reason=b.rejection_reason,
-            cancelled_by=b.cancelled_by, cancel_reason=b.cancel_reason, contacts=contacts,
+            cancelled_by=b.cancelled_by, cancel_reason=b.cancel_reason, deposit_status=b.deposit_status,
+            handed_over_at=b.handed_over_at, returned_at=b.returned_at, completed_at=b.completed_at,
+            late_days=b.late_days, damage_report=b.damage_report, contacts=contacts,
             events=[BookingEventOut.from_event(e) for e in b.events], created_at=b.created_at,
         )
 

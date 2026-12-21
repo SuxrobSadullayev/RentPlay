@@ -58,6 +58,13 @@ class Settings(BaseSettings):
     # pul hisobida kasr sonlar (float) ishlatilmaydi.
     platform_commission_bps: int = 1000
 
+    # --- Topshirish va qaytarish (TZ 11.3, 11.4) ---
+    handover_min_photos: int = 2  # kamida konsol va joystick rasmi
+    handover_max_photos: int = 8
+    # Renter konsolni qaytargach, host shu vaqt ichida qabul qilmasa yoki zarar haqida
+    # xabar bermasa — bron avtomatik yakunlanadi (host renter'ni "garovda" ushlab turolmasin).
+    return_confirm_hours: int = 48
+
     # --- Payme (TZ 10) ---
     # Kassa ID va kalit Payme biznes kabinetidan olinadi. Kalit — MAXFIY: faqat .env'da,
     # git'ga hech qachon tushmaydi. Bo'sh bo'lsa, Payme so'rovlari rad etiladi.
