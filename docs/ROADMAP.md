@@ -41,7 +41,9 @@ Har bir bosqich: **tushuncha → kod → test → commit**.
   - ⏳ Fon vazifalari (Redis + ARQ) — hozircha "dangasa" muddat + `expire-bookings` CLI
 - [x] **10. Payments** — Payme Merchant API, Basic Auth, idempotency, ikki tomonlama daftar (ledger), qaytarish
   - ⏳ To'lovdan keyin bekor qilish siyosati (TZ 9.5), host'ga pul o'tkazish (payout), Click
-- [ ] **11. Handover / Deposit / Return**
+- [x] **11. Handover / Deposit / Return** — dalolatnomalar (rasm + komplektatsiya), ikki tomon tasdig'i, kechikish, depozit qaydlari, 48 soatda avtomatik yakunlash
+  - ⏳ Dalolatnoma rasmlarini yopiq saqlash (signed URL) — deploy bosqichida
+  - ⏳ Erta qaytarilganda qolgan kunlarni bo'shatish
 - [ ] **12. Messaging** — chat (WebSocket)
 - [ ] **13. Reviews, Disputes, Notifications**
 - [ ] **14. Admin API, audit log**

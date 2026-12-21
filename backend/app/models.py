@@ -18,3 +18,4 @@ from app.modules.listings.models import (  # noqa: F401
 from app.modules.availability.models import AvailabilityBlock, BusyDay  # noqa: F401
 from app.modules.bookings.models import Booking, BookingEvent  # noqa: F401
 from app.modules.payments.models import LedgerEntry, Payment, PaymentEvent  # noqa: F401
+from app.modules.handovers.models import HandoverPhoto, HandoverRecord  # noqa: F401

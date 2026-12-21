@@ -36,7 +36,7 @@ from app.core.exceptions import AppError, Conflict, Forbidden, NotFound
 from app.core.pagination import PageParams
 from app.modules.availability.models import BlockKind
 from app.modules.availability.service import AvailabilityService
-from app.modules.bookings.models import Booking, BookingEvent, BookingStatus, Fulfillment, Party
+from app.modules.bookings.models import Booking, BookingEvent, BookingStatus, DepositStatus, Fulfillment, Party
 from app.modules.bookings.schemas import BookingCreateIn, QuoteIn, QuoteOut
 from app.modules.listings.models import Listing, ListingStatus
 from app.modules.payments.models import Payment, PaymentStatus
@@ -50,8 +50,12 @@ TRANSITIONS: dict[BookingStatus, set[BookingStatus]] = {
     B.HOST_APPROVED: {B.AWAITING_PAYMENT, B.CANCELLED, B.EXPIRED},
     B.AWAITING_PAYMENT: {B.PAID, B.PAYMENT_FAILED, B.CANCELLED, B.EXPIRED},
     # PAID → REFUNDED: Payme to'langan tranzaksiyani bekor qilganda (pul qaytarildi).
-    B.PAID: {B.REFUNDED},
-    # Qolganlari keyingi bosqichlarda to'ldiriladi (topshirish, nizo).
+    B.PAID: {B.REFUNDED, B.READY_FOR_HANDOVER},
+    # TZ 11: host topshirdi → renter tasdiqlaydi → ... → renter qaytardi → host qabul qiladi.
+    B.READY_FOR_HANDOVER: {B.ACTIVE},
+    B.ACTIVE: {B.RETURN_PENDING},
+    B.RETURN_PENDING: {B.COMPLETED, B.DISPUTED},
+    # DISPUTED → ... — 13-bosqichda (nizolar).
 }
 # Javob yoki to'lov kutilayotgan holatlar — ularning `expires_at` muddati bor.
 WAITING = {B.PENDING_HOST, B.HOST_APPROVED, B.AWAITING_PAYMENT}
@@ -171,6 +175,7 @@ class BookingService:
             daily_price=price.daily_price, rental_amount=price.rental_amount, delivery_fee=price.delivery_fee,
             total_amount=price.total_amount, deposit_amount=price.deposit_amount,
             commission_bps=self.settings.platform_commission_bps, commission_amount=commission,
+            deposit_status=DepositStatus.REQUIRED if price.deposit_amount else DepositStatus.NOT_REQUIRED,
             host_payout_amount=price.total_amount - commission,
             # Host javob berishi kerak: 24 soat ichida, lekin ijara boshlanadigan kun tugaguncha.
             expires_at=min(now + timedelta(hours=self.settings.booking_host_response_hours),
@@ -295,16 +300,30 @@ class BookingService:
     async def _expire_overdue(self, *conditions) -> int:
         query: Select = (
             select(Booking)
-            .where(Booking.status.in_(WAITING), Booking.expires_at <= func.now(), ~has_pending_payment(),
-                   *conditions)
+            .where(Booking.status.in_(WAITING | {B.RETURN_PENDING}), Booking.expires_at <= func.now(),
+                   ~has_pending_payment(), *conditions)
             # SKIP LOCKED: shu payt boshqa so'rov (masalan, host tasdiqlayotgan) qulflagan
             # qatorni kutmasdan o'tkazib yuboramiz — u o'z ishini tugatsin.
             .with_for_update(of=Booking, skip_locked=True)
         )
         overdue = list(await self.db.scalars(query))
         for booking in overdue:
-            await self._transition(booking, B.EXPIRED, Party.SYSTEM, None, note="Muddat o'tdi")
+            await self._close_overdue(booking)
         return len(overdue)
+
+    async def _close_overdue(self, booking: Booking) -> None:
+        if booking.status == B.RETURN_PENDING:
+            # Host qaytarilgan konsolni belgilangan vaqtda qabul qilmadi va zarar haqida
+            # xabar bermadi — jim turish "hammasi joyida" deb hisoblanadi.
+            await self._transition(booking, B.COMPLETED, Party.SYSTEM, None,
+                                   note="Host javob bermadi — avtomatik yakunlandi")
+            booking.completed_at = datetime.now(UTC)
+            booking.expires_at = None
+            if booking.deposit_status == DepositStatus.HELD:
+                # Platforma depozitni ushlamaydi — host uni qaytarishi kerak.
+                booking.deposit_status = DepositStatus.RELEASE_PENDING
+        else:
+            await self._transition(booking, B.EXPIRED, Party.SYSTEM, None, note="Muddat o'tdi")
 
     # ============================================================ yordamchilar
 
@@ -335,13 +354,28 @@ class BookingService:
             raise BookingNotFound("Bron topilmadi")
         if as_party == Party.HOST and user.id != booking.host_id:
             raise Forbidden("Bu amalni faqat e'lon egasi bajaradi", code="HOST_ONLY")
-        if (booking.status in WAITING and booking.expires_at and booking.expires_at <= datetime.now(UTC)
-                and not await self._payment_in_progress(booking)):
-            # Muddati o'tgan — avval EXPIRED qilib saqlaymiz, keyin xato qaytaramiz.
-            await self._transition(booking, B.EXPIRED, Party.SYSTEM, None, note="Muddat o'tdi")
+        if (booking.status in WAITING | {B.RETURN_PENDING} and booking.expires_at
+                and booking.expires_at <= datetime.now(UTC) and not await self._payment_in_progress(booking)):
+            # Muddati o'tgan — avval holatni saqlaymiz (EXPIRED yoki avtomatik COMPLETED), keyin xato.
+            was = booking.status
+            await self._close_overdue(booking)
             await self.db.commit()
+            if was == B.RETURN_PENDING:
+                raise BookingStatusConflict("Qabul qilish muddati o'tgan, bron avtomatik yakunlangan",
+                                            code="BOOKING_AUTO_COMPLETED")
             raise BookingStatusConflict("Bron muddati o'tgan", code="BOOKING_EXPIRED")
         return booking
+
+    # Boshqa modullar (topshirish) uchun ochiq nomlar.
+    async def lock_for_action(self, user: User, booking_id: uuid.UUID, as_party: Party | None = None) -> Booking:
+        return await self._for_action(user, booking_id, as_party)
+
+    async def transition(self, booking: Booking, to: BookingStatus, actor: Party, actor_id: uuid.UUID | None,
+                         note: str | None = None) -> None:
+        await self._transition(booking, to, actor, actor_id, note)
+
+    async def reload(self, booking: Booking) -> Booking:
+        return await self._reload(booking)
 
     async def _bookable_listing(self, listing_id: uuid.UUID) -> Listing:
         listing = await self.db.get(Listing, listing_id)

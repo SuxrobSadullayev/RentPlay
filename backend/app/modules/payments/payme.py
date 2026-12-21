@@ -51,7 +51,8 @@ CREATED, PERFORMED, CANCELLED, CANCELLED_AFTER_PERFORM = 1, 2, -1, -2
 REASON_TIMEOUT = 4
 
 # Pulni qaytarish (state 2 → -2) faqat konsol hali topshirilmagan bo'lsa mumkin.
-REFUNDABLE = {BookingStatus.PAID, BookingStatus.READY_FOR_HANDOVER}
+# READY_FOR_HANDOVER — host konsolni allaqachon bergan (dalolatnoma bor), shuning uchun kirmaydi.
+REFUNDABLE = {BookingStatus.PAID}
 
 
 def now_ms() -> int:

@@ -49,6 +49,22 @@ class Fulfillment(enum.StrEnum):
     DELIVERY = "DELIVERY"  # host yetkazib beradi
 
 
+class DepositStatus(enum.StrEnum):
+    """TZ 12. MVP'da platforma depozitni USHLAB TURMAYDI (escrow yo'q): u tomonlar o'rtasida
+    to'g'ridan-to'g'ri beriladi. Bu holat — tomonlar tasdiqlagan FAKTLAR qaydi, xolos.
+    """
+
+    NOT_REQUIRED = "NOT_REQUIRED"
+    REQUIRED = "REQUIRED"  # e'londa depozit bor, hali berilmagan
+    PAID = "PAID"  # platforma orqali to'langan (kelajakda, provayder qo'llab-quvvatlasa)
+    HELD = "HELD"  # host topshirishda depozitni olganini tasdiqladi
+    RELEASE_PENDING = "RELEASE_PENDING"  # bron yakunlandi, host depozitni qaytarishi kerak
+    RELEASED = "RELEASED"  # host depozitni qaytarganini tasdiqladi
+    CLAIMED = "CLAIMED"  # zarar uchun ushlab qolindi (nizo natijasi, 13-bosqich)
+    DISPUTED = "DISPUTED"  # host zarar haqida xabar berdi
+    REFUNDED = "REFUNDED"
+
+
 class Party(enum.StrEnum):
     RENTER = "RENTER"
     HOST = "HOST"
@@ -106,6 +122,14 @@ class Booking(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     rejection_reason: Mapped[str | None] = mapped_column(String(500))
     cancelled_by: Mapped[Party | None] = mapped_column(_enum(Party))
     cancel_reason: Mapped[str | None] = mapped_column(String(500))
+
+    # --- Topshirish, qaytarish, depozit (TZ 11, 12)
+    deposit_status: Mapped[DepositStatus] = mapped_column(_enum(DepositStatus), default=DepositStatus.NOT_REQUIRED)
+    handed_over_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # renter tasdiqlagan payt
+    returned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    late_days: Mapped[int] = mapped_column(Integer, default=0)  # TZ 9.5: kechiktirilgan qaytarish
+    damage_report: Mapped[str | None] = mapped_column(String(1000))
 
     listing: Mapped[Listing] = relationship(lazy="selectin")
     renter: Mapped[User] = relationship(foreign_keys=[renter_id], lazy="selectin")
