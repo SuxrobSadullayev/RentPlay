@@ -9,7 +9,7 @@ git'ga tushmaydi.
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -64,6 +64,13 @@ class Settings(BaseSettings):
     login_attempts_per_ip: int = 30
     login_window_seconds: int = 900
 
+    # --- SMS (TZ 7.4) ---
+    sms_provider: Literal["console", "eskiz"] = "console"
+    eskiz_base_url: str = "https://notify.eskiz.uz/api"
+    eskiz_email: str = ""
+    eskiz_password: str = ""
+    eskiz_sender: str = "4546"  # Eskiz bergan jo'natuvchi nomi/raqami
+
     # --- Kalendar (TZ 8.6) ---
     calendar_horizon_days: int = 365  # necha kun oldinga band qilish/bron mumkin
 
@@ -99,6 +106,28 @@ class Settings(BaseSettings):
     payme_checkout_url: str = "https://checkout.test.paycom.uz"  # production: https://checkout.paycom.uz
     # To'lovdan keyin Payme foydalanuvchini qaytaradigan sahifa (frontend).
     frontend_url: str = "http://localhost:3000"
+
+    @model_validator(mode="after")
+    def _production_is_safe(self) -> "Settings":
+        """Production xavfli standart qiymatlar bilan ishga TUSHMASIN — xato darhol, ochiq ko'rinsin."""
+        if self.app_env != "production":
+            return self
+        problems = []
+        if not self.redis_url:
+            problems.append("REDIS_URL (bir nechta worker: rate limit va chat)")
+        if self.sms_provider != "eskiz" or not (self.eskiz_email and self.eskiz_password):
+            problems.append("SMS_PROVIDER=eskiz va ESKIZ_EMAIL/ESKIZ_PASSWORD")
+        if not (self.payme_merchant_id and self.payme_key):
+            problems.append("PAYME_MERCHANT_ID va PAYME_KEY")
+        if "test.paycom.uz" in self.payme_checkout_url:
+            problems.append("PAYME_CHECKOUT_URL (hali test muhiti)")
+        if any(u.startswith("http://") for u in (self.media_base_url, self.files_base_url, self.frontend_url)):
+            problems.append("MEDIA_BASE_URL / FILES_BASE_URL / FRONTEND_URL https bo'lishi kerak")
+        if "localhost" in self.cors_origins or "127.0.0.1" in self.database_url:
+            problems.append("CORS_ORIGINS / DATABASE_URL hali lokal")
+        if problems:
+            raise ValueError("Production sozlamalari to'liq emas: " + "; ".join(problems))
+        return self
 
 
 @lru_cache

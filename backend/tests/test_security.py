@@ -198,3 +198,35 @@ def test_cors_only_for_frontend(client):
                                                     "Access-Control-Request-Method": "GET"})
     assert "access-control-allow-origin" not in evil.headers
 
+
+
+# ------------------------------------------------------------- production sozlamalari
+
+PROD_OK = {
+    "app_env": "production", "jwt_secret": "x" * 40, "database_url": "postgresql+asyncpg://u:p@db:5432/rentplay",
+    "redis_url": "redis://redis:6379/0", "sms_provider": "eskiz", "eskiz_email": "a@b.uz", "eskiz_password": "p",
+    "payme_merchant_id": "m", "payme_key": "k", "payme_checkout_url": "https://checkout.paycom.uz",
+    "media_base_url": "https://rentplay.uz/media", "files_base_url": "https://rentplay.uz/api/v1/files",
+    "frontend_url": "https://rentplay.uz", "cors_origins": "https://rentplay.uz",
+}
+
+
+def test_production_settings_complete():
+    from app.core.config import Settings
+    assert Settings(_env_file=None, **PROD_OK).app_env == "production"
+
+
+@pytest.mark.parametrize("override,word", [
+    ({"redis_url": None}, "REDIS_URL"),
+    ({"sms_provider": "console"}, "SMS_PROVIDER"),
+    ({"payme_key": ""}, "PAYME"),
+    ({"payme_checkout_url": "https://checkout.test.paycom.uz"}, "PAYME_CHECKOUT_URL"),
+    ({"files_base_url": "http://rentplay.uz/api/v1/files"}, "https"),
+    ({"cors_origins": "http://localhost:3000"}, "CORS"),
+])
+def test_production_refuses_unsafe_settings(override, word):
+    from pydantic import ValidationError
+
+    from app.core.config import Settings
+    with pytest.raises(ValidationError, match=word):
+        Settings(_env_file=None, **{**PROD_OK, **override})
