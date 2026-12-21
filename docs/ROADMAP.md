@@ -46,7 +46,9 @@ Har bir bosqich: **tushuncha → kod → test → commit**.
   - ⏳ Erta qaytarilganda qolgan kunlarni bo'shatish
 - [x] **12. Messaging** — chat (WebSocket): bron bo'yicha suhbat, kontaktlarni yashirish, o'qilgan holati, spam cheklovi, rasm, shikoyat, admin audit
   - ⏳ Redis Pub/Sub (bir nechta worker uchun) va logout'da ochiq WebSocket'ni yopish — 15-bosqich
-- [ ] **13. Reviews, Disputes, Notifications**
+- [x] **13. Reviews, Disputes, Notifications** — ikki tomonlama yopiq sharhlar va reyting, nizolar (dalil, admin qarori, depozit), sayt ichidagi bildirishnomalar + eslatmalar, `cli tick`
+  - ⏳ SMS / Telegram / email kanallari (ARQ navbati) — 15-bosqich
+  - ⏳ Pulni haqiqatan qaytarish (REFUND_PENDING → REFUNDED) — 14-bosqich (admin qo'lda)
 - [ ] **14. Admin API, audit log**
 - [ ] **15. Testlar, xavfsizlik, Docker, deploy**
 

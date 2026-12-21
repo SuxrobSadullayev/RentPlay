@@ -80,7 +80,8 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--last-name")
     p.add_argument("--password", help="Faqat avtomatlashtirish uchun; odatda so'ralgani ma'qul")
     sub.add_parser("seed-locations", help="Viloyat/shahar/tuman ma'lumotnomasini yozish")
-    sub.add_parser("expire-bookings", help="Muddati o'tgan bronlarni yopish (cron: har 5 daqiqada)")
+    sub.add_parser("expire-bookings", help="Muddati o'tgan bronlarni yopish")
+    sub.add_parser("tick", help="Barcha davriy ishlar: muddatlar, sharhlarni ochish, eslatmalar (cron: har 5 daqiqada)")
     args = parser.parse_args(argv)
 
     if args.command == "create-superadmin":
@@ -95,6 +96,8 @@ def main(argv: list[str] | None = None) -> None:
         print("Qo'shildi: " + ", ".join(f"{k}={v}" for k, v in created.items()))
     elif args.command == "expire-bookings":
         print(f"Yopildi: {asyncio.run(_expire_bookings())} ta bron")
+    elif args.command == "tick":
+        print(", ".join(f"{k}={v}" for k, v in asyncio.run(_tick()).items()))
 
 
 async def _expire_bookings() -> int:
@@ -102,6 +105,21 @@ async def _expire_bookings() -> int:
 
     async with SessionLocal() as db:
         return await BookingService(db).expire_all()
+
+
+async def _tick() -> dict[str, int]:
+    """Bitta cron qatori hamma davriy ishni bajaradi. Har biri idempotent — qayta ishga tushirish xavfsiz.
+    Keyinchalik (Redis + ARQ) shu funksiyalar navbatdagi vazifalarga aylanadi."""
+    from app.modules.bookings.service import BookingService
+    from app.modules.notifications.service import send_reminders
+    from app.modules.reviews.service import publish_due
+
+    async with SessionLocal() as db:
+        expired = await BookingService(db).expire_all()
+        published = await publish_due(db)
+        await db.commit()
+        reminders = await send_reminders(db)
+    return {"bookings_closed": expired, "reviews_published": published, "reminders": reminders}
 
 
 async def _seed_locations() -> dict[str, int]:

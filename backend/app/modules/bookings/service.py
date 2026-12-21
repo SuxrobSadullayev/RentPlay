@@ -39,6 +39,7 @@ from app.modules.availability.service import AvailabilityService
 from app.modules.bookings.models import Booking, BookingEvent, BookingStatus, DepositStatus, Fulfillment, Party
 from app.modules.bookings.schemas import BookingCreateIn, QuoteIn, QuoteOut
 from app.modules.listings.models import Listing, ListingStatus
+from app.modules.notifications.service import notify_booking
 from app.modules.payments.models import Payment, PaymentStatus
 from app.modules.users.models import User
 
@@ -189,6 +190,7 @@ class BookingService:
         await self.calendar.occupy(listing.id, data.start_date, data.end_date, BlockKind.BOOKING,
                                    booking_id=booking.id)
         self._event(booking, None, B.PENDING_HOST, Party.RENTER, renter.id)
+        notify_booking(self.db, booking, B.PENDING_HOST, Party.RENTER)
         await self.db.commit()
         return await self._reload(booking)
 
@@ -336,6 +338,8 @@ class BookingService:
             raise BookingStatusConflict(f"{booking.status} → {to} o'tishi mumkin emas")
         self._event(booking, booking.status, to, actor, actor_id, note)
         booking.status = to
+        # Bildirishnoma shu tranzaksiyada yoziladi (outbox) — holat o'zgarsa, xabar ham albatta bor.
+        notify_booking(self.db, booking, to, actor)
         if to in CLOSING:
             booking.closed_at = datetime.now(UTC)
             booking.expires_at = None
