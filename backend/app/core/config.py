@@ -34,6 +34,16 @@ class Settings(BaseSettings):
     otp_resend_seconds: int = 60  # qayta yuborish orasidagi minimal vaqt
     otp_max_per_hour: int = 5  # bitta raqamga soatiga nechta SMS
 
+    # --- Fayllar (TZ 8.2) ---
+    # Development: rasmlar shu papkaga yoziladi va `/media` yo'li orqali beriladi.
+    # Production'da S3 ishlatiladi (storage.py ga yangi klass qo'shiladi, qolgan kod o'zgarmaydi).
+    media_root: str = "media"
+    media_base_url: str = "http://127.0.0.1:8000/media"
+    listing_max_images: int = 10  # TZ: "maksimal 10 ta rasm"
+    listing_image_max_mb: int = 10
+    # Rasm shu o'lchamdan katta bo'lsa, kichraytiriladi (uzun tomoni bo'yicha, pikselda).
+    listing_image_max_side: int = 2000
+
 
 @lru_cache
 def get_settings() -> Settings:

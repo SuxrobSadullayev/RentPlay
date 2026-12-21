@@ -1,4 +1,4 @@
-"""E'lonlar (TZ 6, 8, 17): listings, listing_games, listing_accessories.
+"""E'lonlar (TZ 6, 8, 17): listings, listing_images, listing_games, listing_accessories.
 
 Pul — tiyinda, butun son (BigInteger). Float hech qachon: 0.1 + 0.2 != 0.3.
 
@@ -127,12 +127,34 @@ class Listing(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     owner: Mapped[User] = relationship(lazy="selectin")
     city: Mapped[City] = relationship(lazy="selectin")
     district: Mapped[District | None] = relationship(lazy="selectin")
+    # Tartib muhim: birinchi rasm (sort_order = 0) — asosiy rasm (TZ 6.1, 8.2).
+    images: Mapped[list["ListingImage"]] = relationship(
+        cascade="all, delete-orphan", order_by="ListingImage.sort_order", lazy="selectin"
+    )
     games: Mapped[list["ListingGame"]] = relationship(
         cascade="all, delete-orphan", order_by="ListingGame.sort_order", lazy="selectin"
     )
     accessories: Mapped[list["ListingAccessory"]] = relationship(
         cascade="all, delete-orphan", order_by="ListingAccessory.sort_order", lazy="selectin"
     )
+
+
+class ListingImage(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """E'lon rasmi. Faylning o'zi bazada emas, storage'da (disk / S3); bu yerda faqat kaliti.
+
+    Nima uchun bazada emas? Rasmlar katta: baza shishib, backup sekinlashadi,
+    har bir rasm so'rovi esa ma'lumotlar bazasini band qiladi. Fayllar uchun
+    maxsus joy (S3 + CDN) arzonroq va tezroq.
+    """
+
+    __tablename__ = "listing_images"
+
+    listing_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("listings.id", ondelete="CASCADE"), index=True)
+    storage_key: Mapped[str] = mapped_column(String(200), unique=True)
+    width: Mapped[int] = mapped_column(Integer)
+    height: Mapped[int] = mapped_column(Integer)
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    sort_order: Mapped[int] = mapped_column(SmallInteger, default=0)
 
 
 class _ListingItem(UUIDPrimaryKeyMixin, TimestampMixin):

@@ -1,5 +1,9 @@
 """Testlar uchun umumiy yordamchilar."""
 
+import io
+
+from PIL import Image
+
 from tests.conftest import sql
 
 PHONE = "+998901234567"
@@ -50,3 +54,10 @@ def auth_header(token: str) -> dict:
 
 def error_code(response) -> str:
     return response.json()["error"]["code"]
+
+
+def image_bytes(fmt: str = "JPEG", size: tuple[int, int] = (800, 600), color=(200, 30, 30), **save_kw) -> bytes:
+    """Xotirada haqiqiy rasm yasash (diskda fayl kerak emas)."""
+    out = io.BytesIO()
+    Image.new("RGB", size, color).save(out, fmt, **save_kw)
+    return out.getvalue()

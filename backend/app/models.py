@@ -9,4 +9,9 @@ from app.modules.users.models import User, UserRole  # noqa: F401
 from app.modules.auth.models import AuthSession, OtpCode  # noqa: F401
 from app.modules.audit.models import AuditLog  # noqa: F401
 from app.modules.locations.models import City, District, Region  # noqa: F401
-from app.modules.listings.models import Listing, ListingAccessory, ListingGame  # noqa: F401
+from app.modules.listings.models import (  # noqa: F401
+    Listing,
+    ListingAccessory,
+    ListingGame,
+    ListingImage,
+)

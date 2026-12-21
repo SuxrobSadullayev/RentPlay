@@ -6,7 +6,7 @@ import pytest
 from app.cli import main as cli_main
 from app.core.slug import slugify, unique_slug
 from tests.conftest import sql
-from tests.helpers import API, error_code, make_user
+from tests.helpers import API, error_code, image_bytes, make_user
 
 HOST_PHONE = "+998901111111"
 OTHER_HOST_PHONE = "+998902222222"
@@ -70,8 +70,22 @@ def create(client, user, **overrides) -> dict:
     return r.json()
 
 
-def publish(client, host, admin, **overrides) -> dict:
+def add_image(client, user, listing_id: str) -> dict:
+    r = client.post(f"{API}/listings/{listing_id}/images", headers=user["headers"],
+                    files={"file": ("photo.jpg", image_bytes(), "image/jpeg")})
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def create_ready(client, host, **overrides) -> dict:
+    """Moderatsiyaga yuborishga tayyor e'lon (rasmi bilan)."""
     listing = create(client, host, **overrides)
+    add_image(client, host, listing["id"])
+    return listing
+
+
+def publish(client, host, admin, **overrides) -> dict:
+    listing = create_ready(client, host, **overrides)
     assert client.post(f"{API}/listings/{listing['id']}/submit", headers=host["headers"]).status_code == 200
     r = client.post(f"{API}/admin/listings/{listing['id']}/approve", headers=admin["headers"])
     assert r.status_code == 200, r.text
@@ -210,7 +224,7 @@ def test_submit_requires_complete_listing(client, host):
 
 
 def test_reject_then_fix_and_resubmit(client, host, admin):
-    listing = create(client, host)
+    listing = create_ready(client, host)
     lid = listing["id"]
     client.post(f"{API}/listings/{lid}/submit", headers=host["headers"])
 
@@ -247,7 +261,7 @@ def test_cannot_approve_non_pending(client, host, admin):
 
 
 def test_cannot_edit_while_pending(client, host):
-    listing = create(client, host)
+    listing = create_ready(client, host)
     client.post(f"{API}/listings/{listing['id']}/submit", headers=host["headers"])
     r = client.patch(f"{API}/listings/{listing['id']}", json={"daily_price": 200_000_00},
                      headers=host["headers"])
@@ -264,7 +278,7 @@ def test_non_admin_cannot_moderate(client, host):
 def test_admin_queue_oldest_first(client, host, admin):
     ids = []
     for title in ("Birinchi e'lon", "Ikkinchi e'lon"):
-        listing = create(client, host, title=title)
+        listing = create_ready(client, host, title=title)
         client.post(f"{API}/listings/{listing['id']}/submit", headers=host["headers"])
         ids.append(listing["id"])
     create(client, host, title="Qoralama e'lon")  # navbatga kirmaydi

@@ -9,13 +9,17 @@ Uch router — uch xil auditoriya:
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, File, Request, UploadFile, status
 
+from app.core.config import get_settings
+from app.core.exceptions import AppError
 from app.core.pagination import Page, Pagination
+from app.core.storage import Storage, get_storage
 from app.modules.auth.dependencies import CurrentUser, DbSession, require_roles
 from app.modules.listings.models import ListingStatus
 from app.modules.listings.schemas import (
     ListingAdminOut,
+    ImageOrderIn,
     ListingCreateIn,
     ListingOwnerOut,
     ListingPublicOut,
@@ -40,8 +44,8 @@ admin_router = APIRouter(
 Host = Annotated[User, Depends(require_roles(Role.HOST))]
 
 
-def get_listing_service(db: DbSession) -> ListingService:
-    return ListingService(db)
+def get_listing_service(db: DbSession, storage: Annotated[Storage, Depends(get_storage)]) -> ListingService:
+    return ListingService(db, storage)
 
 
 Service = Annotated[ListingService, Depends(get_listing_service)]
@@ -105,6 +109,31 @@ async def pause_listing(listing_id: uuid.UUID, user: Host, service: Service):
 @router.post("/{listing_id}/resume", response_model=ListingOwnerOut)
 async def resume_listing(listing_id: uuid.UUID, user: Host, service: Service):
     return ListingOwnerOut.from_listing(await service.resume(user, listing_id))
+
+
+@router.post("/{listing_id}/images", response_model=ListingOwnerOut, status_code=status.HTTP_201_CREATED)
+async def upload_image(listing_id: uuid.UUID, user: Host, service: Service,
+                       file: Annotated[UploadFile, File(description="JPG, PNG yoki WebP")]):
+    """Bitta rasm yuklash (multipart/form-data). Bir nechta rasm — bir nechta so'rov:
+    shunda har biri uchun alohida xato/progress ko'rsatish oson."""
+    limit = get_settings().listing_image_max_mb * 1024 * 1024
+    # Limitdan +1 bayt o'qiymiz: fayl kattami-yo'qmi bilish uchun shu yetarli,
+    # butun 500 MB'lik faylni xotiraga o'qish shart emas.
+    raw = await file.read(limit + 1)
+    if not raw:
+        raise AppError("Fayl bo'sh", code="INVALID_IMAGE")
+    return ListingOwnerOut.from_listing(await service.add_image(user, listing_id, raw))
+
+
+@router.delete("/{listing_id}/images/{image_id}", response_model=ListingOwnerOut)
+async def delete_image(listing_id: uuid.UUID, image_id: uuid.UUID, user: Host, service: Service):
+    return ListingOwnerOut.from_listing(await service.delete_image(user, listing_id, image_id))
+
+
+@router.put("/{listing_id}/images/order", response_model=ListingOwnerOut)
+async def reorder_images(listing_id: uuid.UUID, data: ImageOrderIn, user: Host, service: Service):
+    """Rasmlar tartibi. Birinchisi asosiy rasm bo'ladi."""
+    return ListingOwnerOut.from_listing(await service.reorder_images(user, listing_id, data.image_ids))
 
 
 # ================================================================ host ro'yxati

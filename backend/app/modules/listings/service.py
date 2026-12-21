@@ -19,8 +19,11 @@ Asosiy qoidalar:
   admin tasdiqlayotgan paytda host ham tahrirlasa, ikkalasi navbat bilan bajariladi.
 - Katalogda faqat ACTIVE e'lonlar va faqat FAOL egalarniki ko'rinadi:
   bloklangan host'ning e'lonlari darhol yo'qoladi.
+- Rasm qo'shish ham mazmun o'zgarishi: yangi rasm qayta moderatsiyadan o'tadi
+  (aks holda tasdiqlangandan keyin nomaqbul rasm qo'shish mumkin bo'lardi).
 """
 
+import asyncio
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -28,11 +31,20 @@ from typing import Any
 from sqlalchemy import Select, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.exceptions import AppError, Conflict, NotFound
 from app.core.pagination import PageParams
 from app.core.slug import unique_slug
+from app.core.storage import Storage
 from app.modules.audit.service import record
-from app.modules.listings.models import Listing, ListingAccessory, ListingGame, ListingStatus
+from app.modules.listings.images import process_image
+from app.modules.listings.models import (
+    Listing,
+    ListingAccessory,
+    ListingGame,
+    ListingImage,
+    ListingStatus,
+)
 from app.modules.listings.schemas import ListingCreateIn, ListingUpdateIn
 from app.modules.locations.service import LocationService
 from app.modules.users.models import User, UserStatus
@@ -63,6 +75,15 @@ class ListingIncomplete(AppError):
     code = "LISTING_INCOMPLETE"
 
 
+class ImageNotFound(NotFound):
+    code = "IMAGE_NOT_FOUND"
+
+
+class ImageTooLarge(AppError):
+    status_code = 413
+    code = "IMAGE_TOO_LARGE"
+
+
 def _owner_is_active():
     """SQL'da `User.is_active` ning aynan o'zi (models.py dagi property bilan bir xil mantiq)."""
     return or_(
@@ -79,8 +100,10 @@ async def _paginate(db: AsyncSession, query: Select, page: PageParams) -> tuple[
 
 
 class ListingService:
-    def __init__(self, session: AsyncSession):
+    def __init__(self, session: AsyncSession, storage: Storage):
         self.db = session
+        self.storage = storage
+        self.settings = get_settings()
 
     # ============================================================ ommaviy
 
@@ -162,10 +185,8 @@ class ListingService:
                 content_changed = True
 
         self._check_consistent(listing)
-        if content_changed and listing.status in {S.ACTIVE, S.PAUSED}:
-            self._check_ready(listing)
-            listing.status = S.PENDING_MODERATION
-            listing.submitted_at = datetime.now(UTC)
+        if content_changed:
+            self._back_to_moderation(listing)
 
         await self.db.commit()
         return await self._reload(listing)
@@ -209,6 +230,73 @@ class ListingService:
         record(self.db, actor_id=owner.id, action="listing.archive", entity_type="listing",
                entity_id=listing.id, data={"before": before}, ip_address=ip)
         await self.db.commit()
+
+    # ============================================================ rasmlar (TZ 8.2)
+
+    async def add_image(self, owner: User, listing_id: uuid.UUID, raw: bytes) -> Listing:
+        # 1) Arzon tekshiruvlar — og'ir ishdan oldin.
+        listing = await self.get_own(owner, listing_id)
+        self._require_status(listing, EDITABLE, "o'zgartirib")
+        if len(raw) > self.settings.listing_image_max_mb * 1024 * 1024:
+            raise ImageTooLarge(f"Rasm hajmi {self.settings.listing_image_max_mb} MB dan oshmasin")
+
+        # 2) Og'ir CPU ishi alohida thread'da va DB qulfi ushlanMAgan holda:
+        #    rasm 1-2 soniya qayta ishlansa, shu vaqt davomida e'lon qatori bloklanib turmaydi.
+        image = await asyncio.to_thread(process_image, raw, self.settings.listing_image_max_side)
+
+        # 3) Qulf ostida qayta tekshirish: parallel ikkita yuklash 10 ta chegarani buzolmasin.
+        listing = await self.get_own(owner, listing_id, lock=True)
+        self._require_status(listing, EDITABLE, "o'zgartirib")
+        if len(listing.images) >= self.settings.listing_max_images:
+            raise Conflict(f"Ko'pi bilan {self.settings.listing_max_images} ta rasm", code="TOO_MANY_IMAGES")
+
+        key = f"listings/{listing.id}/{uuid.uuid4().hex}.webp"
+        # 4) Tartib: avval fayl, keyin baza. Baza commit'i yiqilsa — faylni tozalaymiz.
+        #    (Teskari tartibda bazada "fayli yo'q rasm" — buzilgan rasm qolib ketishi mumkin edi.)
+        await self.storage.save(key, image.data, "image/webp")
+        try:
+            listing.images.append(ListingImage(
+                storage_key=key, width=image.width, height=image.height,
+                size_bytes=len(image.data), sort_order=len(listing.images),
+            ))
+            self._back_to_moderation(listing)
+            await self.db.commit()
+        except BaseException:
+            await self.db.rollback()
+            await self.storage.delete(key)
+            raise
+        return await self._reload(listing)
+
+    async def delete_image(self, owner: User, listing_id: uuid.UUID, image_id: uuid.UUID) -> Listing:
+        listing = await self.get_own(owner, listing_id, lock=True)
+        self._require_status(listing, EDITABLE, "o'zgartirib")
+        image = next((i for i in listing.images if i.id == image_id), None)
+        if image is None:
+            raise ImageNotFound("Rasm topilmadi")
+        if len(listing.images) == 1 and listing.status in {S.ACTIVE, S.PAUSED}:
+            raise Conflict("Katalogdagi e'lonning oxirgi rasmini o'chirib bo'lmaydi. Avval yangisini qo'shing",
+                           code="LAST_IMAGE")
+        listing.images.remove(image)  # delete-orphan → qator o'chadi
+        self._renumber(listing.images)
+        await self.db.commit()
+        # Tartib: avval baza, keyin fayl. Fayl o'chmay qolsa — shunchaki keraksiz fayl
+        # (zarari yo'q, keyin tozalash mumkin). Teskarisida bazada "fayli yo'q rasm" qolardi.
+        await self.storage.delete(image.storage_key)
+        return await self._reload(listing)
+
+    async def reorder_images(self, owner: User, listing_id: uuid.UUID, image_ids: list[uuid.UUID]) -> Listing:
+        """Yangi tartib: ro'yxatdagi birinchi rasm — asosiy. Moderatsiya shart emas (rasmlar o'sha-o'sha)."""
+        listing = await self.get_own(owner, listing_id, lock=True)
+        self._require_status(listing, EDITABLE, "o'zgartirib")
+        by_id = {i.id: i for i in listing.images}
+        # Aynan mavjud rasmlarning hammasi, har biri bir martadan — aks holda tartib noaniq.
+        if len(image_ids) != len(by_id) or set(image_ids) != set(by_id):
+            raise AppError("Ro'yxatda e'lonning barcha rasmlari bir martadan bo'lishi kerak",
+                           code="INVALID_IMAGE_ORDER")
+        for position, image_id in enumerate(image_ids):
+            by_id[image_id].sort_order = position
+        await self.db.commit()
+        return await self._reload(listing)
 
     # ============================================================ admin (moderatsiya)
 
@@ -267,6 +355,18 @@ class ListingService:
         await self.db.refresh(listing)
         return listing
 
+    def _back_to_moderation(self, listing: Listing) -> None:
+        """Katalogdagi (yoki pauzadagi) e'lon mazmuni o'zgardi — qayta tekshiruvga."""
+        if listing.status in {S.ACTIVE, S.PAUSED}:
+            self._check_ready(listing)
+            listing.status = S.PENDING_MODERATION
+            listing.submitted_at = datetime.now(UTC)
+
+    @staticmethod
+    def _renumber(images: list[ListingImage]) -> None:
+        for position, image in enumerate(sorted(images, key=lambda i: i.sort_order)):
+            image.sort_order = position
+
     @staticmethod
     def _items(model, names: list[str]):
         return [model(name=name, sort_order=i) for i, name in enumerate(names)]
@@ -301,6 +401,7 @@ class ListingService:
             problems.append("olib ketish yoki yetkazib berishdan kamida bittasi")
         if listing.pickup_available and not listing.pickup_address:
             problems.append("olib ketish manzili")
-        # TODO (6b): kamida bitta rasm.
+        if not listing.images:
+            problems.append("kamida bitta rasm")
         if problems:
             raise ListingIncomplete("E'lon to'liq emas: " + ", ".join(problems))

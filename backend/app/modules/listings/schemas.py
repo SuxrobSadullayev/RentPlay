@@ -15,7 +15,8 @@ from typing import Annotated
 
 from pydantic import BaseModel, Field, StringConstraints, field_validator
 
-from app.modules.listings.models import ConsoleCondition, ConsoleModel, Listing, ListingStatus
+from app.core.storage import get_storage
+from app.modules.listings.models import ConsoleCondition, ConsoleModel, Listing, ListingImage, ListingStatus
 from app.modules.locations.schemas import CityOut, DistrictOut
 from app.modules.users.schemas import PublicUserOut
 
@@ -134,17 +135,37 @@ class ListingUpdateIn(_ListingFields):
     pickup_address: Address | None = None
 
 
+class ImageOrderIn(BaseModel):
+    image_ids: list[uuid.UUID] = Field(min_length=1, max_length=50)
+
+
 class RejectIn(BaseModel):
     reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=500)]
 
 
 # ------------------------------------------------------------------ javoblar
 
+class ImageOut(BaseModel):
+    """Bazada faqat kalit saqlanadi; URL har safar storage'dan yasaladi.
+    Shunda S3/CDN manzili o'zgarsa, bazadagi minglab qatorni yangilash shart emas."""
+
+    id: uuid.UUID
+    url: str
+    width: int
+    height: int
+
+    @classmethod
+    def from_image(cls, image: ListingImage) -> "ImageOut":
+        return cls(id=image.id, url=get_storage().url(image.storage_key),
+                   width=image.width, height=image.height)
+
+
 class ListingPublicOut(BaseModel):
     id: uuid.UUID
     slug: str
     title: str
     description: str
+    images: list[ImageOut]  # birinchisi — asosiy rasm
     console_model: ConsoleModel
     condition: ConsoleCondition
     manufacture_year: int | None
@@ -174,7 +195,8 @@ class ListingPublicOut(BaseModel):
     def _base(cls, listing: Listing) -> dict:
         return {
             **{name: getattr(listing, name) for name in ListingPublicOut.model_fields
-               if name not in {"games", "accessories", "city", "district", "owner"}},
+               if name not in {"images", "games", "accessories", "city", "district", "owner"}},
+            "images": [ImageOut.from_image(i) for i in listing.images],
             "games": [g.name for g in listing.games],
             "accessories": [a.name for a in listing.accessories],
             "city": CityOut.model_validate(listing.city),
