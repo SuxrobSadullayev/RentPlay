@@ -57,6 +57,13 @@ class Settings(BaseSettings):
     # Frontend manzillari (CORS). Vergul bilan: "https://rentplay.uz,https://www.rentplay.uz"
     cors_origins: str = "http://localhost:3000"
 
+    # --- Redis (ixtiyoriy; production'da majburiy) ---
+    redis_url: str | None = None  # masalan "redis://redis:6379/0"
+    # Parol bilan kirish: bitta raqamga va bitta IP'dan (15 daqiqada).
+    login_attempts_per_phone: int = 5
+    login_attempts_per_ip: int = 30
+    login_window_seconds: int = 900
+
     # --- Kalendar (TZ 8.6) ---
     calendar_horizon_days: int = 365  # necha kun oldinga band qilish/bron mumkin
 

@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import security
 from app.core.config import Settings
 from app.core.exceptions import AppError, Conflict, Forbidden, NotAuthenticated, NotFound, TooManyRequests
+from app.core.ratelimit import get_rate_limiter
 from app.core.sms import SmsSender
 from app.modules.auth.models import AuthSession, OtpCode, OtpPurpose
 from app.modules.auth.schemas import RegisterIn, TokenPair
@@ -165,6 +166,16 @@ class AuthService:
         return user, tokens
 
     async def login_with_password(self, phone: str, password: str, client: ClientInfo) -> tuple[User, TokenPair]:
+        # Brute-force himoyasi: parolni tekshirishdan OLDIN. Ikki kalit:
+        #   telefon — bitta akkauntga parol terib ko'rish;
+        #   IP      — bitta joydan ko'p akkauntlarni sinash (password spraying).
+        limiter = get_rate_limiter()
+        window = self.settings.login_window_seconds
+        allowed_phone = await limiter.hit(f"login:phone:{phone}", self.settings.login_attempts_per_phone, window)
+        allowed_ip = await limiter.hit(f"login:ip:{client.ip_address}", self.settings.login_attempts_per_ip, window)
+        if not (allowed_phone and allowed_ip):
+            raise TooManyRequests("Juda ko'p urinish. Birozdan keyin qayta urinib ko'ring yoki SMS orqali kiring",
+                                  code="LOGIN_RATE_LIMIT")
         user = await self._get_user_by_phone(phone)
         if user is None or user.password_hash is None:
             # Raqam mavjud bo'lmasa ham hash tekshiruvi qilinadi: javob vaqti bir xil

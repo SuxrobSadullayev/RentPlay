@@ -92,3 +92,12 @@ def sms() -> FakeSms:
 def client(sms) -> TestClient:
     with TestClient(app) as c:
         yield c
+
+
+@pytest.fixture(autouse=True)
+def _reset_rate_limits():
+    """Xotiradagi rate limiter testlar orasida "eslab" qolmasin."""
+    from app.core.ratelimit import _memory
+
+    _memory.reset()
+    yield

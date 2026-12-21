@@ -5,6 +5,8 @@ Uvicorn aynan shu `app` obyektini topib, HTTP so'rovlarni unga uzatadi:
     uvicorn app.main:app --reload
 """
 
+import asyncio
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -15,10 +17,30 @@ from app.api.router import api_router
 from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.middleware import SecurityMiddleware
+from app.core.redis import get_redis
+from app.modules.messaging.hub import hub
 
 settings = get_settings()
 
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    """Ishga tushish va to'xtash. Redis bo'lsa — chat hub kanalini tinglash (har bir worker'da)."""
+    redis = get_redis()
+    listener = None
+    if redis is not None:
+        hub.attach_redis(redis)
+        listener = asyncio.create_task(hub.listen())
+    yield
+    if listener is not None:
+        listener.cancel()
+        with suppress(asyncio.CancelledError):
+            await listener
+        await redis.aclose()
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="RentPlay API",
     version="0.1.0",
     description="PlayStation ijarasi uchun P2P marketplace backend'i",
