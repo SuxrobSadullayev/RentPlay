@@ -15,6 +15,7 @@ from app.modules.listings.router import admin_router as admin_listings_router
 from app.modules.listings.router import host_router as host_listings_router
 from app.modules.listings.router import router as listings_router
 from app.modules.locations.router import router as locations_router
+from app.modules.payments.router import router as payments_router
 from app.modules.system.router import router as system_router
 from app.modules.users.router import router as users_router
 
@@ -30,3 +31,4 @@ api_router.include_router(admin_listings_router)
 api_router.include_router(availability_router)
 api_router.include_router(host_availability_router)
 api_router.include_router(bookings_router)
+api_router.include_router(payments_router)

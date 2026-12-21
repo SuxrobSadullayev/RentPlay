@@ -65,8 +65,8 @@ Then `cd backend`, activate the venv, `alembic upgrade head`, `python -m app.cli
 
 ## Status (2026-12-22)
 
-Done: stages 0–9 (foundation, DB, auth with OTP/JWT/rotating refresh sessions, users/roles/admin/audit log,
-locations, listings, catalog, availability, bookings). 216 tests.
+Done: stages 0–10 (foundation, DB, auth with OTP/JWT/rotating refresh sessions, users/roles/admin/audit log,
+locations, listings, catalog, availability, bookings, payments). 247 tests.
 - Listings: status machine DRAFT → PENDING_MODERATION → ACTIVE/REJECTED, PAUSED, ARCHIVED (soft delete);
   admin moderation `/admin/listings` (approve/reject with reason, audit log). Content edits or a new image on an
   ACTIVE/PAUSED listing send it back to moderation; price/terms edits and image reordering don't.
@@ -97,8 +97,20 @@ locations, listings, catalog, availability, bookings). 216 tests.
   on read/list, on any action) + `python -m app.cli expire-bookings` for cron. Max 3 pending bookings per renter
   (renter row locked). Contacts (phones, pickup address) only from PAID on. Cancel only before payment for now.
   Listings with live bookings can't be archived (`live_bookings_exist`).
-**Next: stage 10 — Payments** (Payme sandbox: HOST_APPROVED → AWAITING_PAYMENT → PAID/PAYMENT_FAILED, callback
-signature, idempotency, ledger; cancellation/refund policy snapshot — TZ 9.5).
+- Payments (`modules/payments`): Payme Merchant API (JSON-RPC) at `POST /payments/payme` — Check/Create/Perform/Cancel/
+  CheckTransaction/GetStatement. Basic Auth `Paycom:<PAYME_KEY>` with `compare_digest`; always HTTP 200. Every
+  request+response is stored in `payment_events` (errors too, after rollback). Idempotent: repeated Create/Perform/
+  Cancel return the first result; `provider_transaction_id` UNIQUE; booking row locked per request. One PENDING
+  transaction per booking (-31099). 12h transaction timeout → cancel reason 4 (committed before the error reply).
+  Renter: `POST /bookings/{id}/pay` (HOST_APPROVED → AWAITING_PAYMENT, returns checkout URL); PAID only via
+  PerformTransaction. Bookings with a PENDING payment never expire and count as live (`has_pending_payment`).
+  Refund = Payme CancelTransaction on a performed tx (only PAID/READY_FOR_HANDOVER, else -31007) → REFUNDED.
+  `ledger_entries`: double-entry (PROVIDER_CLEARING +total, HOST_PAYABLE −payout, PLATFORM_REVENUE −commission;
+  each group sums to 0; refunds are reversing entries). Append-only enforced by a DB trigger.
+**Next: stage 11 — Handover / Deposit / Return** (READY_FOR_HANDOVER → ACTIVE → RETURN_PENDING → COMPLETED, handover
+records with photos and both parties' confirmation; TZ 11.3–11.4, 12). Still open from stage 10: cancellation after
+payment with a policy snapshot (TZ 9.5) — needs refunds initiated by us (Payme receipts API or manual by admin),
+host payouts (TZ 10.4), Click.
 
 Locations reference data lives in `app/modules/locations/data.py`; load it with `python -m app.cli seed-locations`
 (idempotent, never deletes, keeps `is_active`). Tests that need it use the `seeded` fixture pattern in `tests/test_locations.py`.

@@ -39,7 +39,8 @@ Har bir bosqich: **tushuncha → kod → test → commit**.
 - [x] **9. Bookings** — status mashinasi (state machine), host tasdig'i, EXPIRED, narx snapshot'i, booking_events
   - ⏳ To'lovdan keyin bekor qilish va pul qaytarish siyosati — 10-bosqichda
   - ⏳ Fon vazifalari (Redis + ARQ) — hozircha "dangasa" muddat + `expire-bookings` CLI
-- [ ] **10. Payments** — Payme sandbox, callback imzosi, idempotency, ledger
+- [x] **10. Payments** — Payme Merchant API, Basic Auth, idempotency, ikki tomonlama daftar (ledger), qaytarish
+  - ⏳ To'lovdan keyin bekor qilish siyosati (TZ 9.5), host'ga pul o'tkazish (payout), Click
 - [ ] **11. Handover / Deposit / Return**
 - [ ] **12. Messaging** — chat (WebSocket)
 - [ ] **13. Reviews, Disputes, Notifications**

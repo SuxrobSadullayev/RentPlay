@@ -154,3 +154,12 @@ class BookingOut(BaseModel):
             cancelled_by=b.cancelled_by, cancel_reason=b.cancel_reason, contacts=contacts,
             events=[BookingEventOut.from_event(e) for e in b.events], created_at=b.created_at,
         )
+
+
+class PaymentStartOut(BaseModel):
+    """Renter shu URL'ga yo'naltiriladi (Payme to'lov sahifasi)."""
+
+    checkout_url: str
+    amount: int
+    pay_until: datetime | None
+    booking: BookingOut
