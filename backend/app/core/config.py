@@ -68,7 +68,10 @@ class Settings(BaseSettings):
     # --- Chat (TZ 13) ---
     chat_messages_per_minute: int = 20  # spam cheklovi: bitta foydalanuvchi, bitta chat
     chat_images_per_day: int = 10  # "rasm yuborish (cheklangan)"
-    chat_after_completion_days: int = 14  # yakunlangan bron chati shuncha kun ochiq turadi
+    chat_after_completion_days: int = 14
+
+    # --- Sharhlar (TZ 14) ---
+    review_window_days: int = 14  # yakunlangandan keyin shuncha kun ichida yoziladi; keyin ochiladi  # yakunlangan bron chati shuncha kun ochiq turadi
 
     # --- Payme (TZ 10) ---
     # Kassa ID va kalit Payme biznes kabinetidan olinadi. Kalit — MAXFIY: faqat .env'da,

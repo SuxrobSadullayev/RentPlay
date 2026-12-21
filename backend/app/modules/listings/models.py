@@ -10,8 +10,10 @@ masalan, manfiy narx yoki min > max muddat saqlanib qolmaydi.
 import enum
 import uuid
 from datetime import datetime
+from decimal import Decimal
 
 from sqlalchemy import (
+    Numeric,
     BigInteger,
     Boolean,
     CheckConstraint,
@@ -126,6 +128,11 @@ class Listing(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    # --- reyting (TZ 14): ochilgan va yashirilmagan sharhlardan QAYTA HISOBLANADI (reviews/service.py).
+    # Har so'rovda AVG() hisoblash o'rniga saqlanadi: katalogni reyting bo'yicha saralash tez bo'lsin.
+    rating_avg: Mapped[Decimal | None] = mapped_column(Numeric(3, 2))
+    rating_count: Mapped[int] = mapped_column(Integer, default=0)
 
     # lazy="selectin": e'lon yuklanganda o'yinlar va jihozlar ham bitta qo'shimcha
     # so'rov bilan keladi (async'da "lazy load" ishlamaydi — xato beradi).

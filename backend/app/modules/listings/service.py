@@ -98,6 +98,8 @@ SORTS = {
     CatalogSort.NEWEST: (Listing.published_at.desc(), Listing.id),
     CatalogSort.PRICE_ASC: (Listing.daily_price.asc(), Listing.id),
     CatalogSort.PRICE_DESC: (Listing.daily_price.desc(), Listing.id),
+    # Reytingsizlar oxirida; teng reytingda — sharhi ko'prog'i oldinda (5.0 dan 1 ta sharh < 4.9 dan 40 ta).
+    CatalogSort.RATING: (Listing.rating_avg.desc().nulls_last(), Listing.rating_count.desc(), Listing.id),
 }
 
 
@@ -159,6 +161,8 @@ class ListingService:
             query = query.where(Listing.pickup_available.is_(f.pickup))
         if f.min_controllers is not None:
             query = query.where(Listing.controllers_count >= f.min_controllers)
+        if f.min_rating is not None:
+            query = query.where(Listing.rating_avg >= f.min_rating)
         if f.rental_days:
             busy = select(BusyDay.day).where(BusyDay.listing_id == Listing.id,
                                              BusyDay.day.between(f.start_date, f.end_date))
