@@ -65,8 +65,8 @@ Then `cd backend`, activate the venv, `alembic upgrade head`, `python -m app.cli
 
 ## Status (2026-12-22)
 
-Done: stages 0–11 (foundation, DB, auth with OTP/JWT/rotating refresh sessions, users/roles/admin/audit log,
-locations, listings, catalog, availability, bookings, payments, handover/return). 267 tests.
+Done: stages 0–12 (foundation, DB, auth with OTP/JWT/rotating refresh sessions, users/roles/admin/audit log,
+locations, listings, catalog, availability, bookings, payments, handover/return, messaging). 300 tests.
 - Listings: status machine DRAFT → PENDING_MODERATION → ACTIVE/REJECTED, PAUSED, ARCHIVED (soft delete);
   admin moderation `/admin/listings` (approve/reject with reason, audit log). Content edits or a new image on an
   ACTIVE/PAUSED listing send it back to moderation; price/terms edits and image reordering don't.
@@ -115,7 +115,18 @@ locations, listings, catalog, availability, bookings, payments, handover/return)
   (same lazy sweep as EXPIRED). Payme refunds only in PAID now.
   Deposit (TZ 12) = recorded facts only, no escrow: REQUIRED → HELD (host got it) → RELEASED / RELEASE_PENDING /
   DISPUTED. Handover photos are served from /media under unguessable keys — must become private (signed URLs) in prod.
-**Next: stage 12 — Messaging** (chat between renter and host per booking; WebSocket; TZ 12/19). Still open from stage 10: cancellation after
+- Messaging (`modules/messaging`, TZ 13/19.9): one `conversations` row per booking (UNIQUE booking_id, opened with
+  INSERT ... ON CONFLICT DO NOTHING by either party). Only the renter and host see it (others → 404). Messages are
+  ordered by a DB identity `seq` (not created_at: now() is the transaction start). Read state = one
+  `*_last_read_seq` per party, only moves forward; unread counts in one grouped query. Writable while the booking is
+  LIVE or ≤14 days after COMPLETED, else CHAT_CLOSED (read-only). Before PAID, phones/cards/emails/@usernames/t.me
+  links are replaced with "[kontakt yashirildi]" (`masking.py`; the original is not stored). Spam: 20 msgs/min per
+  sender per chat, 10 images/day (images re-encoded like listing images, `chat/` keys under /media — private in prod).
+  Reports (`message_reports`, one per user per message). Admin reads only with a reason → audit `chat.admin_read`.
+  WebSocket `/api/v1/ws`: auth in the FIRST message `{"type":"auth","token"}` (not in the URL: logs), close 4401 on
+  failure; push only (`message`, `read`), REST stays the source of truth (`?after=<seq>` to catch up). `ChatHub` is
+  in-process → needs Redis Pub/Sub with several workers (stage 15). An open socket isn't closed on logout yet.
+**Next: stage 13 — Reviews / Disputes / Notifications** (TZ 14, 15, 16). Still open from stage 10: cancellation after
 payment with a policy snapshot (TZ 9.5) — needs refunds initiated by us (Payme receipts API or manual by admin),
 host payouts (TZ 10.4), Click.
 
