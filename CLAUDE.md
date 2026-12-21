@@ -65,8 +65,8 @@ Then `cd backend`, activate the venv, `alembic upgrade head`, `python -m app.cli
 
 ## Status (2026-12-22)
 
-Done: stages 0–6 (foundation, DB, auth with OTP/JWT/rotating refresh sessions, users/roles/admin/audit log,
-locations, listings). 141 tests.
+Done: stages 0–7 (foundation, DB, auth with OTP/JWT/rotating refresh sessions, users/roles/admin/audit log,
+locations, listings, catalog). 156 tests.
 - Listings: status machine DRAFT → PENDING_MODERATION → ACTIVE/REJECTED, PAUSED, ARCHIVED (soft delete);
   admin moderation `/admin/listings` (approve/reject with reason, audit log). Content edits or a new image on an
   ACTIVE/PAUSED listing send it back to moderation; price/terms edits and image reordering don't.
@@ -75,7 +75,14 @@ locations, listings). 141 tests.
   Uploads are re-encoded to WebP by Pillow (`listings/images.py`): format sniffed from bytes, EXIF/GPS stripped,
   orientation applied, ≤2000px, pixel-bomb guard. Max 10 images; first image (sort_order 0) is the main one.
   File first then DB (file deleted on DB failure); on delete DB first then file.
-**Next: stage 7 — Catalog / Search** (filters: city/district, model, price range, delivery, sorting, pagination).
+- Catalog `GET /listings` (TZ 5): `CatalogFilters` query model (q, city/district, several console_model/condition,
+  min/max price, max_deposit, delivery, pickup, min_controllers) + sort newest/price_asc/price_desc, always with `id`
+  as tiebreaker. Returns light `ListingCardOut`; unused relationships are `raiseload`ed. Indexes (status, published_at)
+  and (status, daily_price): measured 0.1 ms vs 18 ms on 100k rows. `extra="forbid"` can't be used on the query model
+  (it would reject `limit`/`offset`).
+  Later: date filter (stage 8), rating sort/filter (13), "most booked" sort (9), featured listings (14), pg_trgm for `q`.
+**Next: stage 8 — Availability** (host blocks dates; booked ranges; overlap forbidden at DB level with an
+EXCLUDE constraint — needs btree_gist, available in the Docker DB; catalog date filter).
 
 Locations reference data lives in `app/modules/locations/data.py`; load it with `python -m app.cli seed-locations`
 (idempotent, never deletes, keeps `is_active`). Tests that need it use the `seeded` fixture pattern in `tests/test_locations.py`.

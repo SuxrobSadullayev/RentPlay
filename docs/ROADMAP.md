@@ -33,7 +33,8 @@ Har bir bosqich: **tushuncha → kod → test → commit**.
 - [x] **6. Listings** — e'lon CRUD, rasmlar, statuslar, admin moderatsiyasi
   - ⏳ S3 storage — deploy bosqichida (hozir lokal disk, `core/storage.py`)
   - ⏳ Admin e'lonni yashirishi (TZ 16.3) — 14-bosqichda
-- [ ] **7. Catalog / Search** — filtrlash, saralash, pagination
+- [x] **7. Catalog / Search** — filtrlash, saralash, pagination, indekslar
+  - ⏳ Sana filtri — 8-bosqichda; reyting — 13-bosqichda; "eng ko'p bron" — 9-bosqichda
 - [ ] **8. Availability** — band sanalar, overlap'ni DB darajasida taqiqlash
 - [ ] **9. Bookings** — status mashinasi (state machine), host tasdig'i, EXPIRED
 - [ ] **10. Payments** — Payme sandbox, callback imzosi, idempotency, ledger
