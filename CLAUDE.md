@@ -62,7 +62,8 @@ backend/app/
 
 - The owner wants every weekday (Mon–Fri) from 2026-08-10 onward to be green on their GitHub contribution graph.
   This is for themselves; it is their decision.
-- Backdated commits go ONLY to a separate personal repo (local copy: `/opt/goinfre/adellean/activity`, one line per day
+- Backdated commits go ONLY to a separate personal repo (GitHub `SuxrobSadullayev/save`, local copy
+  `/opt/goinfre/adellean/activity`, one line per day
   in `log.md`, author and committer date `<day>T18:00:00+05:00`, same git identity as RentPlay). Never put backdated
   or filler commits into RentPlay's history, and never rewrite pushed history for this.
 - Weekdays that already have real commits (RentPlay or elsewhere) don't need a log commit.
