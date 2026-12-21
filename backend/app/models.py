@@ -15,3 +15,4 @@ from app.modules.listings.models import (  # noqa: F401
     ListingGame,
     ListingImage,
 )
+from app.modules.availability.models import AvailabilityBlock, BusyDay  # noqa: F401

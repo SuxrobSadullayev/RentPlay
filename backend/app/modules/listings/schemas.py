@@ -11,11 +11,12 @@ UZS'da tiyin amalda ishlatilmaydi, "150 000,37 so'm" narx bo'lishi mumkin emas.
 
 import enum
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Annotated
 
 from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
 
+from app.core.clock import today
 from app.core.storage import get_storage
 from app.modules.listings.models import ConsoleCondition, ConsoleModel, Listing, ListingImage, ListingStatus
 from app.modules.locations.schemas import CityOut, DistrictOut
@@ -170,13 +171,31 @@ class CatalogFilters(BaseModel):
     delivery: bool | None = None  # true = faqat yetkazib beradiganlar
     pickup: bool | None = None
     min_controllers: Annotated[int, Field(ge=1, le=8)] | None = None
+    # TZ 5.1 (6, 7): "shu kunlarda bo'sh" konsollar. Ikkala sana ham kiradi.
+    start_date: date | None = None
+    end_date: date | None = None
     sort: CatalogSort = CatalogSort.NEWEST
 
     @model_validator(mode="after")
     def check_price_range(self) -> "CatalogFilters":
         if self.min_price is not None and self.max_price is not None and self.min_price > self.max_price:
             raise ValueError("min_price max_price'dan katta bo'lmasin")
+        if (self.start_date is None) != (self.end_date is None):
+            raise ValueError("start_date va end_date birga beriladi")
+        if self.start_date and self.end_date:
+            if self.start_date < today():
+                raise ValueError("start_date o'tgan kun bo'lmasin")
+            if self.end_date < self.start_date:
+                raise ValueError("end_date start_date'dan oldin bo'lmasin")
+            if (self.end_date - self.start_date).days >= 90:
+                raise ValueError("Ijara muddati ko'pi bilan 90 kun")
         return self
+
+    @property
+    def rental_days(self) -> int | None:
+        if self.start_date and self.end_date:
+            return (self.end_date - self.start_date).days + 1
+        return None
 
 
 class RejectIn(BaseModel):

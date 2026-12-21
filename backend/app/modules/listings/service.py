@@ -37,6 +37,7 @@ from app.core.exceptions import AppError, Conflict, NotFound
 from app.core.pagination import PageParams
 from app.core.slug import unique_slug
 from app.core.storage import Storage
+from app.modules.availability.models import BusyDay
 from app.modules.audit.service import record
 from app.modules.listings.images import process_image
 from app.modules.listings.models import (
@@ -157,6 +158,16 @@ class ListingService:
             query = query.where(Listing.pickup_available.is_(f.pickup))
         if f.min_controllers is not None:
             query = query.where(Listing.controllers_count >= f.min_controllers)
+        if f.rental_days:
+            busy = select(BusyDay.day).where(BusyDay.listing_id == Listing.id,
+                                             BusyDay.day.between(f.start_date, f.end_date))
+            query = query.where(
+                # NOT EXISTS: oraliqda BIRORTA ham band kun bo'lmasin.
+                ~busy.exists(),
+                # Ijara muddati host shartlariga mos kelsin (TZ 8.4: minimal/maksimal muddat).
+                Listing.min_rental_days <= f.rental_days,
+                or_(Listing.max_rental_days.is_(None), Listing.max_rental_days >= f.rental_days),
+            )
         return await _paginate(self.db, query.order_by(*SORTS[f.sort]), page)
 
     async def get_public(self, slug: str) -> Listing:

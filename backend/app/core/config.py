@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     app_env: Literal["development", "test", "staging", "production"] = "development"
+    # Biznes sanalari (bugun, bron kunlari) shu vaqt zonasida hisoblanadi.
+    app_timezone: str = "Asia/Tashkent"
     database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5433/rentplay"
     api_prefix: str = "/api/v1"
 
@@ -43,6 +45,9 @@ class Settings(BaseSettings):
     listing_image_max_mb: int = 10
     # Rasm shu o'lchamdan katta bo'lsa, kichraytiriladi (uzun tomoni bo'yicha, pikselda).
     listing_image_max_side: int = 2000
+
+    # --- Kalendar (TZ 8.6) ---
+    calendar_horizon_days: int = 365  # necha kun oldinga band qilish/bron mumkin
 
 
 @lru_cache
