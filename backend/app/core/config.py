@@ -49,6 +49,15 @@ class Settings(BaseSettings):
     # --- Kalendar (TZ 8.6) ---
     calendar_horizon_days: int = 365  # necha kun oldinga band qilish/bron mumkin
 
+    # --- Bronlar (TZ 9) ---
+    # Keyinchalik admin paneldagi `system_settings` ga ko'chadi (TZ 9.5: "admin tomonidan konfiguratsiya").
+    booking_host_response_hours: int = 24  # host shu vaqt ichida javob bermasa → EXPIRED (TZ 9.2)
+    booking_payment_hours: int = 12  # host tasdiqlagach, renter shu vaqt ichida to'lashi kerak
+    booking_max_pending_per_renter: int = 3  # kalendarlarni so'rovlar bilan "bosib qo'yish"ga qarshi
+    # Platforma komissiyasi, basis point'da: 1000 bps = 10%. Foiz emas, butun son —
+    # pul hisobida kasr sonlar (float) ishlatilmaydi.
+    platform_commission_bps: int = 1000
+
 
 @lru_cache
 def get_settings() -> Settings:

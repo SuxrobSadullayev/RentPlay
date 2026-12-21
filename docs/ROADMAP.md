@@ -36,7 +36,9 @@ Har bir bosqich: **tushuncha → kod → test → commit**.
 - [x] **7. Catalog / Search** — filtrlash, saralash, pagination, indekslar
   - ⏳ Reyting — 13-bosqichda; "eng ko'p bron" — 9-bosqichda
 - [x] **8. Availability** — band sanalar, overlap'ni DB darajasida taqiqlash (PRIMARY KEY (listing_id, day)), katalog sana filtri
-- [ ] **9. Bookings** — status mashinasi (state machine), host tasdig'i, EXPIRED
+- [x] **9. Bookings** — status mashinasi (state machine), host tasdig'i, EXPIRED, narx snapshot'i, booking_events
+  - ⏳ To'lovdan keyin bekor qilish va pul qaytarish siyosati — 10-bosqichda
+  - ⏳ Fon vazifalari (Redis + ARQ) — hozircha "dangasa" muddat + `expire-bookings` CLI
 - [ ] **10. Payments** — Payme sandbox, callback imzosi, idempotency, ledger
 - [ ] **11. Handover / Deposit / Return**
 - [ ] **12. Messaging** — chat (WebSocket)

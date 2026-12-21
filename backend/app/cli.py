@@ -80,6 +80,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--last-name")
     p.add_argument("--password", help="Faqat avtomatlashtirish uchun; odatda so'ralgani ma'qul")
     sub.add_parser("seed-locations", help="Viloyat/shahar/tuman ma'lumotnomasini yozish")
+    sub.add_parser("expire-bookings", help="Muddati o'tgan bronlarni yopish (cron: har 5 daqiqada)")
     args = parser.parse_args(argv)
 
     if args.command == "create-superadmin":
@@ -92,6 +93,15 @@ def main(argv: list[str] | None = None) -> None:
     elif args.command == "seed-locations":
         created = asyncio.run(_seed_locations())
         print("Qo'shildi: " + ", ".join(f"{k}={v}" for k, v in created.items()))
+    elif args.command == "expire-bookings":
+        print(f"Yopildi: {asyncio.run(_expire_bookings())} ta bron")
+
+
+async def _expire_bookings() -> int:
+    from app.modules.bookings.service import BookingService
+
+    async with SessionLocal() as db:
+        return await BookingService(db).expire_all()
 
 
 async def _seed_locations() -> dict[str, int]:

@@ -103,10 +103,11 @@ class AvailabilityService:
     # ============================================================ boshqa modullar uchun
 
     async def occupy(self, listing_id: uuid.UUID, start: date, end: date, kind: BlockKind,
-                     note: str | None = None) -> AvailabilityBlock:
+                     note: str | None = None, booking_id: uuid.UUID | None = None) -> AvailabilityBlock:
         """Kunlarni band qilish. Commit qilmaydi — chaqiruvchi tranzaksiyasining bir qismi."""
         self._check_window(start, end)
-        block = AvailabilityBlock(listing_id=listing_id, kind=kind, start_date=start, end_date=end, note=note)
+        block = AvailabilityBlock(listing_id=listing_id, kind=kind, start_date=start, end_date=end,
+                                  note=note, booking_id=booking_id)
         try:
             # SAVEPOINT: xato bo'lsa, faqat shu qism bekor bo'ladi va tranzaksiya
             # ishlashda davom etadi (konfliktli kunlarni so'rab, aniq xabar berish uchun).
@@ -124,6 +125,10 @@ class AvailabilityService:
             text = ", ".join(f"{r.start_date:%d.%m}–{r.end_date:%d.%m}" for r in busy)
             raise DatesUnavailable(f"Bu kunlar band: {text}")
         return block
+
+    async def release_booking(self, booking_id: uuid.UUID) -> None:
+        """Bron bekor bo'ldi — uning kunlari yana bo'sh. Commit qilmaydi."""
+        await self.db.execute(delete(AvailabilityBlock).where(AvailabilityBlock.booking_id == booking_id))
 
     async def is_free(self, listing_id: uuid.UUID, start: date, end: date) -> bool:
         return not await self._busy_days(listing_id, start, end)

@@ -65,8 +65,8 @@ Then `cd backend`, activate the venv, `alembic upgrade head`, `python -m app.cli
 
 ## Status (2026-12-22)
 
-Done: stages 0–8 (foundation, DB, auth with OTP/JWT/rotating refresh sessions, users/roles/admin/audit log,
-locations, listings, catalog, availability). 179 tests.
+Done: stages 0–9 (foundation, DB, auth with OTP/JWT/rotating refresh sessions, users/roles/admin/audit log,
+locations, listings, catalog, availability, bookings). 216 tests.
 - Listings: status machine DRAFT → PENDING_MODERATION → ACTIVE/REJECTED, PAUSED, ARCHIVED (soft delete);
   admin moderation `/admin/listings` (approve/reject with reason, audit log). Content edits or a new image on an
   ACTIVE/PAUSED listing send it back to moderation; price/terms edits and image reordering don't.
@@ -88,8 +88,17 @@ locations, listings, catalog, availability). 179 tests.
   "Today" = `core/clock.today()` in Asia/Tashkent, never `date.today()`. Blocks ≤180 days, ≤365 days ahead.
   Public `GET /listings/{id}/availability` shows merged busy ranges only (no kind/note).
   Catalog `start_date`/`end_date`: NOT EXISTS busy day + min/max rental days.
-**Next: stage 9 — Bookings** (state machine, host confirmation, EXPIRED; booking occupies days via `occupy(kind=BOOKING)`
-in the same transaction; add `booking_id` to `availability_blocks`; forbid archiving listings with active bookings).
+- Bookings (`modules/bookings`): status only changes through `BookingService._transition()` (checks the `TRANSITIONS`
+  table, writes `booking_events`, releases days on REJECTED/CANCELLED/EXPIRED/PAYMENT_FAILED). Days are occupied at
+  creation (BOOKING block with `booking_id`) in the same transaction. Price is computed on the server; the client sends
+  `expected_total` → 409 PRICE_CHANGED if different. Price/commission snapshot on the booking, DB CHECKs on every money
+  formula. Commission (`platform_commission_bps`, 10%) on rental only, floored to whole so'm. Deadlines: host 24h,
+  payment 12h after approval, both capped at end of start day (Tashkent). EXPIRED is lazy (on create for that listing,
+  on read/list, on any action) + `python -m app.cli expire-bookings` for cron. Max 3 pending bookings per renter
+  (renter row locked). Contacts (phones, pickup address) only from PAID on. Cancel only before payment for now.
+  Listings with live bookings can't be archived (`live_bookings_exist`).
+**Next: stage 10 — Payments** (Payme sandbox: HOST_APPROVED → AWAITING_PAYMENT → PAID/PAYMENT_FAILED, callback
+signature, idempotency, ledger; cancellation/refund policy snapshot — TZ 9.5).
 
 Locations reference data lives in `app/modules/locations/data.py`; load it with `python -m app.cli seed-locations`
 (idempotent, never deletes, keeps `is_active`). Tests that need it use the `seeded` fixture pattern in `tests/test_locations.py`.

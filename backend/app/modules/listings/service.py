@@ -38,6 +38,7 @@ from app.core.pagination import PageParams
 from app.core.slug import unique_slug
 from app.core.storage import Storage
 from app.modules.availability.models import BusyDay
+from app.modules.bookings.service import live_bookings_exist
 from app.modules.audit.service import record
 from app.modules.listings.images import process_image
 from app.modules.listings.models import (
@@ -270,11 +271,15 @@ class ListingService:
     async def archive(self, owner: User, listing_id: uuid.UUID, ip: str | None) -> None:
         """DELETE: qator o'chirilmaydi (soft delete). Kelajakdagi bronlar tarixi unga bog'liq.
 
-        TODO (9-bosqich): faol yoki kelgusi bronlari bor e'lonni arxivlashni taqiqlash.
+        Faol yoki kelgusi bronlari bor e'lonni o'chirib bo'lmaydi: renter'lar
+        to'lagan yoki javob kutayotgan bo'lishi mumkin.
         """
         listing = await self.get_own(owner, listing_id, lock=True)
         if listing.status == S.ARCHIVED:
             raise ListingStatusConflict("E'lon allaqachon o'chirilgan")
+        if await self.db.scalar(select(live_bookings_exist(listing.id))):
+            raise Conflict("E'londa faol bronlar bor. Avval ularni yakunlang yoki bekor qiling",
+                           code="LISTING_HAS_BOOKINGS")
         before = listing.status
         listing.status = S.ARCHIVED
         listing.archived_at = datetime.now(UTC)
