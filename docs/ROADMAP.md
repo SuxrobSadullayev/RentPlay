@@ -49,7 +49,8 @@ Har bir bosqich: **tushuncha → kod → test → commit**.
 - [x] **13. Reviews, Disputes, Notifications** — ikki tomonlama yopiq sharhlar va reyting, nizolar (dalil, admin qarori, depozit), sayt ichidagi bildirishnomalar + eslatmalar, `cli tick`
   - ⏳ SMS / Telegram / email kanallari (ARQ navbati) — 15-bosqich
   - ⏳ Pulni haqiqatan qaytarish (REFUND_PENDING → REFUNDED) — 14-bosqich (admin qo'lda)
-- [ ] **14. Admin API, audit log**
+- [x] **14. Admin API, audit log** — dashboard (ledger bo'yicha), bronlar, to'lovlar (provayder almashinuvi bilan), qo'lda pul qaytarish, e'lonni yashirish, chat shikoyatlari navbati
+  - ⏳ Komissiyani bazadan sozlash, CMS (banner, FAQ) — keyinroq
 - [ ] **15. Testlar, xavfsizlik, Docker, deploy**
 
 Frontend (Next.js) — backend API tayyor bo'lgach alohida bosqichda.

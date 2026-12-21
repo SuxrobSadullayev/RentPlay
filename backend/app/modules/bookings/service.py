@@ -58,7 +58,8 @@ TRANSITIONS: dict[BookingStatus, set[BookingStatus]] = {
     B.RETURN_PENDING: {B.COMPLETED, B.DISPUTED},
     # Nizo faqat admin qarori bilan yopiladi (disputes/service.py).
     B.DISPUTED: {B.COMPLETED, B.REFUND_PENDING},
-    # REFUND_PENDING → REFUNDED: pul qaytarilgani tasdiqlanganda (hozircha qo'lda, keyinroq).
+    # Admin pulni qo'lda qaytarib, qayd qilganda (payments/refunds.py).
+    B.REFUND_PENDING: {B.REFUNDED},
 }
 # Javob yoki to'lov kutilayotgan holatlar — ularning `expires_at` muddati bor.
 WAITING = {B.PENDING_HOST, B.HOST_APPROVED, B.AWAITING_PAYMENT}

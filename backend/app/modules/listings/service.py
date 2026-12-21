@@ -7,6 +7,7 @@ Holatlar orasidagi o'tishlar (TZ 8.7, 16.3):
       │                reject                       │
       └─(tahrir)── REJECTED ──submit──► ...         └─ mazmun tahriri → PENDING_MODERATION
     istalgan holat (ARCHIVED'dan tashqari) ──archive──► ARCHIVED (yakuniy)
+    ACTIVE / PAUSED ──admin: hide (sabab)──► HIDDEN ──admin: unhide──► ACTIVE
 
 Asosiy qoidalar:
 - Faqat HOST e'lon yaratadi. Boshqaning e'loni "topilmadi" (404) — 403 emas:
@@ -399,6 +400,28 @@ class ListingService:
         listing.rejection_reason = reason  # host nimani tuzatishni bilishi uchun (TZ 16.3)
         record(self.db, actor_id=actor.id, action="listing.reject", entity_type="listing",
                entity_id=listing.id, data={"reason": reason}, ip_address=ip)
+        await self.db.commit()
+        return await self._reload(listing)
+
+    async def hide(self, actor: User, listing_id: uuid.UUID, reason: str, ip: str | None) -> Listing:
+        """TZ 16.3 "E'lonni yashirish". Faol bronlar davom etadi, yangilari qabul qilinmaydi
+        (barcha ochiq tekshiruvlar `status == ACTIVE` bo'yicha — HIDDEN avtomatik chiqib ketadi)."""
+        listing = await self.get_for_admin(listing_id, lock=True)
+        self._require_status(listing, {S.ACTIVE, S.PAUSED}, "yashirib")
+        listing.status = S.HIDDEN
+        listing.rejection_reason = reason  # host sababini ko'radi
+        record(self.db, actor_id=actor.id, action="listing.hide", entity_type="listing",
+               entity_id=listing.id, data={"reason": reason}, ip_address=ip)
+        await self.db.commit()
+        return await self._reload(listing)
+
+    async def unhide(self, actor: User, listing_id: uuid.UUID, ip: str | None) -> Listing:
+        listing = await self.get_for_admin(listing_id, lock=True)
+        self._require_status(listing, {S.HIDDEN}, "qayta ochib")
+        listing.status = S.ACTIVE
+        listing.rejection_reason = None
+        record(self.db, actor_id=actor.id, action="listing.unhide", entity_type="listing",
+               entity_id=listing.id, ip_address=ip)
         await self.db.commit()
         return await self._reload(listing)
 

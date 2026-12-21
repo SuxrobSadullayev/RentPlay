@@ -41,6 +41,7 @@ class ListingStatus(enum.StrEnum):
     ACTIVE = "ACTIVE"  # katalogda ko'rinadi, bron qilish mumkin
     REJECTED = "REJECTED"  # admin rad etdi (sabab bilan), tuzatib qayta yuborish mumkin
     PAUSED = "PAUSED"  # host vaqtincha yashirdi
+    HIDDEN = "HIDDEN"  # ADMIN yashirdi (shikoyat, qoidabuzarlik); host o'zi qaytara olmaydi (TZ 16.3)
     ARCHIVED = "ARCHIVED"  # o'chirilgan (soft delete), qaytarib bo'lmaydi
 
 

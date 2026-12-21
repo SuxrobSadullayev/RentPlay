@@ -66,3 +66,72 @@ class AuditLogOut(BaseModel):
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+# ================================================================ operatsiyalar (14-bosqich)
+
+class DashboardOut(BaseModel):
+    """Pul — tiyinda. Davr (`date_from`/`date_to`) pul va bronlarga tegishli; qolganlari — hozirgi holat."""
+
+    users_total: int
+    active_hosts: int
+    active_listings: int
+    listings_pending_moderation: int
+    bookings_total: int
+    bookings_completed: int
+    bookings_refund_pending: int
+    gmv: int
+    commission: int
+    refunds: int
+    open_disputes: int
+    open_message_reports: int
+
+
+class PaymentAdminOut(BaseModel):
+    model_config = {"from_attributes": True}
+
+    id: uuid.UUID
+    booking_id: uuid.UUID
+    provider: str
+    provider_transaction_id: str
+    amount: int
+    status: str
+    provider_state: int
+    cancel_reason: int | None
+    created_at: datetime
+
+
+class PaymentEventOut(BaseModel):
+    model_config = {"from_attributes": True}
+
+    method: str
+    request: dict
+    response: dict
+    ip_address: str | None
+    created_at: datetime
+
+
+class PaymentDetailOut(BaseModel):
+    payment: PaymentAdminOut
+    events: list[PaymentEventOut]
+
+
+class RefundIn(BaseModel):
+    reference: str = Field(min_length=3, max_length=100, description="Bank o'tkazmasi raqami yoki izoh")
+
+
+class ResolveReportIn(BaseModel):
+    note: str = Field(min_length=3, max_length=500)
+
+
+class MessageReportOut(BaseModel):
+    id: uuid.UUID
+    reason: str
+    reporter_id: uuid.UUID
+    message_id: uuid.UUID
+    conversation_id: uuid.UUID
+    sender_id: uuid.UUID | None
+    message_body: str | None  # aynan shikoyat qilingan xabar — butun chat emas
+    resolved_at: datetime | None
+    resolution_note: str | None
+    created_at: datetime

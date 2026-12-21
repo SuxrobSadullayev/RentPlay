@@ -58,6 +58,17 @@ backend/app/
 - When a ROADMAP stage is done and tests pass: `git merge --no-ff <section>` into `develop`, push both.
 - Commit messages are in English and end with the Co-Authored-By line for Claude.
 
+## Activity graph (owner's personal choice)
+
+- The owner wants every weekday (Mon–Fri) from 2026-08-10 onward to be green on their GitHub contribution graph.
+  This is for themselves; it is their decision.
+- Backdated commits go ONLY to a separate personal repo (local copy: `/opt/goinfre/adellean/activity`, one line per day
+  in `log.md`, author and committer date `<day>T18:00:00+05:00`, same git identity as RentPlay). Never put backdated
+  or filler commits into RentPlay's history, and never rewrite pushed history for this.
+- Weekdays that already have real commits (RentPlay or elsewhere) don't need a log commit.
+- **Before every push to that repo, ask the owner** (in Uzbek, e.g. "10.08–18.12 oralig'idagi 95 kunga push qilaymi?")
+  with the date range and count. Push only after an explicit yes.
+
 ## Running locally
 
 `docker compose up -d` (Postgres on port 5433). Without Docker, use `./scripts/db.sh start`.
@@ -65,8 +76,8 @@ Then `cd backend`, activate the venv, `alembic upgrade head`, `python -m app.cli
 
 ## Status (2026-12-22)
 
-Done: stages 0–13 (foundation, DB, auth with OTP/JWT/rotating refresh sessions, users/roles/admin/audit log,
-locations, listings, catalog, availability, bookings, payments, handover/return, messaging, reviews, disputes, notifications). 350 tests.
+Done: stages 0–14 (foundation, DB, auth with OTP/JWT/rotating refresh sessions, users/roles/admin/audit log,
+locations, listings, catalog, availability, bookings, payments, handover/return, messaging, reviews, disputes, notifications, admin API). 363 tests.
 - Listings: status machine DRAFT → PENDING_MODERATION → ACTIVE/REJECTED, PAUSED, ARCHIVED (soft delete);
   admin moderation `/admin/listings` (approve/reject with reason, audit log). Content edits or a new image on an
   ACTIVE/PAUSED listing send it back to moderation; price/terms edits and image reordering don't.
@@ -142,8 +153,18 @@ locations, listings, catalog, availability, bookings, payments, handover/return,
   daily) in `send_reminders`, idempotent via UNIQUE `dedupe_key`. Pushed over the chat WebSocket
   (`{"type":"notification"}`) from a SQLAlchemy `after_commit` hook; `after_rollback` drops pending pushes (matters for
   Payme's rollback-then-log-then-commit). Cron: `python -m app.cli tick` (expiry + review publishing + reminders).
-**Next: stage 14 — Admin API** (TZ 16, 19.10: dashboard stats, users list/search/block, all bookings and payments,
-chat/message reports queue, listing hide, REFUND_PENDING → REFUNDED marking). Still open from stage 10: cancellation after
+- Admin API (TZ 16, 19.10): users/roles/audit (stage 3) + `admin/operations.py`: `GET /admin/dashboard?date_from&date_to`
+  — money from the LEDGER (GMV = sum PROVIDER_CLEARING, commission = −PLATFORM_REVENUE, refunds = negative clearing),
+  dates in Tashkent time; `/admin/bookings` (status, user_id as either party, listing, dates) + detail with payments and
+  dispute_id; `/admin/payments` + detail with every provider request/response; `/admin/message-reports` queue (only
+  the reported message, not the whole chat) + resolve (audited). Listing `HIDDEN` status: admin hide (reason shown to
+  host in rejection_reason) / unhide → ACTIVE; public checks use `status == ACTIVE`, so hidden drops out everywhere;
+  existing bookings continue. Manual refund `POST /admin/bookings/{id}/mark-refunded {reference}`
+  (`payments/refunds.py`): REFUND_PENDING → REFUNDED, reversing ledger group, payment.status REFUNDED but Payme
+  `provider_state` untouched, audit + renter notification. Not done: commission settings in DB (config only), CMS.
+**Next: stage 15 — Security, Docker, deploy** (Redis: rate limiting + Pub/Sub for ChatHub + ARQ for notifications
+and `tick`; S3 + private/signed URLs for handover/dispute/chat photos; nginx `client_max_body_size`; Eskiz SMS;
+close WebSockets on logout; `pytest-timeout`). Still open from stage 10: cancellation after
 payment with a policy snapshot (TZ 9.5) — needs refunds initiated by us (Payme receipts API or manual by admin),
 host payouts (TZ 10.4), Click.
 

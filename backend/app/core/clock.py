@@ -13,4 +13,9 @@ from app.core.config import get_settings
 
 
 def today() -> date:
-    return datetime.now(ZoneInfo(get_settings().app_timezone)).date()
+    return datetime.now(tz()).date()
+
+
+def tz() -> ZoneInfo:
+    """Biznes vaqt zonasi (sanani vaqt oralig'iga aylantirishda kerak)."""
+    return ZoneInfo(get_settings().app_timezone)
