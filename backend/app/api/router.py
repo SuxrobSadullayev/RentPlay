@@ -12,6 +12,8 @@ from app.modules.availability.router import host_router as host_availability_rou
 from app.modules.availability.router import router as availability_router
 from app.modules.bookings.router import router as bookings_router
 from app.modules.handovers.router import router as handovers_router
+from app.modules.messaging.router import admin_router as admin_messaging_router
+from app.modules.messaging.router import router as messaging_router
 from app.modules.listings.router import admin_router as admin_listings_router
 from app.modules.listings.router import host_router as host_listings_router
 from app.modules.listings.router import router as listings_router
@@ -34,3 +36,5 @@ api_router.include_router(host_availability_router)
 api_router.include_router(bookings_router)
 api_router.include_router(payments_router)
 api_router.include_router(handovers_router)
+api_router.include_router(messaging_router)
+api_router.include_router(admin_messaging_router)

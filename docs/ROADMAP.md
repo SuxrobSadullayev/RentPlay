@@ -44,7 +44,8 @@ Har bir bosqich: **tushuncha → kod → test → commit**.
 - [x] **11. Handover / Deposit / Return** — dalolatnomalar (rasm + komplektatsiya), ikki tomon tasdig'i, kechikish, depozit qaydlari, 48 soatda avtomatik yakunlash
   - ⏳ Dalolatnoma rasmlarini yopiq saqlash (signed URL) — deploy bosqichida
   - ⏳ Erta qaytarilganda qolgan kunlarni bo'shatish
-- [ ] **12. Messaging** — chat (WebSocket)
+- [x] **12. Messaging** — chat (WebSocket): bron bo'yicha suhbat, kontaktlarni yashirish, o'qilgan holati, spam cheklovi, rasm, shikoyat, admin audit
+  - ⏳ Redis Pub/Sub (bir nechta worker uchun) va logout'da ochiq WebSocket'ni yopish — 15-bosqich
 - [ ] **13. Reviews, Disputes, Notifications**
 - [ ] **14. Admin API, audit log**
 - [ ] **15. Testlar, xavfsizlik, Docker, deploy**

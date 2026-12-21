@@ -65,6 +65,11 @@ class Settings(BaseSettings):
     # xabar bermasa — bron avtomatik yakunlanadi (host renter'ni "garovda" ushlab turolmasin).
     return_confirm_hours: int = 48
 
+    # --- Chat (TZ 13) ---
+    chat_messages_per_minute: int = 20  # spam cheklovi: bitta foydalanuvchi, bitta chat
+    chat_images_per_day: int = 10  # "rasm yuborish (cheklangan)"
+    chat_after_completion_days: int = 14  # yakunlangan bron chati shuncha kun ochiq turadi
+
     # --- Payme (TZ 10) ---
     # Kassa ID va kalit Payme biznes kabinetidan olinadi. Kalit — MAXFIY: faqat .env'da,
     # git'ga hech qachon tushmaydi. Bo'sh bo'lsa, Payme so'rovlari rad etiladi.

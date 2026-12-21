@@ -49,8 +49,13 @@ async def get_auth_context(
 ) -> AuthContext:
     if credentials is None:
         raise NotAuthenticated("Avtorizatsiya talab qilinadi")
+    return await authenticate_token(db, credentials.credentials)
+
+
+async def authenticate_token(db: AsyncSession, token: str) -> AuthContext:
+    """Token → foydalanuvchi. HTTP so'rovlar ham, WebSocket ham shu bitta tekshiruvdan o'tadi."""
     try:
-        payload = decode_access_token(credentials.credentials)
+        payload = decode_access_token(token)
         user_id = uuid.UUID(payload["sub"])
         session_id = uuid.UUID(payload["sid"])
     except (jwt.PyJWTError, ValueError):
