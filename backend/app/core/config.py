@@ -9,7 +9,7 @@ git'ga tushmaydi.
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -45,6 +45,31 @@ class Settings(BaseSettings):
     listing_image_max_mb: int = 10
     # Rasm shu o'lchamdan katta bo'lsa, kichraytiriladi (uzun tomoni bo'yicha, pikselda).
     listing_image_max_side: int = 2000
+    # Yopiq fayllar (topshirish, nizo, chat rasmlari) — imzolangan havola orqali.
+    files_base_url: str = "http://127.0.0.1:8000/api/v1/files"
+    file_url_ttl_seconds: int = 3600
+
+    # --- Himoya ---
+    # Bitta so'rov hajmi (MB). Eng kattasi — dalolatnoma: 8 ta rasm × 10 MB. nginx'da ham shu chegara.
+    max_request_mb: int = 90
+    # Ochiq WebSocket shuncha soniyada sessiyani qayta tekshiradi (logout, bloklash, parol almashtirish).
+    ws_session_check_seconds: int = 60
+    # Frontend manzillari (CORS). Vergul bilan: "https://rentplay.uz,https://www.rentplay.uz"
+    cors_origins: str = "http://localhost:3000"
+
+    # --- Redis (ixtiyoriy; production'da majburiy) ---
+    redis_url: str | None = None  # masalan "redis://redis:6379/0"
+    # Parol bilan kirish: bitta raqamga va bitta IP'dan (15 daqiqada).
+    login_attempts_per_phone: int = 5
+    login_attempts_per_ip: int = 30
+    login_window_seconds: int = 900
+
+    # --- SMS (TZ 7.4) ---
+    sms_provider: Literal["console", "eskiz"] = "console"
+    eskiz_base_url: str = "https://notify.eskiz.uz/api"
+    eskiz_email: str = ""
+    eskiz_password: str = ""
+    eskiz_sender: str = "4546"  # Eskiz bergan jo'natuvchi nomi/raqami
 
     # --- Kalendar (TZ 8.6) ---
     calendar_horizon_days: int = 365  # necha kun oldinga band qilish/bron mumkin
@@ -81,6 +106,28 @@ class Settings(BaseSettings):
     payme_checkout_url: str = "https://checkout.test.paycom.uz"  # production: https://checkout.paycom.uz
     # To'lovdan keyin Payme foydalanuvchini qaytaradigan sahifa (frontend).
     frontend_url: str = "http://localhost:3000"
+
+    @model_validator(mode="after")
+    def _production_is_safe(self) -> "Settings":
+        """Production xavfli standart qiymatlar bilan ishga TUSHMASIN — xato darhol, ochiq ko'rinsin."""
+        if self.app_env != "production":
+            return self
+        problems = []
+        if not self.redis_url:
+            problems.append("REDIS_URL (bir nechta worker: rate limit va chat)")
+        if self.sms_provider != "eskiz" or not (self.eskiz_email and self.eskiz_password):
+            problems.append("SMS_PROVIDER=eskiz va ESKIZ_EMAIL/ESKIZ_PASSWORD")
+        if not (self.payme_merchant_id and self.payme_key):
+            problems.append("PAYME_MERCHANT_ID va PAYME_KEY")
+        if "test.paycom.uz" in self.payme_checkout_url:
+            problems.append("PAYME_CHECKOUT_URL (hali test muhiti)")
+        if any(u.startswith("http://") for u in (self.media_base_url, self.files_base_url, self.frontend_url)):
+            problems.append("MEDIA_BASE_URL / FILES_BASE_URL / FRONTEND_URL https bo'lishi kerak")
+        if "localhost" in self.cors_origins or "127.0.0.1" in self.database_url:
+            problems.append("CORS_ORIGINS / DATABASE_URL hali lokal")
+        if problems:
+            raise ValueError("Production sozlamalari to'liq emas: " + "; ".join(problems))
+        return self
 
 
 @lru_cache

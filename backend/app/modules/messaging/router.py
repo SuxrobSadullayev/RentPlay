@@ -12,6 +12,7 @@ from app.core.exceptions import AppError
 from app.core.pagination import Page, Pagination
 from app.core.storage import Storage, get_storage
 from app.modules.auth.dependencies import CurrentUser, DbSession, authenticate_token, require_roles
+from app.modules.auth.models import AuthSession
 from app.modules.messaging.hub import hub
 from app.modules.messaging.schemas import (
     ConversationOut,
@@ -123,22 +124,51 @@ async def chat_socket(ws: WebSocket):
             raise ValueError
         # Sessiya faqat tekshiruv uchun — ulanish davomida bazaga ulanishni band qilib turmaymiz.
         async with SessionLocal() as db:
-            user_id = (await authenticate_token(db, first["token"])).user.id
+            auth = await authenticate_token(db, first["token"])
     except (TimeoutError, ValueError, AppError, WebSocketDisconnect):
         await _close(ws, 4401, "Avtorizatsiya talab qilinadi")
         return
 
+    user_id = auth.user.id
     hub.connect(user_id, ws)
+    receiver = asyncio.create_task(_receive_loop(ws))
+    watchdog = asyncio.create_task(_session_watchdog(auth.session_id, user_id))
     try:
         await ws.send_json({"type": "ready"})
+        done, _ = await asyncio.wait({receiver, watchdog}, return_when=asyncio.FIRST_COMPLETED)
+        if watchdog in done:
+            # Logout, bloklash, parol almashtirish, "boshqa qurilmalardan chiqish" — sessiya yopilgan.
+            await _close(ws, 4401, "Sessiya tugagan")
+    finally:
+        for task in (receiver, watchdog):
+            task.cancel()
+        hub.disconnect(user_id, ws)
+
+
+async def _receive_loop(ws: WebSocket) -> None:
+    try:
         while True:
             data = await ws.receive_json()
             if isinstance(data, dict) and data.get("type") == "ping":
                 await ws.send_json({"type": "pong"})
-    except (WebSocketDisconnect, ValueError):
+    except (WebSocketDisconnect, ValueError, RuntimeError):
         pass
-    finally:
-        hub.disconnect(user_id, ws)
+
+
+async def _session_watchdog(session_id: uuid.UUID, user_id: uuid.UUID) -> None:
+    """Sessiya hali tirikmi — davriy tekshiruv. Tirik bo'lmasa qaytadi (ulanish yopiladi).
+
+    Sessiyalar 5 xil joyda yopiladi; har biriga "WebSocket'ni ham yop" deb yozish o'rniga
+    ulanish o'zi tekshiradi — yangi yopish usuli qo'shilsa ham, u avtomatik ishlaydi.
+    """
+    interval = get_settings().ws_session_check_seconds
+    while True:
+        await asyncio.sleep(interval)
+        async with SessionLocal() as db:
+            session = await db.get(AuthSession, session_id)
+            user = await db.get(User, user_id)
+        if session is None or session.revoked_at is not None or user is None or not user.is_active:
+            return
 
 
 async def _close(ws: WebSocket, code: int, reason: str) -> None:

@@ -62,7 +62,8 @@ backend/app/
 
 - The owner wants every weekday (Mon–Fri) from 2026-08-10 onward to be green on their GitHub contribution graph.
   This is for themselves; it is their decision.
-- Backdated commits go ONLY to a separate personal repo (local copy: `/opt/goinfre/adellean/activity`, one line per day
+- Backdated commits go ONLY to a separate personal repo (GitHub `SuxrobSadullayev/save`, local copy
+  `/opt/goinfre/adellean/activity`, one line per day
   in `log.md`, author and committer date `<day>T18:00:00+05:00`, same git identity as RentPlay). Never put backdated
   or filler commits into RentPlay's history, and never rewrite pushed history for this.
 - Weekdays that already have real commits (RentPlay or elsewhere) don't need a log commit.
@@ -76,8 +77,8 @@ Then `cd backend`, activate the venv, `alembic upgrade head`, `python -m app.cli
 
 ## Status (2026-12-22)
 
-Done: stages 0–14 (foundation, DB, auth with OTP/JWT/rotating refresh sessions, users/roles/admin/audit log,
-locations, listings, catalog, availability, bookings, payments, handover/return, messaging, reviews, disputes, notifications, admin API). 363 tests.
+Done: stages 0–15 (foundation, DB, auth with OTP/JWT/rotating refresh sessions, users/roles/admin/audit log,
+locations, listings, catalog, availability, bookings, payments, handover/return, messaging, reviews, disputes, notifications, admin API, security/Docker). 399 tests.
 - Listings: status machine DRAFT → PENDING_MODERATION → ACTIVE/REJECTED, PAUSED, ARCHIVED (soft delete);
   admin moderation `/admin/listings` (approve/reject with reason, audit log). Content edits or a new image on an
   ACTIVE/PAUSED listing send it back to moderation; price/terms edits and image reordering don't.
@@ -162,9 +163,25 @@ locations, listings, catalog, availability, bookings, payments, handover/return,
   existing bookings continue. Manual refund `POST /admin/bookings/{id}/mark-refunded {reference}`
   (`payments/refunds.py`): REFUND_PENDING → REFUNDED, reversing ledger group, payment.status REFUNDED but Payme
   `provider_state` untouched, audit + renter notification. Not done: commission settings in DB (config only), CMS.
-**Next: stage 15 — Security, Docker, deploy** (Redis: rate limiting + Pub/Sub for ChatHub + ARQ for notifications
-and `tick`; S3 + private/signed URLs for handover/dispute/chat photos; nginx `client_max_body_size`; Eskiz SMS;
-close WebSockets on logout; `pytest-timeout`). Still open from stage 10: cancellation after
+- Security (stage 15): only `listings/` keys are public (`/media/listings`); every other key's `url()` is an HMAC-signed,
+  1h `/api/v1/files/<key>?exp&sig` link (key derived from JWT_SECRET for this purpose only) — S3 later = presigned.
+  WebSockets re-check their session every `ws_session_check_seconds` and close 4401 (covers all 5 revocation paths).
+  `core/middleware.py`: security headers (HSTS only in production) + Content-Length limit (`max_request_mb`, 413).
+  CORS = `cors_origins` only. No /docs in production. `pytest-timeout` 60s.
+- Redis is optional (`REDIS_URL`): `core/ratelimit.py` (memory or Redis INCR+EXPIRE) on password login per phone and
+  per IP; `ChatHub` publishes via Redis channel and each worker `listen()`s (lifespan). Tests use fakeredis.
+  The client IP is `request.client.host` — never trust X-Forwarded-For in code; uvicorn `--proxy-headers` + nginx
+  overwriting the header give the real IP.
+- SMS: `SMS_PROVIDER=console|eskiz`; `EskizSmsSender` (token cached, one re-login on 401, errors → 503, never logs
+  phone or code). Eskiz needs an approved template matching the OTP text.
+- `Settings._production_is_safe`: production refuses to start without Redis, Eskiz, real Payme, https URLs, non-local
+  CORS/DB. Alembic `fileConfig(disable_existing_loggers=False)` — otherwise in-process migrations silence app loggers.
+- Deploy: `backend/Dockerfile` (multi-stage, non-root), `docker-compose.prod.yml` (postgres, redis, migrate one-shot,
+  api 2 workers, scheduler running `cli tick` every 5 min, nginx), `infra/nginx/nginx.conf` (TLS, 90m body,
+  WebSocket, /media/listings only), `.env.production.example`, `docs/DEPLOY.md`. requirements.txt = production only,
+  requirements-dev.txt = tests. NOT YET BUILT: no Docker on the dev machine — first deploy on a staging server.
+**Next:** the backend MVP is complete. Options: frontend (Next.js), a staging deploy to verify the Docker setup, or
+the deferred backend items below. Still open from stage 10: cancellation after
 payment with a policy snapshot (TZ 9.5) — needs refunds initiated by us (Payme receipts API or manual by admin),
 host payouts (TZ 10.4), Click.
 
@@ -172,10 +189,9 @@ Locations reference data lives in `app/modules/locations/data.py`; load it with 
 (idempotent, never deletes, keeps `is_active`). Tests that need it use the `seeded` fixture pattern in `tests/test_locations.py`.
 
 Open items:
-- Password-login rate limiting (needs Redis).
-- Real SMS provider (Eskiz.uz). In dev, OTP codes print to the uvicorn console as `[DEV SMS]`.
-- Host identity verification (`verification_requests`): reuse `Storage`, but documents must be PRIVATE (not under /media).
-- Upload body size: Starlette buffers the whole multipart body; limit it at nginx (`client_max_body_size`) in stage 15.
-- Archiving a listing must be blocked when it has active/future bookings (stage 9, TODO in listings/service.py).
+- In dev, OTP codes print to the uvicorn console as `[DEV SMS]`.
+- Host identity verification (`verification_requests`): reuse `Storage` with a private prefix (signed URLs already work).
+- S3 storage, ARQ queue for SMS/Telegram/email notifications, monitoring (Sentry), commission settings in DB, CMS.
+- Early return should release the remaining busy days.
 - The pip-based `pgserver` Postgres has no contrib extensions (btree_gist, pg_trgm). Don't design features that require them
   unless the owner sets up Docker on every machine.

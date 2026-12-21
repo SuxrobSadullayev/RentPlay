@@ -21,6 +21,7 @@ os.environ["JWT_SECRET"] = "test-secret-test-secret-test-secret-test-secret"
 # Testlarda yuklangan rasmlar vaqtinchalik papkaga tushadi (loyiha papkasi ifloslanmaydi).
 os.environ["MEDIA_ROOT"] = tempfile.mkdtemp(prefix="rentplay-media-")
 os.environ["MEDIA_BASE_URL"] = "http://testserver/media"
+os.environ["FILES_BASE_URL"] = "http://testserver/api/v1/files"
 os.environ["PAYME_MERCHANT_ID"] = "test-merchant"
 os.environ["PAYME_KEY"] = "test-payme-key"
 
@@ -91,3 +92,12 @@ def sms() -> FakeSms:
 def client(sms) -> TestClient:
     with TestClient(app) as c:
         yield c
+
+
+@pytest.fixture(autouse=True)
+def _reset_rate_limits():
+    """Xotiradagi rate limiter testlar orasida "eslab" qolmasin."""
+    from app.core.ratelimit import _memory
+
+    _memory.reset()
+    yield

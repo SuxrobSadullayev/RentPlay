@@ -53,7 +53,7 @@ Linux / macOS:
 cd backend
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 cp .env.example .env
 alembic upgrade head
 python -m app.cli seed-locations   # viloyat/shahar/tuman ro'yxati
@@ -67,7 +67,7 @@ Windows (PowerShell):
 cd backend
 python -m venv .venv
 .venv\Scripts\Activate.ps1      # xato bersa: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 copy .env.example .env
 alembic upgrade head
 pytest

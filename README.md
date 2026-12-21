@@ -19,7 +19,7 @@ P2P marketplace (O'zbekiston, UZS).
 docker compose up -d            # PostgreSQL (Docker'siz: ./scripts/db.sh start)
 cd backend
 python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 cp .env.example .env
 alembic upgrade head
 uvicorn app.main:app --reload   # http://127.0.0.1:8000/docs
