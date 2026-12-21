@@ -20,3 +20,6 @@ from app.modules.bookings.models import Booking, BookingEvent  # noqa: F401
 from app.modules.payments.models import LedgerEntry, Payment, PaymentEvent  # noqa: F401
 from app.modules.handovers.models import HandoverPhoto, HandoverRecord  # noqa: F401
 from app.modules.messaging.models import Conversation, Message, MessageReport  # noqa: F401
+from app.modules.reviews.models import Review  # noqa: F401
+from app.modules.disputes.models import Dispute, DisputeEvent, DisputeEvidence  # noqa: F401
+from app.modules.notifications.models import Notification  # noqa: F401

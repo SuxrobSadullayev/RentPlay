@@ -142,11 +142,12 @@ class ImageOrderIn(BaseModel):
 
 
 class CatalogSort(enum.StrEnum):
-    """TZ 5.2. "Eng yuqori reyting" — 13-bosqichda (sharhlar), "eng ko'p bron" — 9-bosqichda."""
+    """TZ 5.2. "Eng ko'p bron" — keyinroq."""
 
     NEWEST = "newest"
     PRICE_ASC = "price_asc"
     PRICE_DESC = "price_desc"
+    RATING = "rating"
 
 
 class CatalogFilters(BaseModel):
@@ -171,6 +172,7 @@ class CatalogFilters(BaseModel):
     delivery: bool | None = None  # true = faqat yetkazib beradiganlar
     pickup: bool | None = None
     min_controllers: Annotated[int, Field(ge=1, le=8)] | None = None
+    min_rating: Annotated[float, Field(ge=1, le=5)] | None = None
     # TZ 5.1 (6, 7): "shu kunlarda bo'sh" konsollar. Ikkala sana ham kiradi.
     start_date: date | None = None
     end_date: date | None = None
@@ -240,6 +242,8 @@ class ListingCardOut(BaseModel):
     delivery_available: bool
     pickup_available: bool
     published_at: datetime | None
+    rating_avg: float | None
+    rating_count: int
 
     @classmethod
     def from_listing(cls, listing: Listing) -> "ListingCardOut":
@@ -251,7 +255,7 @@ class ListingCardOut(BaseModel):
             district=DistrictOut.model_validate(listing.district) if listing.district else None,
             daily_price=listing.daily_price, deposit_amount=listing.deposit_amount,
             delivery_available=listing.delivery_available, pickup_available=listing.pickup_available,
-            published_at=listing.published_at,
+            published_at=listing.published_at, rating_avg=listing.rating_avg, rating_count=listing.rating_count,
         )
 
 
@@ -285,6 +289,8 @@ class ListingPublicOut(BaseModel):
 
     owner: PublicUserOut
     published_at: datetime | None
+    rating_avg: float | None
+    rating_count: int
 
     @classmethod
     def _base(cls, listing: Listing) -> dict:

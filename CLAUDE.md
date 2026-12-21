@@ -65,8 +65,8 @@ Then `cd backend`, activate the venv, `alembic upgrade head`, `python -m app.cli
 
 ## Status (2026-12-22)
 
-Done: stages 0–12 (foundation, DB, auth with OTP/JWT/rotating refresh sessions, users/roles/admin/audit log,
-locations, listings, catalog, availability, bookings, payments, handover/return, messaging). 300 tests.
+Done: stages 0–13 (foundation, DB, auth with OTP/JWT/rotating refresh sessions, users/roles/admin/audit log,
+locations, listings, catalog, availability, bookings, payments, handover/return, messaging, reviews, disputes, notifications). 350 tests.
 - Listings: status machine DRAFT → PENDING_MODERATION → ACTIVE/REJECTED, PAUSED, ARCHIVED (soft delete);
   admin moderation `/admin/listings` (approve/reject with reason, audit log). Content edits or a new image on an
   ACTIVE/PAUSED listing send it back to moderation; price/terms edits and image reordering don't.
@@ -126,7 +126,24 @@ locations, listings, catalog, availability, bookings, payments, handover/return,
   WebSocket `/api/v1/ws`: auth in the FIRST message `{"type":"auth","token"}` (not in the URL: logs), close 4401 on
   failure; push only (`message`, `read`), REST stays the source of truth (`?after=<seq>` to catch up). `ChatHub` is
   in-process → needs Redis Pub/Sub with several workers (stage 15). An open socket isn't closed on logout yet.
-**Next: stage 13 — Reviews / Disputes / Notifications** (TZ 14, 15, 16). Still open from stage 10: cancellation after
+- Reviews (`modules/reviews`, TZ 14): one per party per COMPLETED booking, within `review_window_days` (14) of
+  completed_at, immutable. Double-blind: `published_at` set when both parties reviewed or the window ends
+  (`publish_due`, lazy on read + `tick`). `listings.rating_avg/rating_count` = visible (published, not hidden) RENTER
+  reviews, always RECOMPUTED (never +1/−1). Catalog `sort=rating`, `min_rating`. Admin hide/unhide with reason (audited).
+- Disputes (`modules/disputes`, TZ 11.4/16.5): one per booking. `OPEN_RULES[(status, party)]` → allowed categories
+  (renter at READY_FOR_HANDOVER/ACTIVE, host at ACTIVE — NOT_RETURNED only after end_date — and RETURN_PENDING;
+  `/report-damage` = DAMAGE shortcut). Booking → DISPUTED (never auto-closes), held deposit → DISPUTED. Evidence (note
+  and/or photo, both parties, ≤10 photos each, closed after resolution). Admin must `take` (UNDER_REVIEW, assigned)
+  then `resolve`: booking → COMPLETED (completed_at = now, reviews open) or REFUND_PENDING; deposit → RELEASE_PENDING
+  or CLAIMED (awarded ≤ deposit). `dispute_events` = decision history; audit log too. Evidence photos → private in prod.
+- Notifications (`modules/notifications`, TZ 15): in-app `notifications` table written in the SAME transaction as the
+  change (outbox: SMS/Telegram/email workers read it later). Booking notifications come from `_transition()` and
+  `create()` via `TEMPLATES[status]`; the actor is never notified. Reminders (start tomorrow, return today, late —
+  daily) in `send_reminders`, idempotent via UNIQUE `dedupe_key`. Pushed over the chat WebSocket
+  (`{"type":"notification"}`) from a SQLAlchemy `after_commit` hook; `after_rollback` drops pending pushes (matters for
+  Payme's rollback-then-log-then-commit). Cron: `python -m app.cli tick` (expiry + review publishing + reminders).
+**Next: stage 14 — Admin API** (TZ 16, 19.10: dashboard stats, users list/search/block, all bookings and payments,
+chat/message reports queue, listing hide, REFUND_PENDING → REFUNDED marking). Still open from stage 10: cancellation after
 payment with a policy snapshot (TZ 9.5) — needs refunds initiated by us (Payme receipts API or manual by admin),
 host payouts (TZ 10.4), Click.
 

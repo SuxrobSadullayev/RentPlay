@@ -10,6 +10,9 @@ from app.core.config import get_settings
 from app.core.storage import Storage, get_storage
 from app.modules.auth.dependencies import CurrentUser, DbSession
 from app.modules.bookings.schemas import BookingOut
+from app.modules.disputes.models import DisputeCategory
+from app.modules.disputes.schemas import DisputeOpenIn
+from app.modules.disputes.service import DisputeService
 from app.modules.handovers.models import HandoverKind
 from app.modules.handovers.schemas import HandoverRecordOut
 from app.modules.handovers.service import Checklist, HandoverService
@@ -83,9 +86,12 @@ class DamageIn(BaseModel):
 
 
 @router.post("/{booking_id}/report-damage", response_model=BookingOut)
-async def report_damage(booking_id: uuid.UUID, data: DamageIn, user: CurrentUser, service: Service):
-    """Host: qaytgan konsolda zarar yoki yetishmovchilik bor → nizo."""
-    return BookingOut.from_booking(await service.report_damage(user, booking_id, data.description), user.id)
+async def report_damage(booking_id: uuid.UUID, data: DamageIn, user: CurrentUser, db: DbSession,
+                        storage: Annotated[Storage, Depends(get_storage)]):
+    """Host: qaytgan konsolda zarar → nizo. `POST /bookings/{id}/disputes` ning qisqa yo'li (DAMAGE)."""
+    service = DisputeService(db, storage)
+    await service.open(user, booking_id, DisputeOpenIn(category=DisputeCategory.DAMAGE, description=data.description))
+    return BookingOut.from_booking(await service.bookings.get(user, booking_id), user.id)
 
 
 @router.get("/{booking_id}/handovers", response_model=list[HandoverRecordOut])

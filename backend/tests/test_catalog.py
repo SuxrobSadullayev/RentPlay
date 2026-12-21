@@ -73,6 +73,7 @@ def test_card_has_only_catalog_fields(client, listings):
     assert set(card) == {
         "id", "slug", "title", "console_model", "condition", "main_image", "city", "district",
         "daily_price", "deposit_amount", "delivery_available", "pickup_available", "published_at",
+        "rating_avg", "rating_count",
     }
     assert card["main_image"]["url"].endswith(".webp")
 
