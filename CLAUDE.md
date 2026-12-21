@@ -58,6 +58,17 @@ backend/app/
 - When a ROADMAP stage is done and tests pass: `git merge --no-ff <section>` into `develop`, push both.
 - Commit messages are in English and end with the Co-Authored-By line for Claude.
 
+## Activity graph (owner's personal choice)
+
+- The owner wants every weekday (Mon–Fri) from 2026-08-10 onward to be green on their GitHub contribution graph.
+  This is for themselves; it is their decision.
+- Backdated commits go ONLY to a separate personal repo (local copy: `/opt/goinfre/adellean/activity`, one line per day
+  in `log.md`, author and committer date `<day>T18:00:00+05:00`, same git identity as RentPlay). Never put backdated
+  or filler commits into RentPlay's history, and never rewrite pushed history for this.
+- Weekdays that already have real commits (RentPlay or elsewhere) don't need a log commit.
+- **Before every push to that repo, ask the owner** (in Uzbek, e.g. "10.08–18.12 oralig'idagi 95 kunga push qilaymi?")
+  with the date range and count. Push only after an explicit yes.
+
 ## Running locally
 
 `docker compose up -d` (Postgres on port 5433). Without Docker, use `./scripts/db.sh start`.
