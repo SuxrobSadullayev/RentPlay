@@ -63,12 +63,19 @@ backend/app/
 `docker compose up -d` (Postgres on port 5433). Without Docker, use `./scripts/db.sh start`.
 Then `cd backend`, activate the venv, `alembic upgrade head`, `python -m app.cli seed-locations`, and `uvicorn app.main:app --reload`. Full guide: `docs/SETUP.md`.
 
-## Status (2026-12-21)
+## Status (2026-12-22)
 
-Done: stages 0–5 (foundation, DB, auth with OTP/JWT/rotating refresh sessions, users/roles/admin/audit log,
-locations: regions → cities → districts with uz/ru names). 76 tests.
-**Next: stage 6 — Listings** (CRUD, images, statuses; listing links to `city_id` + optional `district_id`,
-the district must belong to the city).
+Done: stages 0–6 (foundation, DB, auth with OTP/JWT/rotating refresh sessions, users/roles/admin/audit log,
+locations, listings). 141 tests.
+- Listings: status machine DRAFT → PENDING_MODERATION → ACTIVE/REJECTED, PAUSED, ARCHIVED (soft delete);
+  admin moderation `/admin/listings` (approve/reject with reason, audit log). Content edits or a new image on an
+  ACTIVE/PAUSED listing send it back to moderation; price/terms edits and image reordering don't.
+  `pickup_address` is never in public output. Other owners' listings → 404.
+- Images: `app/core/storage.py` (`Storage` protocol; `LocalStorage` in dev, served at `/media`; S3 later).
+  Uploads are re-encoded to WebP by Pillow (`listings/images.py`): format sniffed from bytes, EXIF/GPS stripped,
+  orientation applied, ≤2000px, pixel-bomb guard. Max 10 images; first image (sort_order 0) is the main one.
+  File first then DB (file deleted on DB failure); on delete DB first then file.
+**Next: stage 7 — Catalog / Search** (filters: city/district, model, price range, delivery, sorting, pagination).
 
 Locations reference data lives in `app/modules/locations/data.py`; load it with `python -m app.cli seed-locations`
 (idempotent, never deletes, keeps `is_active`). Tests that need it use the `seeded` fixture pattern in `tests/test_locations.py`.
@@ -76,6 +83,8 @@ Locations reference data lives in `app/modules/locations/data.py`; load it with 
 Open items:
 - Password-login rate limiting (needs Redis).
 - Real SMS provider (Eskiz.uz). In dev, OTP codes print to the uvicorn console as `[DEV SMS]`.
-- Host identity verification (`verification_requests`), with file uploads in stage 6.
+- Host identity verification (`verification_requests`): reuse `Storage`, but documents must be PRIVATE (not under /media).
+- Upload body size: Starlette buffers the whole multipart body; limit it at nginx (`client_max_body_size`) in stage 15.
+- Archiving a listing must be blocked when it has active/future bookings (stage 9, TODO in listings/service.py).
 - Booking overlap protection: `SELECT ... FOR UPDATE`, plus an EXCLUDE constraint (btree_gist is enabled in the Docker DB;
   the pip-based `pgserver` Postgres lacks it).

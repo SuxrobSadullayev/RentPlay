@@ -30,7 +30,9 @@ Har bir bosqich: **tushuncha → kod → test → commit**.
 - [x] **5. Locations** — viloyat / shahar / tuman, o'zbek+rus nomlari, `seed-locations` buyrug'i
   - ⏳ Toshkentdan boshqa shaharlar tumanlari — kerak bo'lganda `locations/data.py` ga qo'shiladi
   - ⏳ Admin orqali joylashuvlarni boshqarish — 14-bosqichda
-- [ ] **6. Listings** — e'lon CRUD, rasmlar (S3), statuslar
+- [x] **6. Listings** — e'lon CRUD, rasmlar, statuslar, admin moderatsiyasi
+  - ⏳ S3 storage — deploy bosqichida (hozir lokal disk, `core/storage.py`)
+  - ⏳ Admin e'lonni yashirishi (TZ 16.3) — 14-bosqichda
 - [ ] **7. Catalog / Search** — filtrlash, saralash, pagination
 - [ ] **8. Availability** — band sanalar, overlap'ni DB darajasida taqiqlash
 - [ ] **9. Bookings** — status mashinasi (state machine), host tasdig'i, EXPIRED

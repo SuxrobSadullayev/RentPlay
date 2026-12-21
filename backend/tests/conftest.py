@@ -7,6 +7,7 @@ oldidan jadvallar tozalanadi: testlar bir-biriga bog'liq bo'lmasligi shart.
 """
 
 import os
+import tempfile
 
 # Muhit o'zgaruvchilari app import qilinishidan OLDIN o'rnatilishi kerak:
 # sozlamalar va DB engine import paytida yaratiladi.
@@ -17,6 +18,9 @@ TEST_DB_URL = os.environ.get(
 os.environ["APP_ENV"] = "test"
 os.environ["DATABASE_URL"] = TEST_DB_URL
 os.environ["JWT_SECRET"] = "test-secret-test-secret-test-secret-test-secret"
+# Testlarda yuklangan rasmlar vaqtinchalik papkaga tushadi (loyiha papkasi ifloslanmaydi).
+os.environ["MEDIA_ROOT"] = tempfile.mkdtemp(prefix="rentplay-media-")
+os.environ["MEDIA_BASE_URL"] = "http://testserver/media"
 
 from pathlib import Path
 
