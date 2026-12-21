@@ -45,6 +45,17 @@ class Settings(BaseSettings):
     listing_image_max_mb: int = 10
     # Rasm shu o'lchamdan katta bo'lsa, kichraytiriladi (uzun tomoni bo'yicha, pikselda).
     listing_image_max_side: int = 2000
+    # Yopiq fayllar (topshirish, nizo, chat rasmlari) — imzolangan havola orqali.
+    files_base_url: str = "http://127.0.0.1:8000/api/v1/files"
+    file_url_ttl_seconds: int = 3600
+
+    # --- Himoya ---
+    # Bitta so'rov hajmi (MB). Eng kattasi — dalolatnoma: 8 ta rasm × 10 MB. nginx'da ham shu chegara.
+    max_request_mb: int = 90
+    # Ochiq WebSocket shuncha soniyada sessiyani qayta tekshiradi (logout, bloklash, parol almashtirish).
+    ws_session_check_seconds: int = 60
+    # Frontend manzillari (CORS). Vergul bilan: "https://rentplay.uz,https://www.rentplay.uz"
+    cors_origins: str = "http://localhost:3000"
 
     # --- Kalendar (TZ 8.6) ---
     calendar_horizon_days: int = 365  # necha kun oldinga band qilish/bron mumkin
