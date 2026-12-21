@@ -61,12 +61,17 @@ backend/app/
 ## Running locally
 
 `docker compose up -d` (Postgres on port 5433). Without Docker, use `./scripts/db.sh start`.
-Then `cd backend`, activate the venv, `alembic upgrade head`, and `uvicorn app.main:app --reload`. Full guide: `docs/SETUP.md`.
+Then `cd backend`, activate the venv, `alembic upgrade head`, `python -m app.cli seed-locations`, and `uvicorn app.main:app --reload`. Full guide: `docs/SETUP.md`.
 
-## Status (2026-12-20)
+## Status (2026-12-21)
 
-Done: stages 0–4 (foundation, DB, auth with OTP/JWT/rotating refresh sessions, users/roles/admin/audit log). 66 tests.
-**Next: stage 5 — Locations** (regions / cities / districts reference data + seed for Uzbekistan), then 6 Listings.
+Done: stages 0–5 (foundation, DB, auth with OTP/JWT/rotating refresh sessions, users/roles/admin/audit log,
+locations: regions → cities → districts with uz/ru names). 76 tests.
+**Next: stage 6 — Listings** (CRUD, images, statuses; listing links to `city_id` + optional `district_id`,
+the district must belong to the city).
+
+Locations reference data lives in `app/modules/locations/data.py`; load it with `python -m app.cli seed-locations`
+(idempotent, never deletes, keeps `is_active`). Tests that need it use the `seeded` fixture pattern in `tests/test_locations.py`.
 
 Open items:
 - Password-login rate limiting (needs Redis).

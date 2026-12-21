@@ -56,6 +56,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
 alembic upgrade head
+python -m app.cli seed-locations   # viloyat/shahar/tuman ro'yxati
 pytest                          # 66 passed bo'lishi kerak
 uvicorn app.main:app --reload   # http://127.0.0.1:8000/docs
 ```

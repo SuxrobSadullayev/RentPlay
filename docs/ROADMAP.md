@@ -27,7 +27,9 @@ Har bir bosqich: **tushuncha → kod → test → commit**.
   - ⏳ Haqiqiy SMS provayder (Eskiz.uz) — hozir kod terminalga chiqadi
 - [x] **4. Rollar va ruxsatlar** — profil, Host bo'lish, sessiyalar, admin: foydalanuvchilar/bloklash/rollar, audit log, CLI
   - ⏳ Shaxsni tasdiqlash (pasport, `verification_requests`) — 6-bosqichda, fayl yuklash bilan birga
-- [ ] **5. Locations** — viloyat / shahar / tuman
+- [x] **5. Locations** — viloyat / shahar / tuman, o'zbek+rus nomlari, `seed-locations` buyrug'i
+  - ⏳ Toshkentdan boshqa shaharlar tumanlari — kerak bo'lganda `locations/data.py` ga qo'shiladi
+  - ⏳ Admin orqali joylashuvlarni boshqarish — 14-bosqichda
 - [ ] **6. Listings** — e'lon CRUD, rasmlar (S3), statuslar
 - [ ] **7. Catalog / Search** — filtrlash, saralash, pagination
 - [ ] **8. Availability** — band sanalar, overlap'ni DB darajasida taqiqlash
@@ -50,6 +52,7 @@ source .venv/bin/activate
 pip install -r requirements.txt    # faqat birinchi marta
 cp .env.example .env               # faqat birinchi marta
 alembic upgrade head               # DB sxemasini oxirgi versiyaga keltirish
+python -m app.cli seed-locations   # viloyat/shahar/tuman ro'yxati
 uvicorn app.main:app --reload      # http://127.0.0.1:8000/docs
 pytest                             # testlar
 ```
