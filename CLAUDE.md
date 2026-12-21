@@ -63,12 +63,18 @@ backend/app/
 `docker compose up -d` (Postgres on port 5433). Without Docker, use `./scripts/db.sh start`.
 Then `cd backend`, activate the venv, `alembic upgrade head`, `python -m app.cli seed-locations`, and `uvicorn app.main:app --reload`. Full guide: `docs/SETUP.md`.
 
-## Status (2026-12-21)
+## Status (2026-12-22)
 
 Done: stages 0–5 (foundation, DB, auth with OTP/JWT/rotating refresh sessions, users/roles/admin/audit log,
-locations: regions → cities → districts with uz/ru names). 76 tests.
-**Next: stage 6 — Listings** (CRUD, images, statuses; listing links to `city_id` + optional `district_id`,
-the district must belong to the city).
+locations: regions → cities → districts with uz/ru names). 114 tests.
+**Stage 6 in progress (on `backend`, not merged yet):**
+- 6a ✅ Listings: model + `listing_games`/`listing_accessories`, CRUD, status machine
+  (DRAFT → PENDING_MODERATION → ACTIVE/REJECTED, PAUSED, ARCHIVED = soft delete), admin moderation
+  (`/admin/listings`, approve/reject with reason, audit log). Content edits on ACTIVE/PAUSED listings go back
+  to moderation; price/terms edits don't. `pickup_address` is never in public output. Other owners' listings → 404.
+- **Next: 6b — listing images** (upload JPG/PNG/WebP, size limit, max 10, main image, storage abstraction:
+  local disk in dev, S3 later; `_check_ready` must require ≥1 image — see TODO in listings/service.py).
+  Then merge `backend` → `develop`.
 
 Locations reference data lives in `app/modules/locations/data.py`; load it with `python -m app.cli seed-locations`
 (idempotent, never deletes, keeps `is_active`). Tests that need it use the `seeded` fixture pattern in `tests/test_locations.py`.

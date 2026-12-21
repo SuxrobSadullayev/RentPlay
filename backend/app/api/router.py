@@ -8,6 +8,9 @@ from fastapi import APIRouter
 
 from app.modules.admin.router import router as admin_router
 from app.modules.auth.router import router as auth_router
+from app.modules.listings.router import admin_router as admin_listings_router
+from app.modules.listings.router import host_router as host_listings_router
+from app.modules.listings.router import router as listings_router
 from app.modules.locations.router import router as locations_router
 from app.modules.system.router import router as system_router
 from app.modules.users.router import router as users_router
@@ -18,3 +21,6 @@ api_router.include_router(auth_router)
 api_router.include_router(users_router)
 api_router.include_router(admin_router)
 api_router.include_router(locations_router)
+api_router.include_router(listings_router)
+api_router.include_router(host_listings_router)
+api_router.include_router(admin_listings_router)

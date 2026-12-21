@@ -31,6 +31,9 @@ Har bir bosqich: **tushuncha → kod → test → commit**.
   - ⏳ Toshkentdan boshqa shaharlar tumanlari — kerak bo'lganda `locations/data.py` ga qo'shiladi
   - ⏳ Admin orqali joylashuvlarni boshqarish — 14-bosqichda
 - [ ] **6. Listings** — e'lon CRUD, rasmlar (S3), statuslar
+  - ✅ 6a: CRUD, statuslar, admin moderatsiyasi
+  - ⏳ 6b: rasmlar
+  - ⏳ Admin e'lonni yashirishi (TZ 16.3) — 14-bosqichda
 - [ ] **7. Catalog / Search** — filtrlash, saralash, pagination
 - [ ] **8. Availability** — band sanalar, overlap'ni DB darajasida taqiqlash
 - [ ] **9. Bookings** — status mashinasi (state machine), host tasdig'i, EXPIRED

@@ -51,6 +51,19 @@ class LocationService:
         )
         return list(rows)
 
+    async def ensure_city_district(self, city_id: uuid.UUID, district_id: uuid.UUID | None) -> None:
+        """Boshqa modullar uchun (masalan, e'lon): shahar faolmi, tuman shu shaharnikimi?
+
+        Tekshirilmasa, host Toshkent shahrini va Samarqanddagi tumanni tanlab,
+        katalog filtrlarini chalkashtirib yuborishi mumkin edi.
+        """
+        await self._active_city(city_id)
+        if district_id is not None:
+            district = await self.db.get(District, district_id)
+            if district is None or not district.is_active or district.city_id != city_id:
+                raise LocationNotFound("Tuman topilmadi yoki tanlangan shaharga tegishli emas",
+                                       code="DISTRICT_NOT_IN_CITY")
+
     async def _active_region(self, region_id: uuid.UUID) -> Region:
         region = await self.db.get(Region, region_id)
         if region is None or not region.is_active:
