@@ -65,8 +65,8 @@ Then `cd backend`, activate the venv, `alembic upgrade head`, `python -m app.cli
 
 ## Status (2026-12-22)
 
-Done: stages 0–7 (foundation, DB, auth with OTP/JWT/rotating refresh sessions, users/roles/admin/audit log,
-locations, listings, catalog). 156 tests.
+Done: stages 0–8 (foundation, DB, auth with OTP/JWT/rotating refresh sessions, users/roles/admin/audit log,
+locations, listings, catalog, availability). 179 tests.
 - Listings: status machine DRAFT → PENDING_MODERATION → ACTIVE/REJECTED, PAUSED, ARCHIVED (soft delete);
   admin moderation `/admin/listings` (approve/reject with reason, audit log). Content edits or a new image on an
   ACTIVE/PAUSED listing send it back to moderation; price/terms edits and image reordering don't.
@@ -81,8 +81,15 @@ locations, listings, catalog). 156 tests.
   and (status, daily_price): measured 0.1 ms vs 18 ms on 100k rows. `extra="forbid"` can't be used on the query model
   (it would reject `limit`/`offset`).
   Later: date filter (stage 8), rating sort/filter (13), "most booked" sort (9), featured listings (14), pg_trgm for `q`.
-**Next: stage 8 — Availability** (host blocks dates; booked ranges; overlap forbidden at DB level with an
-EXCLUDE constraint — needs btree_gist, available in the Docker DB; catalog date filter).
+- Availability (`modules/availability`): `availability_blocks` (HOST_BLOCK | BOOKING, inclusive start/end, private note)
+  + `listing_busy_days` with **PRIMARY KEY (listing_id, day)** — one row per busy day, so the DB itself forbids
+  double booking (no btree_gist/EXCLUDE needed; rentals are whole days). `occupy()` doesn't commit (stage 9 calls it
+  inside the booking transaction), uses a SAVEPOINT and maps the PK violation to 409 DATES_UNAVAILABLE.
+  "Today" = `core/clock.today()` in Asia/Tashkent, never `date.today()`. Blocks ≤180 days, ≤365 days ahead.
+  Public `GET /listings/{id}/availability` shows merged busy ranges only (no kind/note).
+  Catalog `start_date`/`end_date`: NOT EXISTS busy day + min/max rental days.
+**Next: stage 9 — Bookings** (state machine, host confirmation, EXPIRED; booking occupies days via `occupy(kind=BOOKING)`
+in the same transaction; add `booking_id` to `availability_blocks`; forbid archiving listings with active bookings).
 
 Locations reference data lives in `app/modules/locations/data.py`; load it with `python -m app.cli seed-locations`
 (idempotent, never deletes, keeps `is_active`). Tests that need it use the `seeded` fixture pattern in `tests/test_locations.py`.
@@ -93,5 +100,5 @@ Open items:
 - Host identity verification (`verification_requests`): reuse `Storage`, but documents must be PRIVATE (not under /media).
 - Upload body size: Starlette buffers the whole multipart body; limit it at nginx (`client_max_body_size`) in stage 15.
 - Archiving a listing must be blocked when it has active/future bookings (stage 9, TODO in listings/service.py).
-- Booking overlap protection: `SELECT ... FOR UPDATE`, plus an EXCLUDE constraint (btree_gist is enabled in the Docker DB;
-  the pip-based `pgserver` Postgres lacks it).
+- The pip-based `pgserver` Postgres has no contrib extensions (btree_gist, pg_trgm). Don't design features that require them
+  unless the owner sets up Docker on every machine.

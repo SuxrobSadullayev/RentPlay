@@ -34,8 +34,8 @@ Har bir bosqich: **tushuncha → kod → test → commit**.
   - ⏳ S3 storage — deploy bosqichida (hozir lokal disk, `core/storage.py`)
   - ⏳ Admin e'lonni yashirishi (TZ 16.3) — 14-bosqichda
 - [x] **7. Catalog / Search** — filtrlash, saralash, pagination, indekslar
-  - ⏳ Sana filtri — 8-bosqichda; reyting — 13-bosqichda; "eng ko'p bron" — 9-bosqichda
-- [ ] **8. Availability** — band sanalar, overlap'ni DB darajasida taqiqlash
+  - ⏳ Reyting — 13-bosqichda; "eng ko'p bron" — 9-bosqichda
+- [x] **8. Availability** — band sanalar, overlap'ni DB darajasida taqiqlash (PRIMARY KEY (listing_id, day)), katalog sana filtri
 - [ ] **9. Bookings** — status mashinasi (state machine), host tasdig'i, EXPIRED
 - [ ] **10. Payments** — Payme sandbox, callback imzosi, idempotency, ledger
 - [ ] **11. Handover / Deposit / Return**
