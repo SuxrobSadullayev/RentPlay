@@ -52,10 +52,12 @@ TRANSITIONS: dict[BookingStatus, set[BookingStatus]] = {
     # PAID → REFUNDED: Payme to'langan tranzaksiyani bekor qilganda (pul qaytarildi).
     B.PAID: {B.REFUNDED, B.READY_FOR_HANDOVER},
     # TZ 11: host topshirdi → renter tasdiqlaydi → ... → renter qaytardi → host qabul qiladi.
-    B.READY_FOR_HANDOVER: {B.ACTIVE},
-    B.ACTIVE: {B.RETURN_PENDING},
+    B.READY_FOR_HANDOVER: {B.ACTIVE, B.DISPUTED},
+    B.ACTIVE: {B.RETURN_PENDING, B.DISPUTED},
     B.RETURN_PENDING: {B.COMPLETED, B.DISPUTED},
-    # DISPUTED → ... — 13-bosqichda (nizolar).
+    # Nizo faqat admin qarori bilan yopiladi (disputes/service.py).
+    B.DISPUTED: {B.COMPLETED, B.REFUND_PENDING},
+    # REFUND_PENDING → REFUNDED: pul qaytarilgani tasdiqlanganda (hozircha qo'lda, keyinroq).
 }
 # Javob yoki to'lov kutilayotgan holatlar — ularning `expires_at` muddati bor.
 WAITING = {B.PENDING_HOST, B.HOST_APPROVED, B.AWAITING_PAYMENT}

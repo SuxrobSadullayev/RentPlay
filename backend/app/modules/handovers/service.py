@@ -3,7 +3,7 @@
     PAID ──host: topshirish dalolatnomasi──► READY_FOR_HANDOVER ──renter: tasdiq──► ACTIVE
     ACTIVE ──renter: qaytarish dalolatnomasi──► RETURN_PENDING ──host: qabul──► COMPLETED
                                                     │                └─ 48 soat jim → COMPLETED (avtomatik)
-                                                    └─host: zarar──► DISPUTED (13-bosqich)
+                                                    └─host: zarar──► DISPUTED (disputes moduli)
 
 Depozit (TZ 12): platforma pulni ushlab turmaydi. Biz faqat tomonlar TASDIQLAGAN faktlarni
 yozamiz: "host depozitni oldi" (HELD), "qaytardi" (RELEASED), "zarar bor" (DISPUTED).
@@ -113,19 +113,6 @@ class HandoverService:
         booking.expires_at = None
         if booking.deposit_status == DepositStatus.HELD:
             booking.deposit_status = DepositStatus.RELEASED if deposit_returned else DepositStatus.RELEASE_PENDING
-        await self.db.commit()
-        return await self.bookings.reload(booking)
-
-    async def report_damage(self, host: User, booking_id: uuid.UUID, description: str) -> Booking:
-        """Host zarar yoki yetishmovchilik topdi → nizo (TZ 11.4). Tafsilotlar — 13-bosqichda."""
-        booking = await self.bookings.lock_for_action(host, booking_id, as_party=Party.HOST)
-        if booking.status != B.RETURN_PENDING:
-            raise BookingStatusConflict(f"{booking.status} holatida zarar haqida xabar berib bo'lmaydi")
-        await self.bookings.transition(booking, B.DISPUTED, Party.HOST, host.id, note=description)
-        booking.damage_report = description
-        booking.expires_at = None  # nizo hal bo'lguncha avtomatik yakunlanmaydi
-        if booking.deposit_status == DepositStatus.HELD:
-            booking.deposit_status = DepositStatus.DISPUTED
         await self.db.commit()
         return await self.bookings.reload(booking)
 

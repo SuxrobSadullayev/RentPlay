@@ -21,3 +21,4 @@ from app.modules.payments.models import LedgerEntry, Payment, PaymentEvent  # no
 from app.modules.handovers.models import HandoverPhoto, HandoverRecord  # noqa: F401
 from app.modules.messaging.models import Conversation, Message, MessageReport  # noqa: F401
 from app.modules.reviews.models import Review  # noqa: F401
+from app.modules.disputes.models import Dispute, DisputeEvent, DisputeEvidence  # noqa: F401
