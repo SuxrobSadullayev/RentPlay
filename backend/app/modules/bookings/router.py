@@ -12,11 +12,13 @@ from app.modules.bookings.schemas import (
     BookingCreateIn,
     BookingOut,
     OptionalReasonIn,
+    PaymentStartOut,
     QuoteIn,
     QuoteOut,
     ReasonIn,
 )
 from app.modules.bookings.service import BookingService
+from app.modules.payments.payme import checkout_url
 
 router = APIRouter(prefix="/bookings", tags=["bookings"])
 
@@ -72,3 +74,11 @@ async def cancel(booking_id: uuid.UUID, user: CurrentUser, service: Service,
     """To'lovdan oldin bekor qilish (renter yoki host). Sabab ixtiyoriy — body yubormasa ham bo'ladi."""
     reason = data.reason if data else None
     return BookingOut.from_booking(await service.cancel(user, booking_id, reason), user.id)
+
+
+@router.post("/{booking_id}/pay", response_model=PaymentStartOut)
+async def pay(booking_id: uuid.UUID, user: CurrentUser, service: Service) -> PaymentStartOut:
+    """To'lovni boshlash (TZ 10.1): Payme sahifasi manzili. Bron PAID bo'lishi — faqat Payme xabari bilan."""
+    booking = await service.start_payment(user, booking_id)
+    return PaymentStartOut(checkout_url=checkout_url(booking), amount=booking.total_amount,
+                           pay_until=booking.expires_at, booking=BookingOut.from_booking(booking, user.id))

@@ -21,6 +21,8 @@ os.environ["JWT_SECRET"] = "test-secret-test-secret-test-secret-test-secret"
 # Testlarda yuklangan rasmlar vaqtinchalik papkaga tushadi (loyiha papkasi ifloslanmaydi).
 os.environ["MEDIA_ROOT"] = tempfile.mkdtemp(prefix="rentplay-media-")
 os.environ["MEDIA_BASE_URL"] = "http://testserver/media"
+os.environ["PAYME_MERCHANT_ID"] = "test-merchant"
+os.environ["PAYME_KEY"] = "test-payme-key"
 
 from pathlib import Path
 

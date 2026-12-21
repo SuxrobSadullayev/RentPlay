@@ -58,6 +58,15 @@ class Settings(BaseSettings):
     # pul hisobida kasr sonlar (float) ishlatilmaydi.
     platform_commission_bps: int = 1000
 
+    # --- Payme (TZ 10) ---
+    # Kassa ID va kalit Payme biznes kabinetidan olinadi. Kalit — MAXFIY: faqat .env'da,
+    # git'ga hech qachon tushmaydi. Bo'sh bo'lsa, Payme so'rovlari rad etiladi.
+    payme_merchant_id: str = ""
+    payme_key: str = ""
+    payme_checkout_url: str = "https://checkout.test.paycom.uz"  # production: https://checkout.paycom.uz
+    # To'lovdan keyin Payme foydalanuvchini qaytaradigan sahifa (frontend).
+    frontend_url: str = "http://localhost:3000"
+
 
 @lru_cache
 def get_settings() -> Settings:

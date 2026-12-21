@@ -39,6 +39,7 @@ from app.modules.availability.service import AvailabilityService
 from app.modules.bookings.models import Booking, BookingEvent, BookingStatus, Fulfillment, Party
 from app.modules.bookings.schemas import BookingCreateIn, QuoteIn, QuoteOut
 from app.modules.listings.models import Listing, ListingStatus
+from app.modules.payments.models import Payment, PaymentStatus
 from app.modules.users.models import User
 
 B = BookingStatus
@@ -47,13 +48,15 @@ MAX_RENTAL_DAYS = 90
 TRANSITIONS: dict[BookingStatus, set[BookingStatus]] = {
     B.PENDING_HOST: {B.HOST_APPROVED, B.REJECTED, B.CANCELLED, B.EXPIRED},
     B.HOST_APPROVED: {B.AWAITING_PAYMENT, B.CANCELLED, B.EXPIRED},
-    B.AWAITING_PAYMENT: {B.PAID, B.PAYMENT_FAILED, B.EXPIRED},
-    # Qolganlari keyingi bosqichlarda to'ldiriladi (to'lov, topshirish, nizo).
+    B.AWAITING_PAYMENT: {B.PAID, B.PAYMENT_FAILED, B.CANCELLED, B.EXPIRED},
+    # PAID → REFUNDED: Payme to'langan tranzaksiyani bekor qilganda (pul qaytarildi).
+    B.PAID: {B.REFUNDED},
+    # Qolganlari keyingi bosqichlarda to'ldiriladi (topshirish, nizo).
 }
 # Javob yoki to'lov kutilayotgan holatlar — ularning `expires_at` muddati bor.
 WAITING = {B.PENDING_HOST, B.HOST_APPROVED, B.AWAITING_PAYMENT}
 # Bu holatlarga o'tganda bron yopiladi va kunlar bo'shaydi.
-CLOSING = {B.REJECTED, B.CANCELLED, B.EXPIRED, B.PAYMENT_FAILED}
+CLOSING = {B.REJECTED, B.CANCELLED, B.EXPIRED, B.PAYMENT_FAILED, B.REFUNDED}
 # Kunlarni egallab turgan, "tirik" bronlar (e'lonni o'chirishga to'sqinlik qiladi).
 LIVE = WAITING | {B.PAID, B.READY_FOR_HANDOVER, B.ACTIVE, B.RETURN_PENDING, B.DISPUTED}
 
@@ -68,6 +71,18 @@ class BookingStatusConflict(Conflict):
 
 class BookingInvalid(AppError):
     code = "BOOKING_INVALID"
+
+
+def has_pending_payment():
+    """Bronda hozir ochiq (yechilishi kutilayotgan) to'lov tranzaksiyasi bormi.
+
+    Bunday bron muddati o'tsa ham EXPIRED qilinmaydi: renter aynan shu paytda Payme
+    sahifasida karta ma'lumotini kiritayotgan bo'lishi mumkin. Aks holda pul yechilib,
+    bron esa yopilgan (kunlar boshqaga berilgan) bo'lib qolardi. Payme tranzaksiyasining
+    o'z muddati bor (12 soat) — u tugasa, Payme o'zi CancelTransaction yuboradi.
+    """
+    return select(Payment.id).where(Payment.booking_id == Booking.id,
+                                    Payment.status == PaymentStatus.PENDING).exists()
 
 
 def end_of_day(day: date) -> datetime:
@@ -195,14 +210,55 @@ class BookingService:
         To'lovdan keyin bekor qilish pul qaytarish siyosatiga bog'liq (TZ 9.5) — 10-bosqichda.
         """
         booking = await self._for_action(user, booking_id)
-        if booking.status not in {B.PENDING_HOST, B.HOST_APPROVED}:
+        if booking.status not in {B.PENDING_HOST, B.HOST_APPROVED, B.AWAITING_PAYMENT}:
             raise BookingStatusConflict(f"{booking.status} holatidagi bronni hozircha bekor qilib bo'lmaydi")
+        if await self._payment_in_progress(booking):
+            raise BookingStatusConflict("To'lov jarayonda. Uni yakunlang yoki Payme sahifasida bekor qiling",
+                                        code="PAYMENT_IN_PROGRESS")
         party = Party.HOST if user.id == booking.host_id else Party.RENTER
         await self._transition(booking, B.CANCELLED, party, user.id, note=reason)
         booking.cancelled_by = party
         booking.cancel_reason = reason
         await self.db.commit()
         return await self._reload(booking)
+
+    # ============================================================ to'lov
+
+    async def start_payment(self, renter: User, booking_id: uuid.UUID) -> Booking:
+        """Renter "To'lash" tugmasini bosdi: HOST_APPROVED → AWAITING_PAYMENT.
+
+        Qayta bosilsa (sahifani yangilasa) — xato emas, o'sha bron qaytadi (idempotent).
+        To'lov muddati (expires_at) o'zgarmaydi: u host tasdiqlaganda belgilangan.
+        """
+        booking = await self._for_action(renter, booking_id)
+        if renter.id != booking.renter_id:
+            raise Forbidden("To'lovni faqat bron qilgan foydalanuvchi qiladi", code="RENTER_ONLY")
+        if booking.status == B.HOST_APPROVED:
+            await self._transition(booking, B.AWAITING_PAYMENT, Party.RENTER, renter.id)
+            await self.db.commit()
+        elif booking.status != B.AWAITING_PAYMENT:
+            raise BookingStatusConflict(f"{booking.status} holatidagi bronni to'lab bo'lmaydi")
+        return await self._reload(booking)
+
+    async def lock_for_payment(self, booking_id: uuid.UUID) -> Booking | None:
+        """Payme so'rovlari uchun: bronni qulflab olish (parallel callback'lar navbat bilan)."""
+        return await self.db.scalar(
+            select(Booking).where(Booking.id == booking_id)
+            .with_for_update(of=Booking).execution_options(populate_existing=True)
+        )
+
+    async def mark_paid(self, booking: Booking) -> None:
+        """Commit qilmaydi — Payme tranzaksiyasi bilan birga saqlanadi."""
+        await self._transition(booking, B.PAID, Party.SYSTEM, None, note="Payme: to'lov o'tdi")
+        booking.expires_at = None
+
+    async def mark_refunded(self, booking: Booking) -> None:
+        await self._transition(booking, B.REFUNDED, Party.SYSTEM, None, note="Payme: pul qaytarildi")
+
+    async def _payment_in_progress(self, booking: Booking) -> bool:
+        return bool(await self.db.scalar(
+            select(Payment.id).where(Payment.booking_id == booking.id,
+                                     Payment.status == PaymentStatus.PENDING).limit(1)))
 
     # ============================================================ o'qish
 
@@ -239,7 +295,8 @@ class BookingService:
     async def _expire_overdue(self, *conditions) -> int:
         query: Select = (
             select(Booking)
-            .where(Booking.status.in_(WAITING), Booking.expires_at <= func.now(), *conditions)
+            .where(Booking.status.in_(WAITING), Booking.expires_at <= func.now(), ~has_pending_payment(),
+                   *conditions)
             # SKIP LOCKED: shu payt boshqa so'rov (masalan, host tasdiqlayotgan) qulflagan
             # qatorni kutmasdan o'tkazib yuboramiz — u o'z ishini tugatsin.
             .with_for_update(of=Booking, skip_locked=True)
@@ -278,7 +335,8 @@ class BookingService:
             raise BookingNotFound("Bron topilmadi")
         if as_party == Party.HOST and user.id != booking.host_id:
             raise Forbidden("Bu amalni faqat e'lon egasi bajaradi", code="HOST_ONLY")
-        if booking.status in WAITING and booking.expires_at and booking.expires_at <= datetime.now(UTC):
+        if (booking.status in WAITING and booking.expires_at and booking.expires_at <= datetime.now(UTC)
+                and not await self._payment_in_progress(booking)):
             # Muddati o'tgan — avval EXPIRED qilib saqlaymiz, keyin xato qaytaramiz.
             await self._transition(booking, B.EXPIRED, Party.SYSTEM, None, note="Muddat o'tdi")
             await self.db.commit()
@@ -301,5 +359,5 @@ def live_bookings_exist(listing_id) -> Select:
     return select(Booking.id).where(
         Booking.listing_id == listing_id,
         Booking.status.in_(LIVE),
-        or_(Booking.status.not_in(WAITING), Booking.expires_at > func.now()),
+        or_(Booking.status.not_in(WAITING), Booking.expires_at > func.now(), has_pending_payment()),
     ).exists()
