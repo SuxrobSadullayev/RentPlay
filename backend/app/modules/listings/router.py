@@ -9,7 +9,7 @@ Uch router — uch xil auditoriya:
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Request, UploadFile, status
+from fastapi import APIRouter, Depends, File, Query, Request, UploadFile, status
 
 from app.core.config import get_settings
 from app.core.exceptions import AppError
@@ -19,7 +19,9 @@ from app.modules.auth.dependencies import CurrentUser, DbSession, require_roles
 from app.modules.listings.models import ListingStatus
 from app.modules.listings.schemas import (
     ListingAdminOut,
+    CatalogFilters,
     ImageOrderIn,
+    ListingCardOut,
     ListingCreateIn,
     ListingOwnerOut,
     ListingPublicOut,
@@ -62,11 +64,11 @@ def _page(items, total, page, schema) -> Page:
 
 # ================================================================ ommaviy
 
-@router.get("", response_model=Page[ListingPublicOut])
-async def list_listings(service: Service, page: Pagination, city_id: uuid.UUID | None = None):
-    """Faol e'lonlar (eng yangilari birinchi)."""
-    items, total = await service.list_public(page, city_id)
-    return _page(items, total, page, ListingPublicOut)
+@router.get("", response_model=Page[ListingCardOut])
+async def catalog(service: Service, page: Pagination, filters: Annotated[CatalogFilters, Query()]):
+    """Katalog: filtrlar va saralash (TZ 5). Bo'sh natija — `total: 0` (matnni frontend ko'rsatadi, TZ 5.4)."""
+    items, total = await service.search(page, filters)
+    return _page(items, total, page, ListingCardOut)
 
 
 @router.get("/{slug}", response_model=ListingPublicOut)

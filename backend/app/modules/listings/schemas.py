@@ -9,11 +9,12 @@ Pul maydonlari — tiyinda. 1 so'm = 100 tiyin, shuning uchun `multiple_of=100`:
 UZS'da tiyin amalda ishlatilmaydi, "150 000,37 so'm" narx bo'lishi mumkin emas.
 """
 
+import enum
 import uuid
 from datetime import UTC, datetime
 from typing import Annotated
 
-from pydantic import BaseModel, Field, StringConstraints, field_validator
+from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
 
 from app.core.storage import get_storage
 from app.modules.listings.models import ConsoleCondition, ConsoleModel, Listing, ListingImage, ListingStatus
@@ -139,6 +140,45 @@ class ImageOrderIn(BaseModel):
     image_ids: list[uuid.UUID] = Field(min_length=1, max_length=50)
 
 
+class CatalogSort(enum.StrEnum):
+    """TZ 5.2. "Eng yuqori reyting" — 13-bosqichda (sharhlar), "eng ko'p bron" — 9-bosqichda."""
+
+    NEWEST = "newest"
+    PRICE_ASC = "price_asc"
+    PRICE_DESC = "price_desc"
+
+
+class CatalogFilters(BaseModel):
+    """Katalog filtrlari (TZ 5.1). Hammasi ixtiyoriy, berilganlari "VA" bilan birlashadi.
+
+    Query parametrlari: `?city_id=...&console_model=PS5&console_model=PS5_SLIM&max_price=20000000`
+    Bir nechta model — parametrni takrorlash orqali ("PS5 yoki PS5 Slim").
+    "Boshlanish/tugash sanasi" filtri — 8-bosqichda (bo'sh sanalar jadvali kerak).
+    """
+
+    # Eslatma: extra="forbid" (noma'lum parametrni rad etish) bu yerda ishlatib bo'lmaydi —
+    # FastAPI barcha query parametrlarni modelga beradi va `limit`/`offset` (pagination) ham "noma'lum" bo'lib qoladi.
+
+    q: Annotated[str | None, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)] = None
+    city_id: uuid.UUID | None = None
+    district_id: uuid.UUID | None = None
+    console_model: list[ConsoleModel] = []
+    condition: list[ConsoleCondition] = []
+    min_price: Annotated[int, Field(ge=0)] | None = None  # kunlik narx, tiyinda
+    max_price: Annotated[int, Field(ge=0)] | None = None
+    max_deposit: Annotated[int, Field(ge=0)] | None = None
+    delivery: bool | None = None  # true = faqat yetkazib beradiganlar
+    pickup: bool | None = None
+    min_controllers: Annotated[int, Field(ge=1, le=8)] | None = None
+    sort: CatalogSort = CatalogSort.NEWEST
+
+    @model_validator(mode="after")
+    def check_price_range(self) -> "CatalogFilters":
+        if self.min_price is not None and self.max_price is not None and self.min_price > self.max_price:
+            raise ValueError("min_price max_price'dan katta bo'lmasin")
+        return self
+
+
 class RejectIn(BaseModel):
     reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=500)]
 
@@ -158,6 +198,42 @@ class ImageOut(BaseModel):
     def from_image(cls, image: ListingImage) -> "ImageOut":
         return cls(id=image.id, url=get_storage().url(image.storage_key),
                    width=image.width, height=image.height)
+
+
+class ListingCardOut(BaseModel):
+    """Katalog kartochkasi (TZ 4.4): faqat ro'yxatda kerakli maydonlar.
+
+    Ro'yxatda 20 ta e'lon bo'lsa, har birining to'liq tavsifi, o'yinlar ro'yxati va
+    barcha rasmlarini yuborish — trafikni bekorga ko'paytirish. To'liq ma'lumot
+    e'lon sahifasida (GET /listings/{slug}).
+    """
+
+    id: uuid.UUID
+    slug: str
+    title: str
+    console_model: ConsoleModel
+    condition: ConsoleCondition
+    main_image: ImageOut | None
+    city: CityOut
+    district: DistrictOut | None
+    daily_price: int
+    deposit_amount: int
+    delivery_available: bool
+    pickup_available: bool
+    published_at: datetime | None
+
+    @classmethod
+    def from_listing(cls, listing: Listing) -> "ListingCardOut":
+        return cls(
+            id=listing.id, slug=listing.slug, title=listing.title,
+            console_model=listing.console_model, condition=listing.condition,
+            main_image=ImageOut.from_image(listing.images[0]) if listing.images else None,
+            city=CityOut.model_validate(listing.city),
+            district=DistrictOut.model_validate(listing.district) if listing.district else None,
+            daily_price=listing.daily_price, deposit_amount=listing.deposit_amount,
+            delivery_available=listing.delivery_available, pickup_available=listing.pickup_available,
+            published_at=listing.published_at,
+        )
 
 
 class ListingPublicOut(BaseModel):

@@ -30,6 +30,7 @@ from typing import Any
 
 from sqlalchemy import Select, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import raiseload
 
 from app.core.config import get_settings
 from app.core.exceptions import AppError, Conflict, NotFound
@@ -45,7 +46,7 @@ from app.modules.listings.models import (
     ListingImage,
     ListingStatus,
 )
-from app.modules.listings.schemas import ListingCreateIn, ListingUpdateIn
+from app.modules.listings.schemas import CatalogFilters, CatalogSort, ListingCreateIn, ListingUpdateIn
 from app.modules.locations.service import LocationService
 from app.modules.users.models import User, UserStatus
 
@@ -84,6 +85,20 @@ class ImageTooLarge(AppError):
     code = "IMAGE_TOO_LARGE"
 
 
+def _escape_like(value: str) -> str:
+    """Qidiruv matnidagi % va _ ni oddiy belgi qilish (aks holda "%" hamma narsani topadi)."""
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+# Har bir saralashning oxirida `id`: narxi bir xil e'lonlar sahifadan sahifaga
+# "sakrab" o'tmasligi uchun tartib har doim bir xil (deterministik) bo'lishi shart.
+SORTS = {
+    CatalogSort.NEWEST: (Listing.published_at.desc(), Listing.id),
+    CatalogSort.PRICE_ASC: (Listing.daily_price.asc(), Listing.id),
+    CatalogSort.PRICE_DESC: (Listing.daily_price.desc(), Listing.id),
+}
+
+
 def _owner_is_active():
     """SQL'da `User.is_active` ning aynan o'zi (models.py dagi property bilan bir xil mantiq)."""
     return or_(
@@ -107,17 +122,42 @@ class ListingService:
 
     # ============================================================ ommaviy
 
-    async def list_public(self, page: PageParams, city_id: uuid.UUID | None = None):
-        """Katalogning eng oddiy ko'rinishi. To'liq filtrlar — 7-bosqichda."""
+    async def search(self, page: PageParams, f: CatalogFilters):
+        """Katalog (TZ 5). Har bir filtr — bitta WHERE sharti; berilmaganlari qo'shilmaydi."""
         query = (
             select(Listing)
             .join(User, Listing.owner_id == User.id)
             .where(Listing.status == S.ACTIVE, _owner_is_active())
-            .order_by(Listing.published_at.desc(), Listing.id)
+            # Kartochkaga o'yinlar, jihozlar va egasi kerak emas — ularni yuklamaymiz.
+            # raiseload: kimdir keyin kartochkaga shu maydonni qo'shsa, jim bo'sh qiymat emas,
+            # aniq xato chiqadi — "nega o'yinlar ro'yxati bo'sh?" degan sirli bug bo'lmaydi.
+            .options(raiseload(Listing.games), raiseload(Listing.accessories), raiseload(Listing.owner))
         )
-        if city_id:
-            query = query.where(Listing.city_id == city_id)
-        return await _paginate(self.db, query, page)
+        if f.q:
+            pattern = f"%{_escape_like(f.q)}%"
+            query = query.where(or_(Listing.title.ilike(pattern, escape="\\"),
+                                    Listing.description.ilike(pattern, escape="\\")))
+        if f.city_id:
+            query = query.where(Listing.city_id == f.city_id)
+        if f.district_id:
+            query = query.where(Listing.district_id == f.district_id)
+        if f.console_model:
+            query = query.where(Listing.console_model.in_(f.console_model))  # "PS5 YOKI PS5 Slim"
+        if f.condition:
+            query = query.where(Listing.condition.in_(f.condition))
+        if f.min_price is not None:
+            query = query.where(Listing.daily_price >= f.min_price)
+        if f.max_price is not None:
+            query = query.where(Listing.daily_price <= f.max_price)
+        if f.max_deposit is not None:
+            query = query.where(Listing.deposit_amount <= f.max_deposit)
+        if f.delivery is not None:
+            query = query.where(Listing.delivery_available.is_(f.delivery))
+        if f.pickup is not None:
+            query = query.where(Listing.pickup_available.is_(f.pickup))
+        if f.min_controllers is not None:
+            query = query.where(Listing.controllers_count >= f.min_controllers)
+        return await _paginate(self.db, query.order_by(*SORTS[f.sort]), page)
 
     async def get_public(self, slug: str) -> Listing:
         listing = await self.db.scalar(select(Listing).where(Listing.slug == slug))

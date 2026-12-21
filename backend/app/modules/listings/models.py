@@ -79,6 +79,11 @@ class Listing(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         CheckConstraint("controllers_count BETWEEN 0 AND 8", name="controllers_range"),
         # Katalog so'rovi: "shu shahardagi faol e'lonlar". Ikki ustunli indeks.
         Index("ix_listings_status_city_id", "status", "city_id"),
+        # Saralash uchun: "faol e'lonlar, eng yangisi/arzoni birinchi". Indekssiz Postgres
+        # BARCHA faol e'lonlarni o'qib, xotirada saralaydi; indeks bilan esa tayyor tartibda
+        # o'qiydi va 20 tasini topgach to'xtaydi (LIMIT).
+        Index("ix_listings_status_published_at", "status", "published_at"),
+        Index("ix_listings_status_daily_price", "status", "daily_price"),
     )
 
     # RESTRICT: e'loni (va kelajakda bronlari) bor foydalanuvchini o'chirib bo'lmaydi.
