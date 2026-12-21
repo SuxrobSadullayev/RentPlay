@@ -177,3 +177,14 @@ async def admin_reject(listing_id: uuid.UUID, data: RejectIn, actor: CurrentUser
                        request: Request):
     """Rad etish — sabab majburiy (host nimani tuzatishni bilsin)."""
     return ListingAdminOut.from_listing(await service.reject(actor, listing_id, data.reason, _ip(request)))
+
+
+@admin_router.post("/{listing_id}/hide", response_model=ListingAdminOut)
+async def admin_hide(listing_id: uuid.UUID, data: RejectIn, actor: CurrentUser, service: Service, request: Request):
+    """E'lonni katalogdan yashirish (shikoyat, qoidabuzarlik). Sabab majburiy, host uni ko'radi."""
+    return ListingAdminOut.from_listing(await service.hide(actor, listing_id, data.reason, _ip(request)))
+
+
+@admin_router.post("/{listing_id}/unhide", response_model=ListingAdminOut)
+async def admin_unhide(listing_id: uuid.UUID, actor: CurrentUser, service: Service, request: Request):
+    return ListingAdminOut.from_listing(await service.unhide(actor, listing_id, _ip(request)))
