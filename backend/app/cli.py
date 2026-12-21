@@ -10,6 +10,13 @@ shu buyruqni ishga tushira oladi:
 
 Foydalanuvchi mavjud bo'lsa, unga SUPER_ADMIN roli qo'shiladi; bo'lmasa,
 yangi akkaunt yaratiladi va parol terminalda (ko'rinmas holda) so'raladi.
+
+Joylashuvlar ma'lumotnomasini (viloyat/shahar/tuman) bazaga yozish:
+
+    python -m app.cli seed-locations
+
+Bu buyruqni har deploy'da ishga tushirish xavfsiz: mavjud qatorlar
+yangilanadi, yangilari qo'shiladi, hech narsa o'chirilmaydi.
 """
 
 import argparse
@@ -24,6 +31,7 @@ from app.core.database import SessionLocal
 from app.core.phone import normalize_uz_phone
 from app.core.security import hash_password
 from app.modules.audit.service import record
+from app.modules.locations.service import seed_locations
 from app.modules.users.models import Role, User, UserRole
 
 
@@ -71,6 +79,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--first-name")
     p.add_argument("--last-name")
     p.add_argument("--password", help="Faqat avtomatlashtirish uchun; odatda so'ralgani ma'qul")
+    sub.add_parser("seed-locations", help="Viloyat/shahar/tuman ma'lumotnomasini yozish")
     args = parser.parse_args(argv)
 
     if args.command == "create-superadmin":
@@ -80,6 +89,14 @@ def main(argv: list[str] | None = None) -> None:
             raise SystemExit(str(e))
         result = asyncio.run(create_superadmin(phone, args.first_name, args.last_name, args.password))
         print(f"{phone}: {result}")
+    elif args.command == "seed-locations":
+        created = asyncio.run(_seed_locations())
+        print("Qo'shildi: " + ", ".join(f"{k}={v}" for k, v in created.items()))
+
+
+async def _seed_locations() -> dict[str, int]:
+    async with SessionLocal() as db:
+        return await seed_locations(db)
 
 
 if __name__ == "__main__":
