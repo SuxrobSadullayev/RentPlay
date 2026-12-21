@@ -46,6 +46,11 @@ class AvailabilityBlock(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     end_date: Mapped[date] = mapped_column(Date)
     # Faqat host ko'radi ("ta'tildaman"). Renter faqat "band" degan ma'lumotni oladi.
     note: Mapped[str | None] = mapped_column(String(200))
+    # BOOKING bloki qaysi bronniki. Bron bekor bo'lsa, blok (va kunlar) o'chiriladi.
+    # unique: bitta bronga bitta blok.
+    booking_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("bookings.id", ondelete="CASCADE"), unique=True
+    )
 
     # passive_deletes: kunlarni DB o'zi o'chiradi (ON DELETE CASCADE) — har birini
     # alohida yuklab o'chirish shart emas.

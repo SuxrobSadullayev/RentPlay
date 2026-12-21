@@ -16,3 +16,4 @@ from app.modules.listings.models import (  # noqa: F401
     ListingImage,
 )
 from app.modules.availability.models import AvailabilityBlock, BusyDay  # noqa: F401
+from app.modules.bookings.models import Booking, BookingEvent  # noqa: F401
