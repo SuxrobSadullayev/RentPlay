@@ -33,7 +33,7 @@ export function LocaleSwitcher() {
             variant="outline"
             size="sm"
             aria-label={dict.nav.language}
-            className="h-8 gap-1 rounded-full border-border bg-white/70 px-3 group-data-[overlay=true]/header:border-white/30 group-data-[overlay=true]/header:bg-white/15 group-data-[overlay=true]/header:text-white"
+            className="h-8 gap-1 rounded-full border-border bg-white/70 px-3 overlay:border-white/30 overlay:bg-white/15 overlay:text-white"
           />
         }
       >

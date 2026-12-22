@@ -26,7 +26,7 @@ export function MobileNav({ user }: { user: HeaderUser | null }) {
             variant="ghost"
             size="icon"
             aria-label={dict.nav.menu}
-            className="group-data-[overlay=true]/header:text-white group-data-[overlay=true]/header:hover:bg-white/15"
+            className="overlay:text-white overlay:hover:bg-white/15"
           />
         }
       >

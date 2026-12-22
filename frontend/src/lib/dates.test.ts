@@ -16,3 +16,20 @@ describe("sanalar (Toshkent vaqti)", () => {
     expect(formatDate("2026-12-22T10:11:20Z", "ru")).toContain("декабря 2026");
   });
 });
+
+describe("kalendar yordamchilari", () => {
+  it("todayInTashkent: UTC 20:00 da Toshkentda ertangi kun", async () => {
+    const { todayInTashkent } = await import("./dates");
+    expect(todayInTashkent(new Date("2026-12-22T20:00:00Z"))).toBe("2026-12-23");
+  });
+  it("addDays va inclusiveDays oy/yil chegarasida", async () => {
+    const { addDays, inclusiveDays } = await import("./dates");
+    expect(addDays("2026-12-30", 3)).toBe("2027-01-02");
+    expect(inclusiveDays("2026-12-30", "2027-01-02")).toBe(4);
+  });
+  it("formatDay/formatMonth o'zbekcha", async () => {
+    const { formatDay, formatMonth } = await import("./dates");
+    expect(formatDay("2026-12-05", "uz")).toBe("5-dekabr");
+    expect(formatMonth(2026, 12, "uz")).toBe("Dekabr 2026");
+  });
+});

@@ -29,7 +29,7 @@ export async function HeaderAuth() {
               href={localePath(locale, "/login")}
               className={cn(
                 buttonVariants({ variant: "secondary" }),
-                "group-data-[overlay=true]/header:bg-white/15 group-data-[overlay=true]/header:text-white group-data-[overlay=true]/header:hover:bg-white/25",
+                "overlay:bg-white/15 overlay:text-white overlay:hover:bg-white/25",
               )}
             >
               {dict.nav.login}

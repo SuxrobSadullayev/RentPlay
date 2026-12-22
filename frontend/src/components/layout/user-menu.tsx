@@ -31,7 +31,7 @@ export function UserMenu({ user }: { user: HeaderUser }) {
       <DropdownMenuTrigger render={
           <Button
             variant="secondary"
-            className="gap-2 pl-1.5 group-data-[overlay=true]/header:bg-white/15 group-data-[overlay=true]/header:text-white"
+            className="gap-2 pl-1.5 overlay:bg-white/15 overlay:text-white"
             aria-label={dict.auth.account}
           />
         }>

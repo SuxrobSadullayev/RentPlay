@@ -4,6 +4,7 @@ import Link from "next/link";
 import heroImage from "../../../public/hero/controller-blue.jpg";
 import { Suspense, type ReactNode } from "react";
 import { HeroSearch } from "@/components/home/hero-search";
+import { EmptyState } from "@/components/empty-state";
 import { ListingCard } from "@/components/listings/listing-card";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -31,7 +32,7 @@ export default async function HomePage() {
   return (
     <>
       {/* Hero (TZ 4.2): header ostidan boshlanadi (-mt-16), pastda oq fonga silliq o'tadi. */}
-      <section className="relative -mt-16 overflow-hidden pt-16">
+      <section data-hero className="relative -mt-16 overflow-hidden pt-16">
         <HeroBackdrop />
         <div className="relative mx-auto flex max-w-5xl flex-col items-center gap-5 px-4 pt-20 pb-40 text-center text-white sm:min-h-[40rem] sm:pt-28 sm:pb-56">
           <h1 className="max-w-3xl text-4xl leading-[1.08] font-extrabold drop-shadow-sm sm:text-6xl">{t.heroTitle}</h1>
@@ -195,18 +196,5 @@ function Section({
       </div>
       {children}
     </section>
-  );
-}
-
-function EmptyState({ icon, title, text, children }: { icon: ReactNode; title: string; text: string; children?: ReactNode }) {
-  return (
-    <div className="flex flex-col items-center gap-2 rounded-2xl border bg-white px-6 py-12 text-center shadow-sm">
-      <span className="mb-2 flex size-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground [&_svg]:size-6" aria-hidden>
-        {icon}
-      </span>
-      <p className="font-semibold">{title}</p>
-      <p className="text-sm text-muted-foreground">{text}</p>
-      {children}
-    </div>
   );
 }

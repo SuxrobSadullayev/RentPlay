@@ -33,6 +33,10 @@
   color-scheme: light;
 }
 
+/* Hero ustidagi shaffof header (components/layout/header-shell.tsx). */
+@custom-variant hero-header (body:has([data-hero]) &:not([data-scrolled="true"]));
+@custom-variant overlay (body:has([data-hero]) header:not([data-scrolled="true"]) &);
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

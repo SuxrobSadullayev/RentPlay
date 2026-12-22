@@ -79,6 +79,15 @@ frontend/src/
   `?next=` always goes through `safeNextPath` (open-redirect guard). Read the session only inside `<Suspense>`.
 - Client IP to the backend (login rate limit, session list): forwarded only with `TRUST_PROXY_HEADERS=true`, i.e.
   behind nginx that overwrites X-Forwarded-For. Next passes a client-supplied X-Forwarded-For through untouched.
+- Catalog filters live in the URL (`lib/catalog-params.ts`): parsed and SANITIZED (bad values dropped, so the backend
+  never gets a 422), prices in so'm in the URL and tiyin to the backend. Public data (`lib/api/public.ts`) uses
+  `"use cache"` + `cacheLife`; on backend failure it returns empty and caches only for seconds.
+- "Today" (`todayInTashkent()`) in a Server Component needs `await connection()` first — otherwise Next prerenders a
+  stale date. Never call `usePathname()` in the root layout (blocks dynamic routes): the transparent header uses the CSS
+  variants `hero-header:` / `overlay:` (`body:has([data-hero])`).
+- Listing images are served at `/media/listings/*` on the site's own origin (Next rewrite in dev, nginx in prod).
+  Run the backend with `MEDIA_BASE_URL=/media`.
+- Long info texts (FAQ, terms, privacy) live in `src/content/info.ts` and must match the real backend rules.
 - Base UI gotchas: `DropdownMenuLabel` must sit inside `DropdownMenuGroup` (runtime error #31).
 - Uzbek dates: browsers' ICU has no Uzbek month names — use `lib/dates.ts`, never raw `Intl` for `uz`.
 
@@ -228,8 +237,8 @@ locations, listings, catalog, availability, bookings, payments, handover/return,
   api 2 workers, scheduler running `cli tick` every 5 min, nginx), `infra/nginx/nginx.conf` (TLS, 90m body,
   WebSocket, /media/listings only), `.env.production.example`, `docs/DEPLOY.md`. requirements.txt = production only,
   requirements-dev.txt = tests. NOT YET BUILT: no Docker on the dev machine — first deploy on a staging server.
-**Frontend:** F0 (foundation) and F1 (auth, account page) done — see docs/ROADMAP.md. **Next:** F2 public pages
-(catalog, listing details, info pages).
+**Frontend:** F0 (foundation), F1 (auth, account page), F2 (catalog, listing page, FAQ/terms/privacy) done — see
+docs/ROADMAP.md. **Next:** F3 booking and payment.
 Other options: a staging deploy to verify the Docker setup, or the deferred backend items below. Still open from stage 10: cancellation after
 payment with a policy snapshot (TZ 9.5) — needs refunds initiated by us (Payme receipts API or manual by admin),
 host payouts (TZ 10.4), Click.
