@@ -87,6 +87,11 @@ frontend/src/
   variants `hero-header:` / `overlay:` (`body:has([data-hero])`).
 - Listing images are served at `/media/listings/*` on the site's own origin (Next rewrite in dev, nginx in prod).
   Run the backend with `MEDIA_BASE_URL=/media`.
+- Bookings (F3, `lib/bookings.ts`, `components/booking/`): the price shown is always the backend `/bookings/quote`;
+  create sends it as `expected_total`. Buttons follow `bookingActions(status, viewer)` (mirrors the backend; the backend
+  still decides). Redirect to Payme only if `isPaymeCheckoutUrl()`. Payme returns to `/bookings/<id>` (no locale —
+  the proxy adds it); the page polls while AWAITING_PAYMENT. Local payment test: run the backend with a local
+  `PAYME_KEY` and send CreateTransaction + PerformTransaction to `/api/v1/payments/payme` yourself.
 - Long info texts (FAQ, terms, privacy) live in `src/content/info.ts` and must match the real backend rules.
 - Base UI gotchas: `DropdownMenuLabel` must sit inside `DropdownMenuGroup` (runtime error #31).
 - Uzbek dates: browsers' ICU has no Uzbek month names — use `lib/dates.ts`, never raw `Intl` for `uz`.
@@ -237,8 +242,8 @@ locations, listings, catalog, availability, bookings, payments, handover/return,
   api 2 workers, scheduler running `cli tick` every 5 min, nginx), `infra/nginx/nginx.conf` (TLS, 90m body,
   WebSocket, /media/listings only), `.env.production.example`, `docs/DEPLOY.md`. requirements.txt = production only,
   requirements-dev.txt = tests. NOT YET BUILT: no Docker on the dev machine — first deploy on a staging server.
-**Frontend:** F0 (foundation), F1 (auth, account page), F2 (catalog, listing page, FAQ/terms/privacy) done — see
-docs/ROADMAP.md. **Next:** F3 booking and payment.
+**Frontend:** F0 (foundation), F1 (auth, account page), F2 (catalog, listing page, FAQ/terms/privacy), F3 (booking
+widget, my bookings, booking page, Payme redirect) done — see docs/ROADMAP.md. **Next:** F4 host panel.
 Other options: a staging deploy to verify the Docker setup, or the deferred backend items below. Still open from stage 10: cancellation after
 payment with a policy snapshot (TZ 9.5) — needs refunds initiated by us (Payme receipts API or manual by admin),
 host payouts (TZ 10.4), Click.

@@ -66,7 +66,8 @@ Tillar: `/uz/...` (asosiy) va `/ru/...` — o'z lug'atlarimiz (`src/i18n`), kutu
   - ⏳ Telefon raqamini almashtirish (backend'da hali yo'q), shartlar sahifasiga havola (F2)
 - [x] **F2. Ochiq sahifalar** (TZ 4–6) — katalog (filtrlar URL'da, saralash, sahifalash, bo'sh holat), e'lon sahifasi (galereya + to'liq ekran, band kunlar kalendari, narx kalkulyatori, host, sharhlar), hero qidiruvi, FAQ / shartlar / maxfiylik, metadata
   - ⏳ "Eng ko'p bron qilingan" saralash (backend'da yo'q), "Biz haqimizda" va aloqa (egasidan ma'lumot kerak), shartlarning yuridik tahriri, sitemap (F9)
-- [ ] **F3. Bron va to'lov** (TZ 9–10) — booking widget (`/quote`, `expected_total`), mening bronlarim, bron sahifasi, Payme
+- [x] **F3. Bron va to'lov** (TZ 9–10) — bron vidjeti (narx serverda: `/quote`, `expected_total` → PRICE_CHANGED), mening bronlarim (ijarachi / host), bron sahifasi (holat tarixi, narx, aloqa faqat to'lovdan keyin), Payme'ga o'tish (faqat paycom.uz manziliga), bekor qilish, host tasdiqlash/rad etish
+  - ⏳ To'lovdan keyin bekor qilish va pul qaytarish (TZ 9.5 — backend'da hali yo'q)
 - [ ] **F4. Host paneli** (TZ 3.3, 8) — 7 qadamli e'lon yaratish, rasmlar, kalendar, bron so'rovlari
 - [ ] **F5. Topshirish/qaytarish** (TZ 11–12) — dalolatnomalar, depozit, nizolar
 - [ ] **F6. Chat va bildirishnomalar** (TZ 13, 15) — WebSocket
