@@ -15,7 +15,7 @@ import { UserMenu, type HeaderUser } from "./user-menu";
 export async function HeaderAuth() {
   const [{ locale, dict }, user] = await Promise.all([getDictionary(), getCurrentUser()]);
   const headerUser: HeaderUser | null = user
-    ? { firstName: user.first_name, lastName: user.last_name, phone: user.phone }
+    ? { firstName: user.first_name, lastName: user.last_name, phone: user.phone, isHost: user.roles.includes("HOST") }
     : null;
 
   return (

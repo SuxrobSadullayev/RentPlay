@@ -23,10 +23,10 @@ type Party = "RENTER" | "HOST";
 export const bookingsKey = (party: Party) => ["bookings", party] as const;
 
 /** Mening bronlarim (TZ 3.2): ijarachi sifatida va (host bo'lsa) menga kelgan so'rovlar. */
-export function BookingsList({ isHost }: { isHost: boolean }) {
+export function BookingsList({ isHost, initialParty = "RENTER" }: { isHost: boolean; initialParty?: Party }) {
   const { locale, dict } = useI18n();
   const t = dict.bookings;
-  const [party, setParty] = useState<Party>("RENTER");
+  const [party, setParty] = useState<Party>(isHost ? initialParty : "RENTER");
   const query = useQuery({
     queryKey: bookingsKey(party),
     queryFn: () => request<Page>(backendUrl(`/bookings?as_party=${party}&limit=50`)),

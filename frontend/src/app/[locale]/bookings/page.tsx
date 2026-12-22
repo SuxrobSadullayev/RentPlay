@@ -11,19 +11,22 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** Mening bronlarim (TZ 3.2). Ro'yxat brauzerda (BFF orqali) yuklanadi — amallardan keyin darhol yangilanadi. */
-export default async function BookingsPage() {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export default async function BookingsPage({ searchParams }: { searchParams: SearchParams }) {
   const { dict } = await getDictionary();
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6">
       <h1 className="mb-6 text-3xl font-extrabold">{dict.bookings.title}</h1>
       <Suspense fallback={<Skeleton className="h-64 rounded-3xl" />}>
-        <Content />
+        <Content searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function Content() {
-  const user = await requireUser(await getLocale(), "/bookings");
-  return <BookingsList isHost={user.roles.includes("HOST")} />;
+/** `?as=host` — host panelidagi "Bron so'rovlari" havolasi menga kelgan so'rovlar bo'limini ochadi. */
+async function Content({ searchParams }: { searchParams: SearchParams }) {
+  const [user, query] = await Promise.all([requireUser(await getLocale(), "/bookings"), searchParams]);
+  return <BookingsList isHost={user.roles.includes("HOST")} initialParty={query.as === "host" ? "HOST" : "RENTER"} />;
 }

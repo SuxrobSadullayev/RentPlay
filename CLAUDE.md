@@ -92,6 +92,13 @@ frontend/src/
   still decides). Redirect to Payme only if `isPaymeCheckoutUrl()`. Payme returns to `/bookings/<id>` (no locale —
   the proxy adds it); the page polls while AWAITING_PAYMENT. Local payment test: run the backend with a local
   `PAYME_KEY` and send CreateTransaction + PerformTransaction to `/api/v1/payments/payme` yourself.
+- Host panel (F4, `lib/host-listings.ts`, `components/host/`): `/host` = landing (guest / non-host with
+  become-host) or dashboard (host). Wizard steps: console → kit → pricing → location → photos → calendar → publish. A new
+  listing's first 4 steps stay in the browser and are created in one POST at "location" (the backend requires price and
+  city); afterwards each form step PATCHes only its own fields, and the URL keeps `?step=`. Client validation mirrors
+  `listings/schemas.py` limits (`LIMITS`); `listingActions(status)` / `readinessProblems()` mirror `service.py`.
+  Host data is loaded only in the browser through the BFF (`hostKeys`), never cached on the server.
+  `requireHost()` (`lib/auth/require-host.ts`): guest → login, non-host → `/host`.
 - Long info texts (FAQ, terms, privacy) live in `src/content/info.ts` and must match the real backend rules.
 - Base UI gotchas: `DropdownMenuLabel` must sit inside `DropdownMenuGroup` (runtime error #31).
 - Uzbek dates: browsers' ICU has no Uzbek month names — use `lib/dates.ts`, never raw `Intl` for `uz`.
@@ -243,7 +250,8 @@ locations, listings, catalog, availability, bookings, payments, handover/return,
   WebSocket, /media/listings only), `.env.production.example`, `docs/DEPLOY.md`. requirements.txt = production only,
   requirements-dev.txt = tests. NOT YET BUILT: no Docker on the dev machine — first deploy on a staging server.
 **Frontend:** F0 (foundation), F1 (auth, account page), F2 (catalog, listing page, FAQ/terms/privacy), F3 (booking
-widget, my bookings, booking page, Payme redirect) done — see docs/ROADMAP.md. **Next:** F4 host panel.
+widget, my bookings, booking page, Payme redirect), F4 (host panel, listing wizard, photos, calendar blocks) done — see
+docs/ROADMAP.md. **Next:** F5 handover/return.
 Other options: a staging deploy to verify the Docker setup, or the deferred backend items below. Still open from stage 10: cancellation after
 payment with a policy snapshot (TZ 9.5) — needs refunds initiated by us (Payme receipts API or manual by admin),
 host payouts (TZ 10.4), Click.

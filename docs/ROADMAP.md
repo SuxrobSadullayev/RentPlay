@@ -68,7 +68,9 @@ Tillar: `/uz/...` (asosiy) va `/ru/...` — o'z lug'atlarimiz (`src/i18n`), kutu
   - ⏳ "Eng ko'p bron qilingan" saralash (backend'da yo'q), "Biz haqimizda" va aloqa (egasidan ma'lumot kerak), shartlarning yuridik tahriri, sitemap (F9)
 - [x] **F3. Bron va to'lov** (TZ 9–10) — bron vidjeti (narx serverda: `/quote`, `expected_total` → PRICE_CHANGED), mening bronlarim (ijarachi / host), bron sahifasi (holat tarixi, narx, aloqa faqat to'lovdan keyin), Payme'ga o'tish (faqat paycom.uz manziliga), bekor qilish, host tasdiqlash/rad etish
   - ⏳ To'lovdan keyin bekor qilish va pul qaytarish (TZ 9.5 — backend'da hali yo'q)
-- [ ] **F4. Host paneli** (TZ 3.3, 8) — 7 qadamli e'lon yaratish, rasmlar, kalendar, bron so'rovlari
+- [x] **F4. Host paneli** (TZ 3.3, 8) — `/host`: mehmon/oddiy foydalanuvchi uchun tanishtiruv va "host bo'lish", host uchun panel (e'lonlar, holat bo'yicha amallar: pauza, qayta yoqish, o'chirish, moderatsiyaga yuborish; kutilayotgan bron so'rovlari soni); 7 qadamli e'lon yaratish/tahrirlash (konsol → komplekt → narx → joylashuv → rasmlar → kalendar → e'lon qilish), rasmlar (yuklash, tartib, asosiy rasm, o'chirish), kalendar bloklari
+  - Qadamlar tartibi TZ'dan farq qiladi: backend e'lonni narx va shahar bilan yaratadi, rasm esa mavjud e'longa yuklanadi — shuning uchun rasmlar 5-qadamda
+  - ⏳ Daromad/to'lovlar (TZ 10.4 — backend'da hali yo'q), host sharhlari va xabarlar (F6, F7)
 - [ ] **F5. Topshirish/qaytarish** (TZ 11–12) — dalolatnomalar, depozit, nizolar
 - [ ] **F6. Chat va bildirishnomalar** (TZ 13, 15) — WebSocket
 - [ ] **F7. Sharhlar** (TZ 14)
