@@ -93,3 +93,22 @@
     radial-gradient(color-mix(in oklab, var(--foreground) 12%, transparent) 1px, transparent 1px);
   background-size: auto, 18px 18px;
 }
+
+/* Sichqoncha nuri (components/cursor-glow.tsx): ko'k dog' + uning ichida yorishgan ko'k nuqtalar. */
+.cursor-glow {
+  --glow-x: 50vw;
+  --glow-y: 30vh;
+  background: radial-gradient(
+    36rem circle at var(--glow-x) var(--glow-y),
+    color-mix(in oklab, var(--primary) 14%, transparent),
+    transparent 65%
+  );
+}
+.cursor-glow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(color-mix(in oklab, var(--primary) 70%, transparent) 1.2px, transparent 1.2px);
+  background-size: 18px 18px;
+  mask-image: radial-gradient(16rem circle at var(--glow-x) var(--glow-y), black, transparent 75%);
+}
