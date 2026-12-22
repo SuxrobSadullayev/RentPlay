@@ -8,8 +8,8 @@ import { mainNavLinks } from "./nav-links";
 const FOOTER_MODELS = ["PS5", "PS5_PRO", "PS5_SLIM", "PS4_PRO", "PS4"] as const;
 
 /**
- * Footer (TZ 4.8): qora fon, ustunlar. "Biz haqimizda", FAQ, shartlar va maxfiylik siyosati sahifalari
- * F2 bosqichida yaratiladi va o'shanda shu yerga qo'shiladi — mavjud bo'lmagan sahifaga havola qo'ymaymiz.
+ * Footer (TZ 4.8): qora fon, ustunlar. "Biz haqimizda", aloqa va ijtimoiy tarmoqlar egasi ma'lumot
+ * (telefon, Telegram, Instagram) berganda qo'shiladi — mavjud bo'lmagan sahifa yoki havolani qo'ymaymiz.
  */
 export async function Footer() {
   const { locale, dict } = await getDictionary();
@@ -21,11 +21,11 @@ export async function Footer() {
       links: FOOTER_MODELS.map((m) => ({ href: `/catalog?console_model=${m}`, label: dict.consoleModels[m] })),
     },
     {
-      title: dict.footer.account,
+      title: dict.footer.help,
       links: [
-        { href: "/login", label: dict.nav.login },
-        { href: "/register", label: dict.nav.register },
-        { href: "/account", label: dict.auth.account },
+        { href: "/faq", label: dict.footer.faq },
+        { href: "/terms", label: dict.footer.terms },
+        { href: "/privacy", label: dict.footer.privacy },
       ],
     },
   ];

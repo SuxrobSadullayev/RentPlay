@@ -8,6 +8,7 @@ import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import type { Locale } from "@/i18n/config";
 import { useI18n } from "@/i18n/dictionary-provider";
 import { localePath } from "@/i18n/paths";
 import { useErrorMessage } from "@/i18n/use-error-message";
@@ -116,7 +117,7 @@ export function RegisterForm() {
                   aria-describedby={errors.accept_terms ? "reg-terms-error" : undefined}
                   className="mt-0.5"
                 />
-                <span>{dict.auth.acceptTerms}</span>
+                <span>{renderTerms(dict.auth.acceptTerms, dict.auth.termsLink, dict.auth.privacyLink, locale)}</span>
               </label>
             )}
           />
@@ -137,5 +138,17 @@ export function RegisterForm() {
         </Link>
       </p>
     </div>
+  );
+}
+
+/** "{terms} va {privacy}ga roziman" → matn ichida havolalar. Yangi oynada ochiladi — forma to'ldirilgani yo'qolmaydi. */
+function renderTerms(template: string, terms: string, privacy: string, locale: Locale) {
+  const link = (href: string, label: string) => (
+    <a key={href} href={localePath(locale, href)} target="_blank" rel="noopener" className="font-medium text-primary hover:underline">
+      {label}
+    </a>
+  );
+  return template.split(/(\{terms\}|\{privacy\})/).map((part) =>
+    part === "{terms}" ? link("/terms", terms) : part === "{privacy}" ? link("/privacy", privacy) : part,
   );
 }

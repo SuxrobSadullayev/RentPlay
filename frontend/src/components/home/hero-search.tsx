@@ -6,6 +6,8 @@ import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n/dictionary-provider";
 import { localePath } from "@/i18n/paths";
+import { completeRange } from "@/lib/catalog-params";
+import { todayInTashkent } from "@/lib/dates";
 
 type CityOption = { id: string; name: string };
 
@@ -32,8 +34,12 @@ export function HeroSearch({ cities, models }: { cities: CityOption[]; models: {
         const params = new URLSearchParams();
         if (city) params.set("city_id", city);
         if (model) params.set("console_model", model);
-        if (from) params.set("start_date", from);
-        if (to) params.set("end_date", to);
+        // Katalog sanalarni faqat juftlikda qabul qiladi: bitta sana = bir kunlik ijara.
+        const { start, end } = completeRange(from, to);
+        if (start && end) {
+          params.set("start_date", start);
+          params.set("end_date", end);
+        }
         const query = params.toString();
         router.push(localePath(locale, `/catalog${query ? `?${query}` : ""}`));
       }}
@@ -65,6 +71,7 @@ export function HeroSearch({ cities, models }: { cities: CityOption[]; models: {
           <input
             id="hero-from"
             type="date"
+            min={todayInTashkent()}
             aria-label={t.from}
             value={from}
             onChange={(e) => {
@@ -78,7 +85,7 @@ export function HeroSearch({ cities, models }: { cities: CityOption[]; models: {
             type="date"
             aria-label={t.to}
             value={to}
-            min={from || undefined}
+            min={from || todayInTashkent()}
             onChange={(e) => setTo(e.target.value)}
             className={dateClass}
           />

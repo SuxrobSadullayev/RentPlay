@@ -25,7 +25,7 @@ export async function Header() {
             <Link
               key={link.href}
               href={localePath(locale, link.href)}
-              className="rounded-full px-3.5 py-2 text-sm font-medium opacity-90 transition hover:bg-black/5 hover:opacity-100 group-data-[overlay=true]/header:hover:bg-white/15"
+              className="rounded-full px-3.5 py-2 text-sm font-medium opacity-90 transition hover:bg-black/5 hover:opacity-100 overlay:hover:bg-white/15"
             >
               {link.label}
             </Link>

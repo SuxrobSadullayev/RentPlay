@@ -52,3 +52,41 @@ export function formatDateTime(iso: string, locale: Locale): string {
     timeZone: TIME_ZONE,
   }).format(new Date(iso));
 }
+
+/** Toshkent bo'yicha bugungi sana "YYYY-MM-DD" ko'rinishida (backend `clock.today()` bilan bir xil). */
+export function todayInTashkent(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(now);
+}
+
+/** "2026-12-22" + n kun → "2027-01-05". Vaqt mintaqasidan qat'i nazar (UTC kunlari bilan hisoblanadi). */
+export function addDays(isoDate: string, days: number): string {
+  const d = new Date(`${isoDate}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Ikki sana orasidagi kunlar (ikkalasi ham kiradi): 22 → 24 = 3 kun. */
+export function inclusiveDays(start: string, end: string): number {
+  return Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000) + 1;
+}
+
+/** Faqat sana (vaqtsiz) "22-dekabr" / "22 декабря" — kalendar va bron oraliqlari uchun. */
+export function formatDay(isoDate: string, locale: Locale): string {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  if (locale === "uz") return `${d}-${UZ_MONTHS[m - 1]}`;
+  return new Intl.DateTimeFormat(intlLocale[locale], { day: "numeric", month: "long", timeZone: "UTC" }).format(
+    new Date(Date.UTC(y, m - 1, d)),
+  );
+}
+
+/** Oy sarlavhasi: "Dekabr 2026" / "Декабрь 2026". */
+export function formatMonth(year: number, month: number, locale: Locale): string {
+  if (locale === "uz") {
+    const name = UZ_MONTHS[month - 1];
+    return `${name[0].toUpperCase()}${name.slice(1)} ${year}`;
+  }
+  const s = new Intl.DateTimeFormat(intlLocale[locale], { month: "long", year: "numeric", timeZone: "UTC" }).format(
+    new Date(Date.UTC(year, month - 1, 1)),
+  );
+  return s.charAt(0).toUpperCase() + s.slice(1).replace(" г.", "");
+}

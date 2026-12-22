@@ -12,6 +12,9 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
 ];
 
+/** Backend manzili (server tomonda). E'lon rasmlari shu yerdan `/media/listings/*` orqali beriladi. */
+const apiOrigin = process.env.API_ORIGIN ?? "http://127.0.0.1:8000";
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
@@ -23,6 +26,14 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  /**
+   * Ochiq e'lon rasmlari saytning o'z domenidan: `/media/listings/...` → backend.
+   * Production'da bu yo'lni nginx o'zi beradi (infra/nginx), bu qoida dev va nginx'siz ishga tushirish uchun.
+   * Faqat `listings/` — boshqa fayllar (chat, dalolatnoma) imzolangan havola orqali.
+   */
+  async rewrites() {
+    return [{ source: "/media/listings/:path*", destination: `${apiOrigin}/media/listings/:path*` }];
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

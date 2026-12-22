@@ -64,7 +64,8 @@ Tillar: `/uz/...` (asosiy) va `/ru/...` — o'z lug'atlarimiz (`src/i18n`), kutu
 - [x] **F0. Asos** — loyiha, dizayn tokenlari (TZ 20.2), uz/ru marshrutlar + `proxy.ts`, API klient va turlar, Header/Footer, bosh sahifa, 404/xato sahifalari
 - [x] **F1. Auth** (TZ 7) — ro'yxatdan o'tish (OTP), kirish (OTP/parol), parolni tiklash, hisob sahifasi (profil, parol, sessiyalar), chiqish; tokenlar httpOnly cookie'da (BFF), refresh poygasidan himoya, CSRF tekshiruvi
   - ⏳ Telefon raqamini almashtirish (backend'da hali yo'q), shartlar sahifasiga havola (F2)
-- [ ] **F2. Ochiq sahifalar** (TZ 4–6) — katalog (filtrlar URL'da), e'lon sahifasi (galereya, kalendar, narx), hero qidiruvi, ma'lumot sahifalari (FAQ, shartlar, maxfiylik), SEO
+- [x] **F2. Ochiq sahifalar** (TZ 4–6) — katalog (filtrlar URL'da, saralash, sahifalash, bo'sh holat), e'lon sahifasi (galereya + to'liq ekran, band kunlar kalendari, narx kalkulyatori, host, sharhlar), hero qidiruvi, FAQ / shartlar / maxfiylik, metadata
+  - ⏳ "Eng ko'p bron qilingan" saralash (backend'da yo'q), "Biz haqimizda" va aloqa (egasidan ma'lumot kerak), shartlarning yuridik tahriri, sitemap (F9)
 - [ ] **F3. Bron va to'lov** (TZ 9–10) — booking widget (`/quote`, `expected_total`), mening bronlarim, bron sahifasi, Payme
 - [ ] **F4. Host paneli** (TZ 3.3, 8) — 7 qadamli e'lon yaratish, rasmlar, kalendar, bron so'rovlari
 - [ ] **F5. Topshirish/qaytarish** (TZ 11–12) — dalolatnomalar, depozit, nizolar
