@@ -1,0 +1,59 @@
+"use client";
+
+import { LogOutIcon, UserIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useLogout } from "@/components/auth/logout-button";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useI18n } from "@/i18n/dictionary-provider";
+import { localePath } from "@/i18n/paths";
+import { formatUzPhone } from "@/lib/phone";
+
+export type HeaderUser = { firstName: string; lastName: string; phone: string };
+
+/** Header'dagi profil menyusi (TZ 4.1). */
+export function UserMenu({ user }: { user: HeaderUser }) {
+  const { locale, dict } = useI18n();
+  const router = useRouter();
+  const { logout, pending } = useLogout();
+  const initials = `${user.firstName[0] ?? ""}${user.lastName[0] ?? ""}`.toUpperCase();
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button variant="ghost" className="gap-2 pl-1.5" aria-label={dict.auth.account} />}>
+        <span className="flex size-6 items-center justify-center rounded-full bg-primary text-[0.65rem] font-semibold text-primary-foreground">
+          {initials}
+        </span>
+        <span className="max-w-32 truncate">{user.firstName}</span>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        {/* Base UI'da Label faqat Group ichida ishlaydi (aks holda "error #31" bilan qulaydi). */}
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>
+          <span className="block truncate font-medium text-foreground">
+            {user.firstName} {user.lastName}
+          </span>
+          <span className="block text-xs font-normal text-muted-foreground">{formatUzPhone(user.phone)}</span>
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => router.push(localePath(locale, "/account"))}>
+          <UserIcon />
+          {dict.auth.account}
+        </DropdownMenuItem>
+        <DropdownMenuItem disabled={pending} onClick={() => void logout()}>
+          <LogOutIcon />
+          {dict.auth.logout}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
