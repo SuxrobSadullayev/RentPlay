@@ -1,7 +1,7 @@
 import { ArrowRightIcon, CalendarCheckIcon, ChevronRightIcon, Gamepad2Icon, PackageSearchIcon, SearchIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import heroImage from "../../../public/hero/controller-blue.jpg";
+import heroImage from "../../../public/hero/living-room-ps5.jpg";
 import { Suspense, type ReactNode } from "react";
 import { HeroSearch } from "@/components/home/hero-search";
 import { EmptyState } from "@/components/empty-state";
@@ -154,15 +154,15 @@ function ListingGridSkeleton() {
 }
 
 /**
- * Hero foni: foto (Unsplash License, muallif — Tamara Bitter) + ustida to'q ko'k qatlamlar,
+ * Hero foni: foto (Unsplash License, muallif — Samuel Regan-Asante: uyda PS5 o'ynayotgan odam) + ustida to'q ko'k qatlamlar,
  * shunda oq sarlavha va qidiruv paneli har qanday ekranda aniq o'qiladi. Pastda oq fonga silliq o'tadi.
  * `preload` — rasm sahifaning eng katta elementi (LCP), shuning uchun brauzer uni birinchi yuklaydi.
  */
 function HeroBackdrop() {
   return (
     <div aria-hidden className="absolute inset-0">
-      <Image src={heroImage} alt="" fill preload placeholder="blur" sizes="100vw" className="object-cover object-[50%_55%]" />
-      <div className="absolute inset-0 bg-gradient-to-b from-[#050d2b]/75 via-[#0a1f6e]/35 to-transparent" />
+      <Image src={heroImage} alt="" fill preload placeholder="blur" sizes="100vw" className="object-cover object-[50%_45%]" />
+      <div className="absolute inset-0 bg-gradient-to-b from-[#050d2b]/80 via-[#0a1f6e]/55 to-[#0d2a8a]/30" />
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_50%_40%_at_50%_35%,rgba(5,13,43,0.5),transparent)]" />
       <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-b from-transparent to-background" />
     </div>

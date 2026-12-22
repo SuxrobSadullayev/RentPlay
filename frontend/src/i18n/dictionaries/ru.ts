@@ -187,7 +187,7 @@ const ru: Dictionary = {
   },
   footer: {
     tagline: "Маркетплейс аренды PlayStation в Узбекистане.",
-    photoCredit: "Фото на главной: Tamara Bitter / Unsplash",
+    photoCredit: "Фото на главной: Samuel Regan-Asante / Unsplash",
     securePayment: "Безопасная оплата через Payme",
     platform: "Платформа",
     account: "Аккаунт",
