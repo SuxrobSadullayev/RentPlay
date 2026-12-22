@@ -59,6 +59,7 @@ export async function Footer() {
       <div className="border-t border-white/10">
         <p className="mx-auto max-w-7xl px-4 py-5 text-xs text-white/50 sm:px-6">
           © {dict.meta.siteName}. {dict.footer.rights}
+          <span className="float-right hidden sm:inline">{dict.footer.photoCredit}</span>
         </p>
       </div>
     </footer>

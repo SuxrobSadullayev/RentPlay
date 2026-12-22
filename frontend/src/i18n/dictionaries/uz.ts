@@ -74,6 +74,7 @@ const uz = {
   },
   footer: {
     tagline: "O'zbekistondagi PlayStation ijarasi marketpleysi.",
+    photoCredit: "Bosh sahifa fotosi: Tamara Bitter / Unsplash",
     securePayment: "Payme orqali xavfsiz to'lov",
     platform: "Platforma",
     account: "Hisob",
