@@ -1,18 +1,15 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { buttonVariants } from "@/components/ui/button";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { localePath } from "@/i18n/paths";
-import { cn } from "@/lib/utils";
+import { HeaderAuth, HeaderAuthFallback } from "./header-auth";
 import { LocaleSwitcher } from "./locale-switcher";
 import { Logo } from "./logo";
-import { MobileNav } from "./mobile-nav";
 import { mainNavLinks } from "./nav-links";
 
 /**
  * Sayt sarlavhasi (TZ 4.1). Server Component: matnlar serverda tayyorlanadi,
- * brauzerga faqat interaktiv qismlar (til tanlagich, mobil menyu) uchun JS yuboriladi.
- * Kirish/Profil menyusi F1 (auth) bosqichida shu yerga qo'shiladi.
+ * brauzerga faqat interaktiv qismlar (til tanlagich, profil va mobil menyu) uchun JS yuboriladi.
  */
 export async function Header() {
   const { locale, dict } = await getDictionary();
@@ -39,20 +36,9 @@ export async function Header() {
           <Suspense fallback={<span className="w-14" />}>
             <LocaleSwitcher />
           </Suspense>
-          <div className="hidden items-center gap-2 md:flex">
-            <Link
-              href={localePath(locale, "/login")}
-              className={cn(buttonVariants({ variant: "ghost" }))}
-            >
-              {dict.nav.login}
-            </Link>
-            <Link href={localePath(locale, "/register")} className={cn(buttonVariants())}>
-              {dict.nav.register}
-            </Link>
-          </div>
-          <div className="md:hidden">
-            <MobileNav />
-          </div>
+          <Suspense fallback={<HeaderAuthFallback />}>
+            <HeaderAuth />
+          </Suspense>
         </div>
       </div>
     </header>

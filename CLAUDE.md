@@ -60,9 +60,22 @@ frontend/src/
 - Money is shown only via `formatUZS(tiyin, locale)`; forms convert with `sumToTiyin`.
 - Checks before every commit: `npm run typecheck && npm run lint && npm test && npm run build`.
 - On the school machine npm is `node.npm` (snap); a shim dir on PATH lets scripts call `npm`.
-- Auth plan (F1): Next.js route handlers keep access+refresh tokens in httpOnly cookies (BFF); the browser never
-  sees them. Backend refresh rotation revokes the whole session on token reuse, so concurrent refreshes must be
-  de-duplicated on the Next.js side.
+- Auth (F1, `src/lib/auth/`, `app/api/`): BFF — the browser never sees tokens. `/api/auth/{send-otp,register,
+  verify-otp,login,reset-password,logout}` call the backend and keep access+refresh in httpOnly cookies `rp_at`/`rp_rt`
+  (access cookie expires 30 s early). Everything else goes through `/api/backend/<path>` → `/api/v1/<path>`
+  (`forwardable.ts` blocks token-issuing `auth/*` and `payments/*`; refresh + one retry on 401). Non-GET requests
+  must pass `isSameOrigin` (Sec-Fetch-Site / Origin) — CSRF.
+- Pages refresh the session in `proxy.ts` (Server Components can't write cookies); cookies written there via
+  `response.cookies` reach the same render. Clearing needs Max-Age=0 AND a past Expires (`clearTokens`), because Next
+  re-emits proxy cookies without Max-Age.
+- Backend revokes the whole session on refresh-token reuse, so `refreshTokens()` de-duplicates concurrent refreshes
+  per process (10 s memo). Several Next instances would need sticky sessions or a shared cache.
+- Server code: `getCurrentUser()` (React `cache`, null for guests), `requireUser(locale, path)` → `/login?next=`.
+  `?next=` always goes through `safeNextPath` (open-redirect guard). Read the session only inside `<Suspense>`.
+- Client IP to the backend (login rate limit, session list): forwarded only with `TRUST_PROXY_HEADERS=true`, i.e.
+  behind nginx that overwrites X-Forwarded-For. Next passes a client-supplied X-Forwarded-For through untouched.
+- Base UI gotchas: `DropdownMenuLabel` must sit inside `DropdownMenuGroup` (runtime error #31).
+- Uzbek dates: browsers' ICU has no Uzbek month names — use `lib/dates.ts`, never raw `Intl` for `uz`.
 
 ## Migrations
 
@@ -210,7 +223,8 @@ locations, listings, catalog, availability, bookings, payments, handover/return,
   api 2 workers, scheduler running `cli tick` every 5 min, nginx), `infra/nginx/nginx.conf` (TLS, 90m body,
   WebSocket, /media/listings only), `.env.production.example`, `docs/DEPLOY.md`. requirements.txt = production only,
   requirements-dev.txt = tests. NOT YET BUILT: no Docker on the dev machine — first deploy on a staging server.
-**Frontend:** F0 (foundation) done on `frontend` — see docs/ROADMAP.md for F1–F9. **Next:** F1 auth.
+**Frontend:** F0 (foundation) and F1 (auth, account page) done — see docs/ROADMAP.md. **Next:** F2 public pages
+(catalog, listing details, info pages).
 Other options: a staging deploy to verify the Docker setup, or the deferred backend items below. Still open from stage 10: cancellation after
 payment with a policy snapshot (TZ 9.5) — needs refunds initiated by us (Payme receipts API or manual by admin),
 host payouts (TZ 10.4), Click.

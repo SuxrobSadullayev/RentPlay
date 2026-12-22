@@ -62,7 +62,8 @@ React Hook Form + Zod · TanStack Query · openapi-fetch (turlar backend OpenAPI
 Tillar: `/uz/...` (asosiy) va `/ru/...` — o'z lug'atlarimiz (`src/i18n`), kutubxonasiz.
 
 - [x] **F0. Asos** — loyiha, dizayn tokenlari (TZ 20.2), uz/ru marshrutlar + `proxy.ts`, API klient va turlar, Header/Footer, bosh sahifa, 404/xato sahifalari
-- [ ] **F1. Auth** (TZ 7) — ro'yxatdan o'tish (OTP), kirish (OTP/parol), parolni tiklash; tokenlar httpOnly cookie'da (BFF), refresh poygasidan himoya
+- [x] **F1. Auth** (TZ 7) — ro'yxatdan o'tish (OTP), kirish (OTP/parol), parolni tiklash, hisob sahifasi (profil, parol, sessiyalar), chiqish; tokenlar httpOnly cookie'da (BFF), refresh poygasidan himoya, CSRF tekshiruvi
+  - ⏳ Telefon raqamini almashtirish (backend'da hali yo'q), shartlar sahifasiga havola (F2)
 - [ ] **F2. Ochiq sahifalar** (TZ 4–6) — katalog (filtrlar URL'da), e'lon sahifasi (galereya, kalendar, narx), hero qidiruvi, ma'lumot sahifalari (FAQ, shartlar, maxfiylik), SEO
 - [ ] **F3. Bron va to'lov** (TZ 9–10) — booking widget (`/quote`, `expected_total`), mening bronlarim, bron sahifasi, Payme
 - [ ] **F4. Host paneli** (TZ 3.3, 8) — 7 qadamli e'lon yaratish, rasmlar, kalendar, bron so'rovlari
@@ -70,7 +71,7 @@ Tillar: `/uz/...` (asosiy) va `/ru/...` — o'z lug'atlarimiz (`src/i18n`), kutu
 - [ ] **F6. Chat va bildirishnomalar** (TZ 13, 15) — WebSocket
 - [ ] **F7. Sharhlar** (TZ 14)
 - [ ] **F8. Admin paneli** (TZ 16)
-- [ ] **F9. Sifat** — Playwright e2e, CSP (nonce), accessibility, sitemap/robots, nginx'ga frontend servisi
+- [ ] **F9. Sifat** — Playwright e2e, CSP (nonce), accessibility, sitemap/robots, nginx'ga frontend servisi (`X-Forwarded-For $remote_addr` + `TRUST_PROXY_HEADERS=true`)
 
 ## Ishga tushirish
 

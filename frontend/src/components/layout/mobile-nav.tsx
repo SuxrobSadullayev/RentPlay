@@ -9,9 +9,11 @@ import { useI18n } from "@/i18n/dictionary-provider";
 import { localePath } from "@/i18n/paths";
 import { cn } from "@/lib/utils";
 import { mainNavLinks } from "./nav-links";
+import type { HeaderUser } from "./user-menu";
+import { LogoutButton } from "@/components/auth/logout-button";
 
 /** Mobil versiyadagi hamburger menyu (TZ 4.1). Havola bosilganda menyu yopiladi. */
-export function MobileNav() {
+export function MobileNav({ user }: { user: HeaderUser | null }) {
   const { locale, dict } = useI18n();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
@@ -38,20 +40,35 @@ export function MobileNav() {
           ))}
         </nav>
         <div className="mt-auto flex flex-col gap-2 p-4">
-          <Link
-            href={localePath(locale, "/login")}
-            onClick={close}
-            className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
-          >
-            {dict.nav.login}
-          </Link>
-          <Link
-            href={localePath(locale, "/register")}
-            onClick={close}
-            className={cn(buttonVariants({ size: "lg" }))}
-          >
-            {dict.nav.register}
-          </Link>
+          {user ? (
+            <>
+              <Link
+                href={localePath(locale, "/account")}
+                onClick={close}
+                className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
+              >
+                {dict.auth.account} · {user.firstName}
+              </Link>
+              <LogoutButton size="lg" variant="ghost" />
+            </>
+          ) : (
+            <>
+              <Link
+                href={localePath(locale, "/login")}
+                onClick={close}
+                className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
+              >
+                {dict.nav.login}
+              </Link>
+              <Link
+                href={localePath(locale, "/register")}
+                onClick={close}
+                className={cn(buttonVariants({ size: "lg" }))}
+              >
+                {dict.nav.register}
+              </Link>
+            </>
+          )}
         </div>
       </SheetContent>
     </Sheet>
