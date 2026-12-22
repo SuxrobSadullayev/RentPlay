@@ -1,0 +1,59 @@
+"use client";
+
+import { MenuIcon } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { useI18n } from "@/i18n/dictionary-provider";
+import { localePath } from "@/i18n/paths";
+import { cn } from "@/lib/utils";
+import { mainNavLinks } from "./nav-links";
+
+/** Mobil versiyadagi hamburger menyu (TZ 4.1). Havola bosilganda menyu yopiladi. */
+export function MobileNav() {
+  const { locale, dict } = useI18n();
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger render={<Button variant="ghost" size="icon" aria-label={dict.nav.menu} />}>
+        <MenuIcon />
+      </SheetTrigger>
+      <SheetContent side="right" className="w-72">
+        <SheetHeader>
+          <SheetTitle>{dict.nav.menu}</SheetTitle>
+        </SheetHeader>
+        <nav aria-label={dict.nav.mainNavigation} className="flex flex-col gap-1 px-4">
+          {mainNavLinks(dict).map((link) => (
+            <Link
+              key={link.href}
+              href={localePath(locale, link.href)}
+              onClick={close}
+              className="rounded-md px-3 py-2 text-sm hover:bg-accent"
+            >
+              {link.label}
+            </Link>
+          ))}
+        </nav>
+        <div className="mt-auto flex flex-col gap-2 p-4">
+          <Link
+            href={localePath(locale, "/login")}
+            onClick={close}
+            className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
+          >
+            {dict.nav.login}
+          </Link>
+          <Link
+            href={localePath(locale, "/register")}
+            onClick={close}
+            className={cn(buttonVariants({ size: "lg" }))}
+          >
+            {dict.nav.register}
+          </Link>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}

@@ -17,7 +17,7 @@ P2P marketplace for renting PlayStation 4/5 consoles in Uzbekistan (UZS). The fu
 The TZ says NestJS + Prisma. The owner chose **FastAPI** instead. The architecture and business rules stay as in the TZ.
 
 FastAPI · SQLAlchemy 2 (async, asyncpg) · Alembic · Pydantic v2 · PostgreSQL 16 · pytest.
-Later: Redis + ARQ (background jobs, rate limiting), Next.js frontend.
+Later: ARQ (background jobs).
 
 ## Layout and conventions
 
@@ -36,6 +36,33 @@ backend/app/
 - Money is an integer in tiyin. UUID PKs. `created_at`/`updated_at` everywhere. Phones are normalized to `+998XXXXXXXXX`.
 - Protect routes with `CurrentUser`/`CurrentAuth`. For roles, use `require_roles(...)` at router level when possible.
 - Comments and docstrings are in Uzbek.
+
+## Frontend (`frontend/`, branch `frontend`)
+
+Next.js 16 (App Router, `cacheComponents: true`) · TypeScript strict · Tailwind 4 · shadcn/ui on **Base UI**
+(`render={<Button/>}` instead of `asChild`) · TanStack Query · React Hook Form + Zod · openapi-fetch · Vitest.
+**This Next.js differs from older versions** — read `frontend/node_modules/next/dist/docs/` before using an API
+(`middleware` is now `src/proxy.ts`; `next/root-params`; request data must sit inside `<Suspense>`).
+
+```
+frontend/src/
+├── app/[locale]/     root layout + pages; every route lives under /uz or /ru; [...rest] → localized 404
+├── i18n/             config, dictionaries/uz.ts (source of truth) + ru.ts (typed: same keys), getDictionary()
+│                     (server, root-params), useI18n() (client), localePath()
+├── lib/api/          schema.ts (GENERATED), server.ts (openapi-fetch + unwrap), errors.ts (ApiError)
+├── lib/format.ts     money: tiyin ↔ so'm, formatUZS
+├── components/ui/    shadcn (generated, edit sparingly) · components/layout/ header, footer
+└── proxy.ts          adds the locale prefix (cookie → Accept-Language → uz)
+```
+
+- UI text never hard-coded: add keys to `uz.ts` and `ru.ts`. Internal links via `localePath(locale, "/x")`.
+- API types: after a backend schema change run `npm run api:pull && npm run api:types` (no DB/server needed).
+- Money is shown only via `formatUZS(tiyin, locale)`; forms convert with `sumToTiyin`.
+- Checks before every commit: `npm run typecheck && npm run lint && npm test && npm run build`.
+- On the school machine npm is `node.npm` (snap); a shim dir on PATH lets scripts call `npm`.
+- Auth plan (F1): Next.js route handlers keep access+refresh tokens in httpOnly cookies (BFF); the browser never
+  sees them. Backend refresh rotation revokes the whole session on token reuse, so concurrent refreshes must be
+  de-duplicated on the Next.js side.
 
 ## Migrations
 
@@ -180,8 +207,8 @@ locations, listings, catalog, availability, bookings, payments, handover/return,
   api 2 workers, scheduler running `cli tick` every 5 min, nginx), `infra/nginx/nginx.conf` (TLS, 90m body,
   WebSocket, /media/listings only), `.env.production.example`, `docs/DEPLOY.md`. requirements.txt = production only,
   requirements-dev.txt = tests. NOT YET BUILT: no Docker on the dev machine — first deploy on a staging server.
-**Next:** the backend MVP is complete. Options: frontend (Next.js), a staging deploy to verify the Docker setup, or
-the deferred backend items below. Still open from stage 10: cancellation after
+**Frontend:** F0 (foundation) done on `frontend` — see docs/ROADMAP.md for F1–F9. **Next:** F1 auth.
+Other options: a staging deploy to verify the Docker setup, or the deferred backend items below. Still open from stage 10: cancellation after
 payment with a policy snapshot (TZ 9.5) — needs refunds initiated by us (Payme receipts API or manual by admin),
 host payouts (TZ 10.4), Click.
 
