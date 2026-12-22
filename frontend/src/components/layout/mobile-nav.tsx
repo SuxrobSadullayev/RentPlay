@@ -58,6 +58,15 @@ export function MobileNav({ user }: { user: HeaderUser | null }) {
               >
                 {dict.nav.myBookings}
               </Link>
+              {user.isHost && (
+                <Link
+                  href={localePath(locale, "/host")}
+                  onClick={close}
+                  className={cn(buttonVariants({ variant: "secondary", size: "lg" }))}
+                >
+                  {dict.nav.myListings}
+                </Link>
+              )}
               <Link
                 href={localePath(locale, "/account")}
                 onClick={close}
