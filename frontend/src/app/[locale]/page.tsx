@@ -1,5 +1,7 @@
 import { ArrowRightIcon, CalendarCheckIcon, ChevronRightIcon, Gamepad2Icon, PackageSearchIcon, SearchIcon } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
+import heroImage from "../../../public/hero/controller-blue.jpg";
 import { Suspense, type ReactNode } from "react";
 import { HeroSearch } from "@/components/home/hero-search";
 import { ListingCard } from "@/components/listings/listing-card";
@@ -31,7 +33,7 @@ export default async function HomePage() {
       {/* Hero (TZ 4.2): header ostidan boshlanadi (-mt-16), pastda oq fonga silliq o'tadi. */}
       <section className="relative -mt-16 overflow-hidden pt-16">
         <HeroBackdrop />
-        <div className="relative mx-auto flex max-w-5xl flex-col items-center gap-5 px-4 pt-16 pb-28 text-center text-white sm:pt-24 sm:pb-36">
+        <div className="relative mx-auto flex max-w-5xl flex-col items-center gap-5 px-4 pt-20 pb-40 text-center text-white sm:min-h-[40rem] sm:pt-28 sm:pb-56">
           <h1 className="max-w-3xl text-4xl leading-[1.08] font-extrabold drop-shadow-sm sm:text-6xl">{t.heroTitle}</h1>
           <p className="max-w-xl text-base text-white/85 sm:text-lg">{t.heroSubtitle}</p>
           <div className="mt-6 w-full">
@@ -150,16 +152,18 @@ function ListingGridSkeleton() {
   );
 }
 
-/** Hero foni: rasmsiz, faqat CSS — chuqur ko'k gradient, yorug' dog'lar, katta joystik siluetlari va pastda oq fonga o'tish. */
+/**
+ * Hero foni: foto (Unsplash License, muallif — Tamara Bitter) + ustida to'q ko'k qatlamlar,
+ * shunda oq sarlavha va qidiruv paneli har qanday ekranda aniq o'qiladi. Pastda oq fonga silliq o'tadi.
+ * `preload` — rasm sahifaning eng katta elementi (LCP), shuning uchun brauzer uni birinchi yuklaydi.
+ */
 function HeroBackdrop() {
   return (
     <div aria-hidden className="absolute inset-0">
-      <div className="absolute inset-0 bg-gradient-to-b from-[#071338] via-[#0d2a8a] to-[#1f5cff]" />
-      <div className="absolute inset-0 bg-[radial-gradient(40rem_22rem_at_20%_20%,rgba(120,160,255,0.35),transparent),radial-gradient(36rem_20rem_at_85%_35%,rgba(160,120,255,0.3),transparent)]" />
-      <div className="absolute inset-0 opacity-[0.12] [background-image:linear-gradient(rgba(255,255,255,0.6)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.6)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]" />
-      <Gamepad2Icon className="absolute top-24 -left-16 size-72 rotate-[-18deg] text-white/[0.07]" />
-      <Gamepad2Icon className="absolute top-10 -right-10 size-80 rotate-[14deg] text-white/[0.07]" />
-      <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-background" />
+      <Image src={heroImage} alt="" fill preload placeholder="blur" sizes="100vw" className="object-cover object-[50%_55%]" />
+      <div className="absolute inset-0 bg-gradient-to-b from-[#050d2b]/75 via-[#0a1f6e]/35 to-transparent" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_50%_40%_at_50%_35%,rgba(5,13,43,0.5),transparent)]" />
+      <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-b from-transparent to-background" />
     </div>
   );
 }
