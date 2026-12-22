@@ -6,7 +6,7 @@ import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { AvailabilityCalendar } from "@/components/listing/availability-calendar";
 import { Gallery } from "@/components/listing/gallery";
-import { PriceEstimate } from "@/components/listing/price-estimate";
+import { BookingWidget, type ViewerState } from "@/components/booking/booking-widget";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/uz";
@@ -15,6 +15,7 @@ import { getDictionary } from "@/i18n/get-dictionary";
 import { localePath } from "@/i18n/paths";
 import { getBusyRanges, getListing, getListingReviews, type ListingDetail } from "@/lib/api/public";
 import { formatDate, todayInTashkent } from "@/lib/dates";
+import { getCurrentUser } from "@/lib/auth/session";
 import { formatUZS, tiyinToSum } from "@/lib/format";
 
 type Params = Promise<{ locale: string; slug: string }>;
@@ -60,7 +61,12 @@ async function Listing({ params }: { params: Params }) {
   // Kalendardagi "bugun" har so'rovda yangidan hisoblanadi.
   await connection();
   const today = todayInTashkent();
-  const [busy, reviews] = await Promise.all([getBusyRanges(listing.id), getListingReviews(listing.id)]);
+  const [busy, reviews, user] = await Promise.all([
+    getBusyRanges(listing.id),
+    getListingReviews(listing.id),
+    getCurrentUser(),
+  ]);
+  const viewer: ViewerState = !user ? "guest" : user.id === listing.owner.id ? "owner" : "user";
   const place = [listing.city, listing.district]
     .filter((x): x is NonNullable<typeof x> => x != null)
     .map((x) => (locale === "ru" ? x.name_ru : x.name_uz))
@@ -162,13 +168,19 @@ async function Listing({ params }: { params: Params }) {
 
         <aside className="grid gap-5 lg:sticky lg:top-20">
           <div className="rounded-3xl border bg-white p-5 shadow-lg shadow-slate-900/5">
-            <PriceEstimate
-              dailyPrice={listing.daily_price}
-              deposit={listing.deposit_amount}
-              minDays={listing.min_rental_days}
-              maxDays={listing.max_rental_days ?? null}
+            <BookingWidget
+              listing={{
+                id: listing.id,
+                slug: listing.slug,
+                daily_price: listing.daily_price,
+                min_rental_days: listing.min_rental_days,
+                max_rental_days: listing.max_rental_days ?? null,
+                pickup_available: listing.pickup_available,
+                delivery_available: listing.delivery_available,
+              }}
               busy={busy}
               today={today}
+              viewer={viewer}
             />
           </div>
 

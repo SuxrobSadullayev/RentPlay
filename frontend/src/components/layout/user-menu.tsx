@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOutIcon, UserIcon } from "lucide-react";
+import { CalendarCheckIcon, LogOutIcon, UserIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLogout } from "@/components/auth/logout-button";
 import { Button } from "@/components/ui/button";
@@ -51,6 +51,10 @@ export function UserMenu({ user }: { user: HeaderUser }) {
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => router.push(localePath(locale, "/bookings"))}>
+          <CalendarCheckIcon />
+          {dict.nav.myBookings}
+        </DropdownMenuItem>
         <DropdownMenuItem onClick={() => router.push(localePath(locale, "/account"))}>
           <UserIcon />
           {dict.auth.account}
