@@ -28,7 +28,13 @@ export function UserMenu({ user }: { user: HeaderUser }) {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" className="gap-2 pl-1.5" aria-label={dict.auth.account} />}>
+      <DropdownMenuTrigger render={
+          <Button
+            variant="secondary"
+            className="gap-2 pl-1.5 group-data-[overlay=true]/header:bg-white/15 group-data-[overlay=true]/header:text-white"
+            aria-label={dict.auth.account}
+          />
+        }>
         <span className="flex size-6 items-center justify-center rounded-full bg-primary text-[0.65rem] font-semibold text-primary-foreground">
           {initials}
         </span>

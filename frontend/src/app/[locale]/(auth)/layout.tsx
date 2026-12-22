@@ -11,7 +11,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex flex-1 items-start justify-center px-4 py-12 sm:py-20">
-      <div className="w-full max-w-md rounded-2xl border bg-card p-6 shadow-xl shadow-black/20 sm:p-8">
+      <div className="w-full max-w-md rounded-3xl border bg-white p-6 shadow-xl shadow-slate-900/5 sm:p-8">
         {children}
       </div>
       {/* Cookie o'qish so'rov vaqtidagi ma'lumot: Suspense ichida, sahifaning qolgan qismi kutmaydi. */}

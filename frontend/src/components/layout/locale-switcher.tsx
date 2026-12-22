@@ -28,10 +28,17 @@ export function LocaleSwitcher() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button variant="ghost" size="sm" aria-label={dict.nav.language} />}
+        render={
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={dict.nav.language}
+            className="h-8 gap-1 rounded-full border-border bg-white/70 px-3 group-data-[overlay=true]/header:border-white/30 group-data-[overlay=true]/header:bg-white/15 group-data-[overlay=true]/header:text-white"
+          />
+        }
       >
         <GlobeIcon />
-        <span className="uppercase">{locale}</span>
+        <span className="text-xs font-semibold uppercase">{locale}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {locales.map((l) => (

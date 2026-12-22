@@ -3,11 +3,11 @@
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
-// Sayt faqat qorong'i mavzuda, shuning uchun next-themes o'rniga theme="dark" qat'iy berilgan.
+// Sayt bitta (yorug') mavzuda, shuning uchun next-themes o'rniga theme="light" qat'iy berilgan.
 const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
-      theme="dark"
+      theme="light"
       className="toaster group"
       icons={{
         success: <CircleCheckIcon className="size-4" />,

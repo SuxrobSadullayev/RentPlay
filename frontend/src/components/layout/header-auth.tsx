@@ -25,7 +25,13 @@ export async function HeaderAuth() {
           <UserMenu user={headerUser} />
         ) : (
           <>
-            <Link href={localePath(locale, "/login")} className={cn(buttonVariants({ variant: "ghost" }))}>
+            <Link
+              href={localePath(locale, "/login")}
+              className={cn(
+                buttonVariants({ variant: "secondary" }),
+                "group-data-[overlay=true]/header:bg-white/15 group-data-[overlay=true]/header:text-white group-data-[overlay=true]/header:hover:bg-white/25",
+              )}
+            >
               {dict.nav.login}
             </Link>
             <Link href={localePath(locale, "/register")} className={cn(buttonVariants())}>
