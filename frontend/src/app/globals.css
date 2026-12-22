@@ -3,33 +3,34 @@
 @import "shadcn/tailwind.css";
 
 /*
- * Dizayn tokenlari — TZ 20.2 rang palitrasi. Sayt faqat qorong'i ("premium gaming") uslubda,
- * shuning uchun yorug' mavzu yo'q. Komponentlar ranglarni to'g'ridan-to'g'ri emas, shu
+ * Dizayn tokenlari. Egasi qorong'i TZ 20.2 palitrasi o'rniga yorug' "travel marketplace" uslubini tanladi
+ * (oq fon, nozik nuqtali naqsh, yorqin ko'k aksent, pill tugmalar). Komponentlar ranglarni shu
  * o'zgaruvchilar orqali oladi: palitrani o'zgartirish uchun faqat shu blok tahrirlanadi.
  */
 :root {
-  --background: #0b0d12;          /* Primary background */
-  --foreground: #f8fafc;          /* Main text */
-  --card: #151923;                /* Secondary background */
-  --card-foreground: #f8fafc;
-  --popover: #151923;
-  --popover-foreground: #f8fafc;
-  --primary: #7c5cfc;             /* Primary accent */
-  --primary-foreground: #f8fafc;
-  --secondary: #1c2130;
-  --secondary-foreground: #f8fafc;
-  --muted: #151923;
-  --muted-foreground: #94a3b8;    /* Secondary text */
-  --accent: #1c2130;
-  --accent-foreground: #f8fafc;
-  --destructive: #ef4444;         /* Error */
-  --success: #22c55e;             /* Success */
-  --brand-soft: #a78bfa;          /* Secondary accent */
-  --border: #272d3a;              /* Border */
-  --input: #272d3a;
-  --ring: #a78bfa;
-  --radius: 0.75rem;
-  color-scheme: dark;
+  --background: #ffffff;
+  --foreground: #0f172a;          /* to'q ko'k-qora: sarlavha va matn */
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #1f5cff;             /* asosiy ko'k aksent */
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted: #f8fafc;
+  --muted-foreground: #64748b;
+  --accent: #eef3ff;              /* hover fonlari (ko'kning juda och tusi) */
+  --accent-foreground: #1f5cff;
+  --destructive: #e11d48;
+  --success: #16a34a;
+  --brand-soft: #1f5cff;
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --ring: #1f5cff;
+  --footer: #0a0a0b;              /* qora footer */
+  --radius: 0.875rem;
+  color-scheme: light;
 }
 
 @theme inline {
@@ -51,6 +52,7 @@
   --color-success: var(--success);
   --color-brand-soft: var(--brand-soft);
   --color-border: var(--border);
+  --color-footer: var(--footer);
   --color-input: var(--input);
   --color-ring: var(--ring);
 
@@ -81,4 +83,13 @@
   button:not(:disabled), [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+}
+
+/* Sahifa foni: nozik nuqtali naqsh + yuqorida yumshoq ko'k nur. */
+@utility bg-dots {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(60rem 30rem at 50% -10%, color-mix(in oklab, var(--primary) 7%, transparent), transparent 70%),
+    radial-gradient(color-mix(in oklab, var(--foreground) 12%, transparent) 1px, transparent 1px);
+  background-size: auto, 18px 18px;
 }

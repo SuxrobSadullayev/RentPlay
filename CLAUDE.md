@@ -39,6 +39,11 @@ backend/app/
 
 ## Frontend (`frontend/`, branch `frontend`)
 
+**Design (owner's choice, deviates from TZ 20.2):** light "travel marketplace" style inspired by safaar.uz — white
+background with a dotted pattern (`bg-dots`), bright blue accent `#1f5cff`, pill buttons, white cards with soft
+shadows, full-bleed blue hero under a transparent header (`HeaderShell`), white pill search bar, black footer.
+Inspiration only: never copy another site's logo, texts or images. Tokens live in `globals.css`.
+
 Next.js 16 (App Router, `cacheComponents: true`) · TypeScript strict · Tailwind 4 · shadcn/ui on **Base UI**
 (`render={<Button/>}` instead of `asChild`) · TanStack Query · React Hook Form + Zod · openapi-fetch · Vitest.
 **This Next.js differs from older versions** — read `frontend/node_modules/next/dist/docs/` before using an API

@@ -20,7 +20,16 @@ export function MobileNav({ user }: { user: HeaderUser | null }) {
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger render={<Button variant="ghost" size="icon" aria-label={dict.nav.menu} />}>
+      <SheetTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={dict.nav.menu}
+            className="group-data-[overlay=true]/header:text-white group-data-[overlay=true]/header:hover:bg-white/15"
+          />
+        }
+      >
         <MenuIcon />
       </SheetTrigger>
       <SheetContent side="right" className="w-72">
@@ -33,7 +42,7 @@ export function MobileNav({ user }: { user: HeaderUser | null }) {
               key={link.href}
               href={localePath(locale, link.href)}
               onClick={close}
-              className="rounded-md px-3 py-2 text-sm hover:bg-accent"
+              className="rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-accent hover:text-accent-foreground"
             >
               {link.label}
             </Link>

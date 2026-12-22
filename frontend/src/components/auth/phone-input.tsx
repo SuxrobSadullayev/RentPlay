@@ -21,7 +21,7 @@ export function PhoneInput({
 }) {
   return (
     <div className={cn("flex", className)}>
-      <span className="flex items-center rounded-l-lg border border-r-0 border-input bg-muted px-3 text-sm text-muted-foreground select-none">
+      <span className="flex items-center rounded-l-xl border border-r-0 border-input bg-muted px-3.5 text-sm text-muted-foreground select-none">
         +998
       </span>
       <Input
