@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Manrope } from "next/font/google";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
+import { CursorGlow } from "@/components/cursor-glow";
 import { Providers } from "@/components/providers";
 import { locales } from "@/i18n/config";
 import { DictionaryProvider } from "@/i18n/dictionary-provider";
@@ -42,6 +43,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[locale]">)
   return (
     <html lang={i18n.locale} className={`${inter.variable} ${manrope.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-dots">
+        <CursorGlow />
         <DictionaryProvider value={i18n}>
           <Providers>
             <Header />
