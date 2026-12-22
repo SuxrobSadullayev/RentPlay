@@ -27,7 +27,7 @@ type Setter = <K extends keyof ListingForm>(key: K, value: ListingForm[K]) => vo
 
 export const selectClass =
   "h-11 w-full rounded-xl border border-input bg-white px-3 text-sm outline-none transition focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20";
-const textareaClass =
+export const textareaClass =
   "min-h-32 w-full rounded-xl border border-input bg-white px-3 py-2.5 text-sm outline-none transition focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20";
 
 /** 1–4-qadamlar maydonlari. Holat (forma) yuqorida — ListingWizard'da: qadamlar orasida yo'qolmaydi. */
@@ -124,7 +124,7 @@ function ConsoleFields({ form, set, errors }: Props) {
   );
 }
 
-function CheckRow({ id, checked, onChange, children, invalid }: { id: string; checked: boolean; onChange: (v: boolean) => void; children: ReactNode; invalid?: boolean }) {
+export function CheckRow({ id, checked, onChange, children, invalid }: { id: string; checked: boolean; onChange: (v: boolean) => void; children: ReactNode; invalid?: boolean }) {
   return (
     <label htmlFor={id} className="flex cursor-pointer items-center gap-3 rounded-xl border bg-white px-4 py-3 text-sm has-data-checked:border-primary/40 has-data-checked:bg-primary/5">
       <Checkbox id={id} checked={checked} onCheckedChange={(v) => onChange(v === true)} aria-invalid={invalid || undefined} />

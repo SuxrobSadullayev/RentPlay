@@ -86,7 +86,9 @@ frontend/src/
   stale date. Never call `usePathname()` in the root layout (blocks dynamic routes): the transparent header uses the CSS
   variants `hero-header:` / `overlay:` (`body:has([data-hero])`).
 - Listing images are served at `/media/listings/*` on the site's own origin (Next rewrite in dev, nginx in prod).
-  Run the backend with `MEDIA_BASE_URL=/media`.
+  Run the backend with `MEDIA_BASE_URL=/media FILES_BASE_URL=/api/v1/files`: private files (handover/evidence photos) come
+  as signed `/api/v1/files/<key>?exp&sig` links, proxied by a Next rewrite in dev (nginx `/api/` in prod). Show them with
+  a plain `<img>` (they expire in 1h, next/image must not cache them).
 - Bookings (F3, `lib/bookings.ts`, `components/booking/`): the price shown is always the backend `/bookings/quote`;
   create sends it as `expected_total`. Buttons follow `bookingActions(status, viewer)` (mirrors the backend; the backend
   still decides). Redirect to Payme only if `isPaymeCheckoutUrl()`. Payme returns to `/bookings/<id>` (no locale —
@@ -99,6 +101,11 @@ frontend/src/
   `listings/schemas.py` limits (`LIMITS`); `listingActions(status)` / `readinessProblems()` mirror `service.py`.
   Host data is loaded only in the browser through the BFF (`hostKeys`), never cached on the server.
   `requireHost()` (`lib/auth/require-host.ts`): guest → login, non-host → `/host`.
+- Handover/return/disputes (F5, `lib/handover.ts`, `components/booking/handover-*`, `dispute-panel.tsx`): all on the
+  booking page. `handoverActions()` / `disputeCategories()` mirror `handovers/service.py` and `OPEN_RULES`. Kit
+  differences are computed client-side (`kitDifferences`) because backend `differences` are Uzbek-only strings; they are
+  the fallback when the listing can't be loaded. The handover form is prefilled from the listing (host:
+  `/host/listings/{id}`), the return form from the handover record. Deposit = recorded facts only (TZ 12, no escrow).
 - Long info texts (FAQ, terms, privacy) live in `src/content/info.ts` and must match the real backend rules.
 - Base UI gotchas: `DropdownMenuLabel` must sit inside `DropdownMenuGroup` (runtime error #31).
 - Uzbek dates: browsers' ICU has no Uzbek month names — use `lib/dates.ts`, never raw `Intl` for `uz`.
@@ -250,8 +257,10 @@ locations, listings, catalog, availability, bookings, payments, handover/return,
   WebSocket, /media/listings only), `.env.production.example`, `docs/DEPLOY.md`. requirements.txt = production only,
   requirements-dev.txt = tests. NOT YET BUILT: no Docker on the dev machine — first deploy on a staging server.
 **Frontend:** F0 (foundation), F1 (auth, account page), F2 (catalog, listing page, FAQ/terms/privacy), F3 (booking
-widget, my bookings, booking page, Payme redirect), F4 (host panel, listing wizard, photos, calendar blocks) done — see
-docs/ROADMAP.md. **Next:** F5 handover/return.
+widget, my bookings, booking page, Payme redirect), F4 (host panel, listing wizard, photos, calendar blocks), F5 (handover/return records, deposit
+status, disputes with evidence) done — see docs/ROADMAP.md. **Next:** F6 chat and notifications.
+F9 note: nginx sends all of `/api/` to the backend today; with the frontend service it must route `/api/auth/*` and
+`/api/backend/*` to Next and keep `/api/v1/` on the backend.
 Other options: a staging deploy to verify the Docker setup, or the deferred backend items below. Still open from stage 10: cancellation after
 payment with a policy snapshot (TZ 9.5) — needs refunds initiated by us (Payme receipts API or manual by admin),
 host payouts (TZ 10.4), Click.

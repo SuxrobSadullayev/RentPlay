@@ -1,11 +1,12 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeftIcon, CheckIcon, ClockIcon, CreditCardIcon, MapPinIcon, PhoneIcon, XIcon } from "lucide-react";
+import { AlertTriangleIcon, ArrowLeftIcon, CheckIcon, ClockIcon, CreditCardIcon, InfoIcon, MapPinIcon, PackageCheckIcon, PhoneIcon, UndoIcon, XIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { CheckRow } from "@/components/host/form-steps";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,11 +16,18 @@ import { localePath } from "@/i18n/paths";
 import { useErrorMessage } from "@/i18n/use-error-message";
 import { backendUrl, request } from "@/lib/api/browser";
 import { bookingActions, isPaymeCheckoutUrl, viewerOf, type Booking } from "@/lib/bookings";
-import { formatDateTime, formatDay } from "@/lib/dates";
+import { formatDateTime, formatDay, todayInTashkent } from "@/lib/dates";
 import { formatUZS } from "@/lib/format";
+import { disputeCategories, handoverActions, hasHandoverRecords, type HandoverRecord, type Kit } from "@/lib/handover";
+import { DisputeCard, DisputeOpenDialog, disputeKey } from "./dispute-panel";
+import { HandoverDialog } from "./handover-form";
+import { HandoverRecords } from "./handover-records";
 import { StatusBadge } from "./status-badge";
 
 const bookingKey = (id: string) => ["booking", id] as const;
+const recordsKey = (id: string) => ["booking", id, "handovers"] as const;
+/** Host qabul qilmasa, shuncha soatdan keyin bron avtomatik yakunlanadi (backend `return_confirm_hours`). */
+const RETURN_CONFIRM_HOURS = 48;
 
 /** Bron sahifasi (TZ 9.4): holat, narx, aloqa, tarix va shu holatda ruxsat etilgan amallar. */
 export function BookingDetail({ bookingId, userId }: { bookingId: string; userId: string }) {
@@ -27,7 +35,10 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
   const t = dict.bookings;
   const errorMessage = useErrorMessage();
   const queryClient = useQueryClient();
-  const [dialog, setDialog] = useState<"cancel" | "reject" | null>(null);
+  const [dialog, setDialog] = useState<"cancel" | "reject" | "start" | "complete" | null>(null);
+  const [handover, setHandover] = useState<"HANDOVER" | "RETURN" | null>(null);
+  const [disputeOpen, setDisputeOpen] = useState(false);
+  const [depositReturned, setDepositReturned] = useState(false);
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState<string | null>(null);
 
@@ -38,12 +49,39 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
     refetchInterval: (q) => (q.state.data?.status === "AWAITING_PAYMENT" ? 5000 : false),
   });
 
+  const booking = query.data;
+  const viewer = booking ? viewerOf(booking, userId) : null;
+  const withRecords = booking ? hasHandoverRecords(booking.status) : false;
+
+  // Dalolatnomalar faqat topshirishdan keyin bor.
+  const records = useQuery({
+    queryKey: recordsKey(bookingId),
+    queryFn: () => request<HandoverRecord[]>(backendUrl(`/bookings/${bookingId}/handovers`)),
+    enabled: withRecords,
+  });
+
+  // E'londagi komplekt: topshirish formasini oldindan to'ldirish va dalolatnomani solishtirish uchun.
+  // Host o'z e'lonini har qanday holatda ko'radi; renter — faqat ochiq (faol) e'lonni, bo'lmasa solishtirish backend matnidan.
+  const listingKit = useQuery({
+    queryKey: ["booking", bookingId, "listing-kit"],
+    queryFn: () =>
+      request<Kit>(backendUrl(viewer === "HOST" ? `/host/listings/${booking?.listing.id}` : `/listings/${booking?.listing.slug}`)),
+    enabled: viewer !== null && (withRecords || booking?.status === "PAID"),
+    retry: false,
+    staleTime: 5 * 60_000,
+  });
+
+  const refresh = (updated: Booking) => {
+    queryClient.setQueryData(bookingKey(bookingId), updated);
+    void queryClient.invalidateQueries({ queryKey: ["bookings"] });
+    void queryClient.invalidateQueries({ queryKey: recordsKey(bookingId) });
+  };
+
   const action = useMutation({
     mutationFn: ({ path, json }: { path: string; json?: unknown }) =>
       request<Booking>(backendUrl(`/bookings/${bookingId}/${path}`), { method: "POST", json }),
-    onSuccess: (booking) => {
-      queryClient.setQueryData(bookingKey(bookingId), booking);
-      void queryClient.invalidateQueries({ queryKey: ["bookings"] });
+    onSuccess: (updated) => {
+      refresh(updated);
       setDialog(null);
       toast.success(t.done);
     },
@@ -68,8 +106,23 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
   }
 
   const b = query.data;
-  const viewer = viewerOf(b, userId);
+  const today = todayInTashkent();
   const can = viewer ? bookingActions(b.status, viewer) : { approve: false, reject: false, pay: false, cancel: false };
+  const ho = viewer
+    ? handoverActions(b.status, viewer, b.start_date, today)
+    : { handOver: false, handOverFrom: null, confirmStart: false, returnConsole: false, complete: false };
+  const categories = viewer ? disputeCategories(b.status, viewer, b.end_date, today) : [];
+  const hadDispute = b.events.some((e) => e.to_status === "DISPUTED");
+  const handoverRecord = records.data?.find((r) => r.kind === "HANDOVER") ?? null;
+  const kit: Kit | null = listingKit.data ?? null;
+  const hint =
+    ho.handOverFrom ? formatMessage(dict.handover.handOverFrom, { date: formatDay(ho.handOverFrom, locale) })
+    : ho.confirmStart ? dict.handover.confirmStartHint
+    : ho.complete ? dict.handover.completeHint
+    : viewer === "HOST" && b.status === "READY_FOR_HANDOVER" ? dict.handover.waitingRenter
+    : viewer === "RENTER" && b.status === "RETURN_PENDING" ? formatMessage(dict.handover.waitingHost, { hours: RETURN_CONFIRM_HOURS })
+    : ho.returnConsole ? formatMessage(dict.handover.returnDue, { date: formatDay(b.end_date, locale) })
+    : null;
   const other = viewer === "HOST" ? { role: t.renter, user: b.renter } : { role: t.host, user: b.host };
   const busy = action.isPending || pay.isPending;
 
@@ -114,8 +167,45 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
         </p>
       )}
 
-      {(can.pay || can.approve || can.reject || can.cancel) && (
+      {hint && (
+        <p className="flex items-start gap-2 rounded-2xl bg-primary/5 px-4 py-3 text-sm text-primary">
+          <InfoIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+          {hint}
+        </p>
+      )}
+
+      {(can.pay || can.approve || can.reject || can.cancel || ho.handOver || ho.confirmStart || ho.returnConsole || ho.complete || categories.length > 0) && (
         <div className="flex flex-wrap gap-2">
+          {ho.handOver && (
+            <Button size="lg" disabled={busy} onClick={() => setHandover("HANDOVER")}>
+              <PackageCheckIcon />
+              {dict.handover.handOver}
+            </Button>
+          )}
+          {ho.confirmStart && (
+            <Button size="lg" disabled={busy} onClick={() => setDialog("start")}>
+              <CheckIcon />
+              {dict.handover.confirmStart}
+            </Button>
+          )}
+          {ho.returnConsole && (
+            <Button size="lg" disabled={busy} onClick={() => setHandover("RETURN")}>
+              <UndoIcon />
+              {dict.handover.returnConsole}
+            </Button>
+          )}
+          {ho.complete && (
+            <Button size="lg" disabled={busy} onClick={() => { setDepositReturned(false); setDialog("complete"); }}>
+              <CheckIcon />
+              {dict.handover.complete}
+            </Button>
+          )}
+          {categories.length > 0 && (
+            <Button size="lg" variant="outline" className="border-rose-200 text-rose-700 hover:bg-rose-50 hover:text-rose-700" disabled={busy} onClick={() => setDisputeOpen(true)}>
+              <AlertTriangleIcon />
+              {dict.dispute.open}
+            </Button>
+          )}
           {can.pay && (
             <Button size="lg" disabled={busy} onClick={() => pay.mutate()}>
               <CreditCardIcon />
@@ -142,6 +232,20 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
         </div>
       )}
 
+      {hadDispute && viewer && <DisputeCard bookingId={bookingId} viewer={viewer} />}
+
+      {withRecords && (
+        <Card title={dict.handover.records}>
+          {records.isPending ? (
+            <Skeleton className="h-40 rounded-2xl" />
+          ) : records.isError ? (
+            <p role="alert" className="text-sm text-rose-700">{dict.handover.loadError}</p>
+          ) : (
+            <HandoverRecords records={records.data} listingKit={kit} />
+          )}
+        </Card>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title={t.period}>
           <dl className="grid gap-2.5 text-sm">
@@ -163,7 +267,13 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
               <dt>{t.total}</dt>
               <dd>{formatUZS(b.total_amount, locale)}</dd>
             </div>
-            {b.deposit_amount > 0 && <Row label={t.deposit} value={formatUZS(b.deposit_amount, locale)} />}
+            {b.deposit_amount > 0 && (
+              <>
+                <Row label={t.deposit} value={formatUZS(b.deposit_amount, locale)} />
+                <Row label={dict.deposit.title} value={dict.deposit.statuses[b.deposit_status]} />
+                <p className="text-xs text-muted-foreground">{dict.deposit.note}</p>
+              </>
+            )}
             {viewer === "HOST" && b.commission_amount != null && b.host_payout_amount != null && (
               <>
                 <Row label={t.commission} value={`− ${formatUZS(b.commission_amount, locale)}`} />
@@ -217,8 +327,12 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
       <Dialog open={dialog !== null} onOpenChange={(open) => !open && setDialog(null)}>
         <DialogContent showCloseButton={false} className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{dialog === "reject" ? t.reject : t.cancel}</DialogTitle>
+            <DialogTitle>
+              {dialog === "reject" ? t.reject : dialog === "start" ? dict.handover.confirmStart : dialog === "complete" ? dict.handover.complete : t.cancel}
+            </DialogTitle>
             {dialog === "cancel" && <DialogDescription>{t.cancelConfirm}</DialogDescription>}
+            {dialog === "start" && <DialogDescription>{dict.handover.confirmStartDialog}</DialogDescription>}
+            {dialog === "complete" && <DialogDescription>{dict.handover.completeDialog}</DialogDescription>}
           </DialogHeader>
           {dialog === "reject" && (
             <label className="grid gap-1.5 text-sm">
@@ -234,6 +348,11 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
               {reasonError && <span role="alert" className="text-xs text-destructive">{reasonError}</span>}
             </label>
           )}
+          {dialog === "complete" && b.deposit_status === "HELD" && (
+            <CheckRow id="deposit-returned" checked={depositReturned} onChange={setDepositReturned}>
+              {formatMessage(dict.handover.depositReturned, { amount: formatUZS(b.deposit_amount, locale) })}
+            </CheckRow>
+          )}
           <DialogFooter>
             <Button variant="ghost" onClick={() => setDialog(null)}>{t.back}</Button>
             <Button
@@ -246,6 +365,10 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
                     return;
                   }
                   action.mutate({ path: "reject", json: { reason: reason.trim() } });
+                } else if (dialog === "start") {
+                  action.mutate({ path: "start" });
+                } else if (dialog === "complete") {
+                  action.mutate({ path: "complete", json: { deposit_returned: depositReturned } });
                 } else {
                   action.mutate({ path: "cancel" });
                 }
@@ -256,6 +379,35 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <HandoverDialog
+        kind={handover ?? "HANDOVER"}
+        booking={b}
+        initialKit={handover === "RETURN" ? handoverRecord : kit}
+        open={handover !== null}
+        onOpenChange={(open) => !open && setHandover(null)}
+        onDone={(updated) => {
+          refresh(updated);
+          setHandover(null);
+          toast.success(t.done);
+        }}
+      />
+      {viewer && (
+        <DisputeOpenDialog
+          booking={b}
+          viewer={viewer}
+          categories={categories}
+          open={disputeOpen}
+          onOpenChange={setDisputeOpen}
+          onDone={() => {
+            setDisputeOpen(false);
+            void queryClient.invalidateQueries({ queryKey: bookingKey(bookingId) });
+            void queryClient.invalidateQueries({ queryKey: disputeKey(bookingId) });
+            void queryClient.invalidateQueries({ queryKey: ["bookings"] });
+            toast.success(t.done);
+          }}
+        />
+      )}
     </div>
   );
 }
