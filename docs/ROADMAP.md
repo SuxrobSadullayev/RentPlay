@@ -1,4 +1,4 @@
-# RentPlay — Backend o'quv yo'l xaritasi (Python + FastAPI)
+# RentPlay — o'quv yo'l xaritasi (backend: FastAPI, frontend: Next.js)
 
 TZ (`docs/TZ.md`) backend uchun NestJS'ni ko'rsatadi. Biz uni **FastAPI** bilan
 quramiz — arxitektura, DB, biznes qoidalar TZ'dagidek qoladi.
@@ -55,7 +55,22 @@ Har bir bosqich: **tushuncha → kod → test → commit**.
   - ⏳ Docker fayllarini staging serverda build qilib sinash (bu kompyuterda Docker yo'q)
   - ⏳ S3, ARQ navbati, monitoring
 
-Frontend (Next.js) — backend API tayyor bo'lgach alohida bosqichda.
+## Frontend (Next.js) bosqichlari
+
+Stek (TZ 18.1): Next.js 16 (App Router, Cache Components) · TypeScript strict · Tailwind CSS 4 · shadcn/ui (Base UI) ·
+React Hook Form + Zod · TanStack Query · openapi-fetch (turlar backend OpenAPI'dan) · Vitest.
+Tillar: `/uz/...` (asosiy) va `/ru/...` — o'z lug'atlarimiz (`src/i18n`), kutubxonasiz.
+
+- [x] **F0. Asos** — loyiha, dizayn tokenlari (TZ 20.2), uz/ru marshrutlar + `proxy.ts`, API klient va turlar, Header/Footer, bosh sahifa, 404/xato sahifalari
+- [ ] **F1. Auth** (TZ 7) — ro'yxatdan o'tish (OTP), kirish (OTP/parol), parolni tiklash; tokenlar httpOnly cookie'da (BFF), refresh poygasidan himoya
+- [ ] **F2. Ochiq sahifalar** (TZ 4–6) — katalog (filtrlar URL'da), e'lon sahifasi (galereya, kalendar, narx), hero qidiruvi, ma'lumot sahifalari (FAQ, shartlar, maxfiylik), SEO
+- [ ] **F3. Bron va to'lov** (TZ 9–10) — booking widget (`/quote`, `expected_total`), mening bronlarim, bron sahifasi, Payme
+- [ ] **F4. Host paneli** (TZ 3.3, 8) — 7 qadamli e'lon yaratish, rasmlar, kalendar, bron so'rovlari
+- [ ] **F5. Topshirish/qaytarish** (TZ 11–12) — dalolatnomalar, depozit, nizolar
+- [ ] **F6. Chat va bildirishnomalar** (TZ 13, 15) — WebSocket
+- [ ] **F7. Sharhlar** (TZ 14)
+- [ ] **F8. Admin paneli** (TZ 16)
+- [ ] **F9. Sifat** — Playwright e2e, CSP (nonce), accessibility, sitemap/robots, nginx'ga frontend servisi
 
 ## Ishga tushirish
 
@@ -69,6 +84,11 @@ alembic upgrade head               # DB sxemasini oxirgi versiyaga keltirish
 python -m app.cli seed-locations   # viloyat/shahar/tuman ro'yxati
 uvicorn app.main:app --reload      # http://127.0.0.1:8000/docs
 pytest                             # testlar
+
+cd ../frontend                     # boshqa terminalda
+npm install                        # faqat birinchi marta (maktab kompyuterida: node.npm)
+cp .env.example .env.local         # faqat birinchi marta
+npm run dev                        # http://localhost:3000
 ```
 
 Bazaga qo'lda kirish: `./scripts/db.sh psql`.

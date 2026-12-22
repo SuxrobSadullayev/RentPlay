@@ -4,7 +4,7 @@ PlayStation 4 / PlayStation 5 konsollarini ijaraga berish va olish uchun
 P2P marketplace (O'zbekiston, UZS).
 
 - **Backend:** Python, FastAPI, SQLAlchemy 2 (async), Alembic, PostgreSQL
-- **Frontend:** Next.js (keyingi bosqichda)
+- **Frontend:** Next.js 16, TypeScript, Tailwind CSS, shadcn/ui ([frontend/](frontend/README.md))
 
 ## Hujjatlar
 
