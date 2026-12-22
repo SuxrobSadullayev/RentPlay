@@ -84,6 +84,9 @@ frontend/src/
 - Section branches: `backend`, `frontend`, `ui-ux`, `devops`. Daily work happens there.
 - When a ROADMAP stage is done and tests pass: `git merge --no-ff <section>` into `develop`, push both.
 - Commit messages are in English and end with the Co-Authored-By line for Claude.
+- The owner said not to ask about routine pushes: once every check passes (tests, typecheck, lint, build, secret scan),
+  commit, merge into `develop` and push both without asking. Still ask before `develop` → `main` and before pushes
+  to the activity repo.
 
 ## Activity graph (owner's personal choice)
 
