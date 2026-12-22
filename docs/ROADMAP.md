@@ -71,7 +71,9 @@ Tillar: `/uz/...` (asosiy) va `/ru/...` — o'z lug'atlarimiz (`src/i18n`), kutu
 - [x] **F4. Host paneli** (TZ 3.3, 8) — `/host`: mehmon/oddiy foydalanuvchi uchun tanishtiruv va "host bo'lish", host uchun panel (e'lonlar, holat bo'yicha amallar: pauza, qayta yoqish, o'chirish, moderatsiyaga yuborish; kutilayotgan bron so'rovlari soni); 7 qadamli e'lon yaratish/tahrirlash (konsol → komplekt → narx → joylashuv → rasmlar → kalendar → e'lon qilish), rasmlar (yuklash, tartib, asosiy rasm, o'chirish), kalendar bloklari
   - Qadamlar tartibi TZ'dan farq qiladi: backend e'lonni narx va shahar bilan yaratadi, rasm esa mavjud e'longa yuklanadi — shuning uchun rasmlar 5-qadamda
   - ⏳ Daromad/to'lovlar (TZ 10.4 — backend'da hali yo'q), host sharhlari va xabarlar (F6, F7)
-- [ ] **F5. Topshirish/qaytarish** (TZ 11–12) — dalolatnomalar, depozit, nizolar
+- [x] **F5. Topshirish/qaytarish** (TZ 11–12) — bron sahifasida: host topshirish dalolatnomasi (2–8 rasm, komplekt e'londan oldindan to'ldiriladi, holat, "depozitni oldim"), renter "Konsolni oldim", renter qaytarish dalolatnomasi (komplekt topshirishdagidan), host "Qabul qildim" ("depozitni qaytardim"); dalolatnomalar rasmlari va komplekt farqlari (topshirish ↔ e'lon, qaytarish ↔ topshirish); depozit holati; nizo ochish (holat va tomonga qarab ruxsat etilgan turlar, host summa talab qila oladi), dalillar (izoh + rasm), admin qarori
+  - Dalolatnoma va dalil rasmlari imzolangan `/api/v1/files/...` havolalari orqali (dev'da Next rewrite, backend `FILES_BASE_URL=/api/v1/files`)
+  - ⏳ Admin tomonidan nizoni ko'rib chiqish — F8
 - [ ] **F6. Chat va bildirishnomalar** (TZ 13, 15) — WebSocket
 - [ ] **F7. Sharhlar** (TZ 14)
 - [ ] **F8. Admin paneli** (TZ 16)

@@ -30,10 +30,15 @@ const nextConfig: NextConfig = {
   /**
    * Ochiq e'lon rasmlari saytning o'z domenidan: `/media/listings/...` → backend.
    * Production'da bu yo'lni nginx o'zi beradi (infra/nginx), bu qoida dev va nginx'siz ishga tushirish uchun.
-   * Faqat `listings/` — boshqa fayllar (chat, dalolatnoma) imzolangan havola orqali.
+   * Faqat `listings/` — boshqa fayllar (chat, dalolatnoma, nizo dalillari) imzolangan havola orqali:
+   * `/api/v1/files/<key>?exp&sig` (backend `FILES_BASE_URL=/api/v1/files`). Imzosiz yoki muddati o'tgan havolani
+   * backend 403 bilan rad etadi, shuning uchun bu yo'l ham shunchaki backend'ga uzatiladi.
    */
   async rewrites() {
-    return [{ source: "/media/listings/:path*", destination: `${apiOrigin}/media/listings/:path*` }];
+    return [
+      { source: "/media/listings/:path*", destination: `${apiOrigin}/media/listings/:path*` },
+      { source: "/api/v1/files/:path*", destination: `${apiOrigin}/api/v1/files/:path*` },
+    ];
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
