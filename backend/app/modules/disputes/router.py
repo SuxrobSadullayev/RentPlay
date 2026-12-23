@@ -3,7 +3,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, Request, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile, status
 
 from app.core.config import get_settings
 from app.core.pagination import Page, Pagination
@@ -57,7 +57,10 @@ async def add_evidence(
 
 
 @admin_router.get("", response_model=Page[DisputeAdminOut])
-async def admin_disputes(_: Admin, service: Service, page: Pagination, status: DisputeStatus | None = None):
+async def admin_disputes(
+    _: Admin, service: Service, page: Pagination, status: Annotated[list[DisputeStatus] | None, Query()] = None,
+):
+    """`?status=OPEN&status=UNDER_REVIEW` — bir nechta holat (admin navbati: hal qilinmaganlar)."""
     items, total = await service.admin_list(status, page)
     return Page(items=[_admin_out(d) for d in items], total=total, limit=page.limit, offset=page.offset)
 
