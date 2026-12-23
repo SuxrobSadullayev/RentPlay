@@ -112,7 +112,8 @@ AUTH_TIMEOUT_SECONDS = 10
 async def chat_socket(ws: WebSocket):
     """Real vaqt bildirishlari: {"type": "message", ...} va {"type": "read", ...}.
 
-    Autentifikatsiya — BIRINCHI xabarda: {"type": "auth", "token": "<access token>"}.
+    Autentifikatsiya — BIRINCHI xabarda: {"type": "auth", "token": "<access token>"}
+    yoki {"type": "auth", "ticket": "<POST /auth/ws-ticket chiptasi>"} (veb-sayt uchun).
     Nega URL'da (?token=...) emas: URL'lar server va proxy log'lariga yoziladi, token esa
     15 daqiqa davomida akkauntga to'liq kirish kaliti. Brauzer WebSocket'ga
     Authorization sarlavhasini qo'sha olmaydi, shuning uchun birinchi xabar usuli.
@@ -120,11 +121,18 @@ async def chat_socket(ws: WebSocket):
     await ws.accept()
     try:
         first = await asyncio.wait_for(ws.receive_json(), timeout=AUTH_TIMEOUT_SECONDS)
-        if not isinstance(first, dict) or first.get("type") != "auth" or not isinstance(first.get("token"), str):
+        if not isinstance(first, dict) or first.get("type") != "auth":
+            raise ValueError
+        # Mobil ilova — access token, veb-sayt — 60 soniyalik chipta (POST /auth/ws-ticket).
+        if isinstance(first.get("token"), str):
+            credential, kind = first["token"], "access"
+        elif isinstance(first.get("ticket"), str):
+            credential, kind = first["ticket"], "ws"
+        else:
             raise ValueError
         # Sessiya faqat tekshiruv uchun — ulanish davomida bazaga ulanishni band qilib turmaymiz.
         async with SessionLocal() as db:
-            auth = await authenticate_token(db, first["token"])
+            auth = await authenticate_token(db, credential, kind)
     except (TimeoutError, ValueError, AppError, WebSocketDisconnect):
         await _close(ws, 4401, "Avtorizatsiya talab qilinadi")
         return

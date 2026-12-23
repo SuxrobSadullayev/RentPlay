@@ -74,6 +74,11 @@ class TokenPair(BaseModel):
     expires_in: int  # access token necha soniya amal qiladi
 
 
+class WsTicketOut(BaseModel):
+    ticket: str
+    expires_in: int
+
+
 class AuthOut(TokenPair):
     user: UserOut
 

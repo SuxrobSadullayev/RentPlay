@@ -71,8 +71,26 @@ def create_access_token(user_id: uuid.UUID, session_id: uuid.UUID) -> str:
     return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
 
 
-def decode_access_token(token: str) -> dict:
-    """Imzo va muddatni tekshiradi; yaroqsiz bo'lsa jwt.PyJWTError chiqadi."""
+WS_TICKET_TTL_SECONDS = 60
+
+
+def create_ws_ticket(user_id: uuid.UUID, session_id: uuid.UUID) -> str:
+    """WebSocket'ga ulanish uchun qisqa (60 s) chipta.
+
+    Veb-sayt access token'ni httpOnly cookie'da saqlaydi — brauzerdagi JavaScript uni ko'rmaydi
+    va ko'rmasligi kerak (XSS bo'lsa ham o'g'irlanmasin). Lekin WebSocket'ni aynan brauzer ochadi.
+    Yechim: Next.js serveri (cookie'ni ko'radi) shu chiptani olib beradi. Chipta faqat WebSocket'ga
+    kirish uchun yaraydi (`type: "ws"` — oddiy API so'rovlarida rad etiladi) va bir daqiqada eskiradi.
+    """
+    settings = get_settings()
+    now = datetime.now(UTC)
+    payload = {"sub": str(user_id), "sid": str(session_id), "iat": now,
+               "exp": now + timedelta(seconds=WS_TICKET_TTL_SECONDS), "type": "ws"}
+    return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
+
+
+def decode_token(token: str, expected_type: str) -> dict:
+    """Imzo, muddat va tur (access / ws) tekshiruvi; yaroqsiz bo'lsa jwt.PyJWTError chiqadi."""
     settings = get_settings()
     payload = jwt.decode(
         token,
@@ -80,6 +98,7 @@ def decode_access_token(token: str) -> dict:
         algorithms=[settings.jwt_algorithm],  # faqat shu algoritm: "alg=none" hujumiga qarshi
         options={"require": ["sub", "sid", "exp", "type"]},
     )
-    if payload["type"] != "access":
-        raise jwt.InvalidTokenError("not an access token")
+    if payload["type"] != expected_type:
+        raise jwt.InvalidTokenError(f"not a {expected_type} token")
     return payload
+

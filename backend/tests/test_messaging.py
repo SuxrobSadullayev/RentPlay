@@ -321,3 +321,42 @@ def test_strangers_do_not_receive_events(client, sms, renter, conv):
         send(client, renter, conv, "maxfiy")
         ws.send_json({"type": "ping"})
         assert ws.receive_json() == {"type": "pong"}  # birinchi kelgan narsa — xabar emas, pong
+
+
+def test_websocket_accepts_ws_ticket(client, host, renter, conv):
+    """Veb-sayt: token JavaScript'ga berilmaydi, uning o'rniga 60 soniyalik chipta."""
+    r = client.post(f"{API}/auth/ws-ticket", headers=host["headers"])
+    assert r.status_code == 200
+    body = r.json()
+    assert body["expires_in"] == 60
+    with client.websocket_connect(f"{API}/ws") as ws:
+        ws.send_json({"type": "auth", "ticket": body["ticket"]})
+        assert ws.receive_json() == {"type": "ready"}
+        send(client, renter, conv, "salom")
+        assert ws.receive_json()["type"] == "message"
+
+
+def test_ws_ticket_is_not_an_access_token(client, host):
+    ticket = client.post(f"{API}/auth/ws-ticket", headers=host["headers"]).json()["ticket"]
+    r = client.get(f"{API}/auth/me", headers={"Authorization": f"Bearer {ticket}"})
+    assert r.status_code == 401
+    # Va aksincha: access token "ticket" sifatida qabul qilinmaydi.
+    with client.websocket_connect(f"{API}/ws") as ws:
+        ws.send_json({"type": "auth", "ticket": host["token"]})
+        with pytest.raises(WebSocketDisconnect) as exc:
+            ws.receive_json()
+    assert exc.value.code == 4401
+
+
+def test_ws_ticket_dies_with_session(client, renter):
+    ticket = client.post(f"{API}/auth/ws-ticket", headers=renter["headers"]).json()["ticket"]
+    client.post(f"{API}/auth/logout", headers=renter["headers"])
+    with client.websocket_connect(f"{API}/ws") as ws:
+        ws.send_json({"type": "auth", "ticket": ticket})
+        with pytest.raises(WebSocketDisconnect) as exc:
+            ws.receive_json()
+    assert exc.value.code == 4401
+
+
+def test_ws_ticket_requires_login(client):
+    assert client.post(f"{API}/auth/ws-ticket").status_code == 401
