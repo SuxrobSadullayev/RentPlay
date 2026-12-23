@@ -1,12 +1,18 @@
 "use client";
 
+import { useMutation, useQueries, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, type ReactNode } from "react";
+import { useCallback, useId, useState, type ReactNode } from "react";
+import { toast } from "sonner";
+import { textareaClass } from "@/components/host/form-steps";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 import { useI18n } from "@/i18n/dictionary-provider";
-import { ADMIN_PAGE_SIZE, pageCount, type Role, type UserStatus } from "@/lib/admin";
+import { useErrorMessage } from "@/i18n/use-error-message";
+import { backendUrl, request } from "@/lib/api/browser";
+import { ADMIN_PAGE_SIZE, pageCount, REASON_LIMITS, reasonProblem, type AdminUser, type ReasonKind, type Role, type UserStatus } from "@/lib/admin";
 import { cn } from "@/lib/utils";
 
 /**
@@ -163,4 +169,160 @@ export function ConfirmDialog({
       </DialogContent>
     </Dialog>
   );
+}
+
+/**
+ * Admin amali: muvaffaqiyatda xabar, bog'liq ro'yxatlar/dashboard eskirgan deb belgilanadi (qayta yuklanadi).
+ * Xatoda — backend xabari foydalanuvchi tilida (masalan, holat o'zgargan bo'lsa LISTING_STATUS_CONFLICT).
+ */
+export function useAdminMutation<V, R>({
+  fn,
+  success,
+  invalidate,
+  onSuccess,
+}: {
+  fn: (vars: V) => Promise<R>;
+  success: string | ((vars: V) => string);
+  invalidate: QueryKey[];
+  onSuccess?: (result: R, vars: V) => void;
+}) {
+  const queryClient = useQueryClient();
+  const errorMessage = useErrorMessage();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: (result, vars) => {
+      onSuccess?.(result, vars);
+      for (const queryKey of [...invalidate, ["admin", "dashboard"]]) void queryClient.invalidateQueries({ queryKey });
+      toast.success(typeof success === "function" ? success(vars) : success);
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  });
+}
+
+type ReasonDialogProps = {
+  open: boolean;
+  kind: ReasonKind;
+  title: string;
+  text: string;
+  label: string;
+  confirmLabel: string;
+  destructive?: boolean;
+  pending?: boolean;
+  onConfirm: (reason: string) => void;
+  onClose: () => void;
+};
+
+/**
+ * Sabab yoki izoh so'raydigan oyna. Chegaralar backend sxemasi bilan bir xil (`REASON_LIMITS`).
+ * Forma oyna ichida: oyna yopilganda (bekor qilinsa ham, amal bajarilsa ham) matn o'zi tozalanadi.
+ */
+export function ReasonDialog({ open, onClose, ...props }: ReasonDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent>{open && <ReasonForm {...props} onClose={onClose} />}</DialogContent>
+    </Dialog>
+  );
+}
+
+function ReasonForm({ kind, title, text, label, confirmLabel, destructive, pending, onConfirm, onClose }: Omit<ReasonDialogProps, "open">) {
+  const { dict } = useI18n();
+  const id = useId();
+  const [value, setValue] = useState("");
+  const [problem, setProblem] = useState<"short" | "long" | null>(null);
+  const limits = REASON_LIMITS[kind];
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>{title}</DialogTitle>
+        <DialogDescription>{text}</DialogDescription>
+      </DialogHeader>
+      <div className="grid gap-2">
+        <Label htmlFor={id}>{label}</Label>
+        <textarea
+          id={id}
+          rows={3}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          aria-invalid={problem ? true : undefined}
+          aria-describedby={problem ? `${id}-problem` : undefined}
+          className={textareaClass}
+        />
+        {problem && (
+          <p id={`${id}-problem`} role="alert" className="text-sm text-destructive">
+            {problem === "short"
+              ? dict.admin.reasonShort.replace("{min}", String(limits.min))
+              : dict.admin.reasonLong.replace("{max}", String(limits.max))}
+          </p>
+        )}
+      </div>
+      <DialogFooter>
+        <Button variant="ghost" onClick={onClose}>
+          {dict.admin.cancel}
+        </Button>
+        <Button
+          variant={destructive ? "destructive" : "default"}
+          disabled={pending}
+          onClick={() => {
+            const found = reasonProblem(value, kind);
+            setProblem(found);
+            if (!found) onConfirm(value.trim());
+          }}
+        >
+          {confirmLabel}
+        </Button>
+      </DialogFooter>
+    </>
+  );
+}
+
+/** Pill ko'rinishidagi filtr (bitta tanlov). Ko'p variant bo'lsa telefonda gorizontal suriladi. */
+export function FilterTabs<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          role="radio"
+          aria-checked={value === option.value}
+          onClick={() => onChange(option.value)}
+          className={cn(
+            "shrink-0 rounded-full border px-3 py-1.5 text-sm font-medium transition",
+            value === option.value ? "border-primary bg-primary text-primary-foreground" : "bg-white text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export const adminUserKey = (id: string) => ["admin", "user", id] as const;
+
+/** ID'lar bo'yicha ismlar (shikoyatlar, tarix). Har bir foydalanuvchi bir marta so'raladi, kesh profil sahifasi bilan umumiy. */
+export function useUserNames(ids: readonly (string | null | undefined)[]): (id: string | null | undefined) => string | null {
+  const unique = [...new Set(ids.filter((id): id is string => Boolean(id)))];
+  const results = useQueries({
+    queries: unique.map((id) => ({
+      queryKey: adminUserKey(id),
+      queryFn: () => request<AdminUser>(backendUrl(`/admin/users/${id}`)),
+      staleTime: 5 * 60_000,
+    })),
+  });
+  return (id) => {
+    if (!id) return null;
+    const user = results[unique.indexOf(id)]?.data;
+    return user ? `${user.first_name} ${user.last_name}` : null;
+  };
 }

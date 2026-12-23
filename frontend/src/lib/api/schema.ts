@@ -554,6 +554,8 @@ export interface paths {
         /**
          * List Message Reports
          * @description Chat shikoyatlari navbati (eng eskisi birinchi). Faqat shikoyat qilingan xabar ko'rinadi.
+         *
+         *     `?sender_id=` — shu foydalanuvchi yozgan xabarlarga tushgan shikoyatlar (profildagi tarix).
          */
         get: operations["list_message_reports_api_v1_admin_message_reports_get"];
         put?: never;
@@ -4634,6 +4636,7 @@ export interface operations {
         parameters: {
             query?: {
                 resolved?: boolean | null;
+                sender_id?: string | null;
                 limit?: number;
                 offset?: number;
             };

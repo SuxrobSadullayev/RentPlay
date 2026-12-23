@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   blockPayload,
+  boolParam,
+  moderationActions,
+  reasonProblem,
   listQuery,
   normalizeUserQuery,
   oneOf,
@@ -10,6 +13,7 @@ import {
   roleActions,
   statusBlockReason,
   USER_STATUSES,
+  isUuid,
 } from "./admin";
 
 const admin = { id: "a", roles: ["RENTER", "ADMIN"] };
@@ -97,5 +101,47 @@ describe("sahifalash va URL", () => {
     expect(oneOf(USER_STATUSES, "BLOCKED")).toBe("BLOCKED");
     expect(oneOf(USER_STATUSES, "HACKED")).toBeUndefined();
     expect(oneOf(USER_STATUSES, null)).toBeUndefined();
+  });
+});
+
+describe("moderationActions (listings/service.py bilan bir xil)", () => {
+  it("navbatdagini tasdiqlash/rad etish, faolini yashirish, yashiringanini qaytarish", () => {
+    expect(moderationActions("PENDING_MODERATION")).toEqual({ approve: true, reject: true, hide: false, unhide: false });
+    expect(moderationActions("ACTIVE")).toEqual({ approve: false, reject: false, hide: true, unhide: false });
+    expect(moderationActions("PAUSED")).toEqual({ approve: false, reject: false, hide: true, unhide: false });
+    expect(moderationActions("HIDDEN")).toEqual({ approve: false, reject: false, hide: false, unhide: true });
+    for (const s of ["DRAFT", "REJECTED", "ARCHIVED"] as const) {
+      expect(moderationActions(s)).toEqual({ approve: false, reject: false, hide: false, unhide: false });
+    }
+  });
+});
+
+describe("reasonProblem", () => {
+  it("backend chegaralari: probellar hisoblanmaydi", () => {
+    expect(reasonProblem("  abcd  ", "listing")).toBe("short");
+    expect(reasonProblem("abcde", "listing")).toBeNull();
+    expect(reasonProblem("abc", "review")).toBeNull();
+    expect(reasonProblem("x".repeat(301), "chatRead")).toBe("long");
+    expect(reasonProblem("x".repeat(500), "report")).toBeNull();
+  });
+});
+
+describe("boolParam", () => {
+  it("faqat true/false", () => {
+    expect(boolParam("true")).toBe("true");
+    expect(boolParam("false")).toBe("false");
+    expect(boolParam("1")).toBeUndefined();
+    expect(boolParam(null)).toBeUndefined();
+  });
+});
+
+describe("isUuid", () => {
+  it("faqat to'g'ri UUID'ni qabul qiladi", () => {
+    expect(isUuid("3cdd207a-514c-45c7-9239-2e2d183139fc")).toBe(true);
+    expect(isUuid("3CDD207A-514C-45C7-9239-2E2D183139FC")).toBe(true);
+    expect(isUuid("3cdd207a-514c-45c7-9239-2e2d183139f")).toBe(false);
+    expect(isUuid("../admin")).toBe(false);
+    expect(isUuid(null)).toBe(false);
+    expect(isUuid(undefined)).toBe(false);
   });
 });

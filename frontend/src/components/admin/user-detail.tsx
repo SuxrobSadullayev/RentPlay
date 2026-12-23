@@ -1,13 +1,14 @@
 "use client";
 
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftIcon, BanIcon, ShieldCheckIcon, ShieldOffIcon, UnlockIcon } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { ConfirmDialog, LoadError, Pill, RoleBadges, UserStatusBadge } from "@/components/admin/admin-ui";
+import { adminUserKey, ConfirmDialog, LoadError, Pill, RoleBadges, UserStatusBadge, useUserNames } from "@/components/admin/admin-ui";
+import { ReportItems } from "@/components/admin/reports-list";
 import { selectClass, textareaClass } from "@/components/host/form-steps";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/i18n/dictionary-provider";
@@ -23,22 +24,23 @@ import {
   type AdminUser,
   type AuditLog,
   type BlockDays,
+  type MessageReport,
   type Page,
   type Role,
 } from "@/lib/admin";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { formatUzPhone } from "@/lib/phone";
+import { cn } from "@/lib/utils";
 
 export type Actor = { id: string; roles: Role[] };
 
-const userKey = (id: string) => ["admin", "user", id] as const;
 const fetchUser = (id: string) => request<AdminUser>(backendUrl(`/admin/users/${id}`));
 
 /** TZ 16.2: profil, holatni o'zgartirish (bloklash muddati bilan), admin roli va amallar tarixi. */
 export function UserDetail({ userId, actor }: { userId: string; actor: Actor }) {
   const { locale, dict } = useI18n();
   const t = dict.admin.users;
-  const user = useQuery({ queryKey: userKey(userId), queryFn: () => fetchUser(userId) });
+  const user = useQuery({ queryKey: adminUserKey(userId), queryFn: () => fetchUser(userId) });
 
   return (
     <div className="space-y-6">
@@ -54,6 +56,7 @@ export function UserDetail({ userId, actor }: { userId: string; actor: Actor }) 
         <>
           <Profile user={user.data} />
           <StatusCard user={user.data} actor={actor} />
+          <ReportsHistory userId={userId} />
           {isSuperAdmin(actor.roles) && <RolesCard user={user.data} actor={actor} />}
           {isSuperAdmin(actor.roles) && <History userId={userId} />}
         </>
@@ -111,6 +114,14 @@ function Profile({ user }: { user: AdminUser }) {
           </div>
         ))}
       </dl>
+      {user.roles.includes("HOST") && (
+        <Link
+          href={localePath(locale, `/admin/listings?status=all&owner_id=${user.id}`)}
+          className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mt-5")}
+        >
+          {dict.admin.reports.listingsLink}
+        </Link>
+      )}
     </section>
   );
 }
@@ -121,7 +132,7 @@ function useUserMutation<V>(userId: string, fn: (vars: V) => Promise<AdminUser>,
   return useMutation({
     mutationFn: fn,
     onSuccess: (user) => {
-      queryClient.setQueryData(userKey(userId), user);
+      queryClient.setQueryData(adminUserKey(userId), user);
       // Ro'yxat, dashboard va tarix eskirdi.
       void queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
       void queryClient.invalidateQueries({ queryKey: ["admin", "dashboard"] });
@@ -317,16 +328,9 @@ function History({ userId }: { userId: string }) {
     queryFn: () =>
       request<Page<AuditLog>>(backendUrl(`/admin/audit-logs?${new URLSearchParams({ entity_type: "user", entity_id: userId, limit: "50" })}`)),
   });
-  // Kim bajarganini ism bilan ko'rsatish: har bir admin bir marta so'raladi (kesh umumiy).
-  const actorIds = [...new Set((logs.data?.items ?? []).flatMap((l) => (l.actor_id ? [l.actor_id] : [])))];
-  const actors = useQueries({
-    queries: actorIds.map((id) => ({ queryKey: userKey(id), queryFn: () => fetchUser(id) })),
-  });
-  const actorName = (id: string | null) => {
-    if (!id) return t.system;
-    const found = actors[actorIds.indexOf(id)]?.data;
-    return found ? `${found.first_name} ${found.last_name}` : "…";
-  };
+  // Kim bajarganini ism bilan ko'rsatish: har bir admin bir marta so'raladi (kesh profil sahifasi bilan umumiy).
+  const names = useUserNames((logs.data?.items ?? []).map((l) => l.actor_id));
+  const actorName = (id: string | null) => (id ? (names(id) ?? "…") : t.system);
 
   return (
     <Card title={t.historyTitle} text={t.historyText}>
@@ -366,6 +370,29 @@ function History({ userId }: { userId: string }) {
             );
           })}
         </ol>
+      )}
+    </Card>
+  );
+}
+
+/** TZ 16.2 "Shikoyatlar tarixi": shu foydalanuvchi yozgan xabarlarga tushgan shikoyatlar. */
+function ReportsHistory({ userId }: { userId: string }) {
+  const { dict } = useI18n();
+  const t = dict.admin.reports;
+  const reports = useQuery({
+    queryKey: ["admin", "user-reports", userId],
+    queryFn: () => request<Page<MessageReport>>(backendUrl(`/admin/message-reports?${new URLSearchParams({ sender_id: userId, limit: "50" })}`)),
+  });
+  return (
+    <Card title={t.history} text={t.historyText}>
+      {reports.isError ? (
+        <LoadError onRetry={() => void reports.refetch()} />
+      ) : !reports.data ? (
+        <Skeleton className="h-24 rounded-2xl" />
+      ) : reports.data.items.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t.historyEmpty}</p>
+      ) : (
+        <ReportItems reports={reports.data.items} />
       )}
     </Card>
   );
