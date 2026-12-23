@@ -43,6 +43,7 @@ from app.modules.bookings.service import live_bookings_exist
 from app.modules.audit.service import record
 from app.modules.listings.images import process_image
 from app.modules.listings.models import (
+    ConsoleModel,
     Listing,
     ListingAccessory,
     ListingGame,
@@ -126,6 +127,22 @@ class ListingService:
         self.settings = get_settings()
 
     # ============================================================ ommaviy
+
+    async def model_summary(self) -> list[tuple[ConsoleModel, int, int]]:
+        """Har bir model bo'yicha faol e'lonlar soni va eng arzon narx — BITTA so'rov (GROUP BY).
+
+        Har model uchun alohida katalog so'rovi (8 ta) o'rniga baza o'zi guruhlab sanaydi.
+        Faqat katalogda ko'rinadigan e'lonlar (ACTIVE, egasi bloklanmagan) — reklama katalog bilan mos bo'lsin.
+        """
+        rows = await self.db.execute(
+            select(Listing.console_model, func.count(), func.min(Listing.daily_price))
+            .join(User, Listing.owner_id == User.id)
+            .where(Listing.status == S.ACTIVE, _owner_is_active())
+            .group_by(Listing.console_model)
+        )
+        # Tartib — modellar enum'da e'lon qilingan tartibda (PS4 → PS5 Pro), alifbo bo'yicha emas.
+        order = list(ConsoleModel)
+        return sorted(((model, count, price) for model, count, price in rows.all()), key=lambda r: order.index(r[0]))
 
     async def search(self, page: PageParams, f: CatalogFilters):
         """Katalog (TZ 5). Har bir filtr — bitta WHERE sharti; berilmaganlari qo'shilmaydi."""

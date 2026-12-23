@@ -154,3 +154,38 @@ def test_empty_result(client, listings):
     r = client.get(f"{API}/listings", params={"city_id": city_id("urgut")})
     assert r.status_code == 200
     assert r.json() == {"items": [], "total": 0, "limit": 20, "offset": 0}
+
+
+
+# ------------------------------------------------------------- model bo'yicha xulosa (bosh sahifa reklamasi)
+
+def test_model_summary_counts_cheapest_and_hides_non_public(client, sms, listings):
+    admin2 = make_user(client, sms, "+998901234572", roles=("ADMIN",))
+    host2 = make_user(client, sms, "+998901234571", roles=("HOST",))
+    blocked = make_user(client, sms, "+998901234573", roles=("HOST",))
+    tashkent, district = city_id("toshkent"), any_district("toshkent")
+    place = {"city_id": tashkent, "district_id": district}
+    # Ikkinchi PS5 Slim — arzonroq: soni 2, eng arzon narx shu.
+    publish(client, host2, admin2, title="Arzon PS5 Slim", console_model="PS5_SLIM", daily_price=120_000_00, **place)
+    # To'xtatilgan e'lon va bloklangan egasining e'loni katalogda yo'q — xulosada ham bo'lmasin.
+    paused = publish(client, host2, admin2, title="PS5 Pro arzon", console_model="PS5_PRO", daily_price=100_000_00, **place)
+    assert client.post(f"{API}/listings/{paused['id']}/pause", headers=host2["headers"]).status_code == 200
+    publish(client, blocked, admin2, title="Bloklangan PS5", console_model="PS5", daily_price=50_000_00, **place)
+    sql("UPDATE users SET status = 'BLOCKED' WHERE id = %s", blocked["id"])
+
+    r = client.get(f"{API}/listings/models")
+    assert r.status_code == 200, r.text
+    # Tartib — modellar e'lon qilingan tartibda (PS4 → PS5 Pro), e'lonsiz modellar yo'q.
+    assert r.json() == [
+        {"console_model": "PS4", "listings_count": 1, "min_daily_price": 60_000_00},
+        {"console_model": "PS4_PRO", "listings_count": 1, "min_daily_price": 80_000_00},
+        {"console_model": "PS5_SLIM", "listings_count": 2, "min_daily_price": 120_000_00},
+        {"console_model": "PS5_PRO", "listings_count": 1, "min_daily_price": 300_000_00},
+    ]
+
+
+def test_model_summary_empty_and_not_a_slug(client):
+    """E'lon yo'q — bo'sh ro'yxat (404 emas: "models" so'zi slug deb tushunilmaydi)."""
+    r = client.get(f"{API}/listings/models")
+    assert r.status_code == 200
+    assert r.json() == []

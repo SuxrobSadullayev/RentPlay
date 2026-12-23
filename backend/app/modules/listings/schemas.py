@@ -221,6 +221,14 @@ class ImageOut(BaseModel):
                    width=image.width, height=image.height)
 
 
+class ModelSummaryOut(BaseModel):
+    """Bosh sahifadagi reklama slaydlari uchun: model bo'yicha faol e'lonlar soni va eng arzon kunlik narx."""
+
+    console_model: ConsoleModel
+    listings_count: int
+    min_daily_price: int  # tiyin
+
+
 class ListingCardOut(BaseModel):
     """Katalog kartochkasi (TZ 4.4): faqat ro'yxatda kerakli maydonlar.
 
