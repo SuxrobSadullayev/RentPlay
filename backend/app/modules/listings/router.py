@@ -26,6 +26,7 @@ from app.modules.listings.schemas import (
     ListingOwnerOut,
     ListingPublicOut,
     ListingUpdateIn,
+    ModelSummaryOut,
     RejectIn,
 )
 from app.modules.listings.service import ListingService
@@ -69,6 +70,17 @@ async def catalog(service: Service, page: Pagination, filters: Annotated[Catalog
     """Katalog: filtrlar va saralash (TZ 5). Bo'sh natija — `total: 0` (matnni frontend ko'rsatadi, TZ 5.4)."""
     items, total = await service.search(page, filters)
     return _page(items, total, page, ListingCardOut)
+
+
+@router.get("/models", response_model=list[ModelSummaryOut])
+async def model_summary(service: Service):
+    """Model bo'yicha xulosa (bosh sahifa reklamasi): "PlayStation 5 — kuniga X so'mdan, N ta e'lon".
+
+    `/{slug}` dan OLDIN e'lon qilingan: aks holda "models" so'zi slug deb tushunilardi.
+    E'lonsiz modellar ro'yxatda yo'q.
+    """
+    return [ModelSummaryOut(console_model=m, listings_count=c, min_daily_price=p)
+            for m, c, p in await service.model_summary()]
 
 
 @router.get("/{slug}", response_model=ListingPublicOut)
