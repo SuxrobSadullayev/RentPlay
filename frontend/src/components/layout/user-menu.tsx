@@ -1,6 +1,6 @@
 "use client";
 
-import { BellIcon, CalendarCheckIcon, LayoutGridIcon, LogOutIcon, MessageCircleIcon, UserIcon } from "lucide-react";
+import { BellIcon, CalendarCheckIcon, LayoutGridIcon, LogOutIcon, MessageCircleIcon, ShieldIcon, UserIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLogout } from "@/components/auth/logout-button";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,7 @@ import { useI18n } from "@/i18n/dictionary-provider";
 import { localePath } from "@/i18n/paths";
 import { formatUzPhone } from "@/lib/phone";
 
-export type HeaderUser = { id: string; firstName: string; lastName: string; phone: string; isHost: boolean };
+export type HeaderUser = { id: string; firstName: string; lastName: string; phone: string; isHost: boolean; isStaff: boolean };
 
 /** Header'dagi profil menyusi (TZ 4.1). */
 export function UserMenu({ user }: { user: HeaderUser }) {
@@ -67,6 +67,12 @@ export function UserMenu({ user }: { user: HeaderUser }) {
           <DropdownMenuItem onClick={() => router.push(localePath(locale, "/host"))}>
             <LayoutGridIcon />
             {dict.nav.myListings}
+          </DropdownMenuItem>
+        )}
+        {user.isStaff && (
+          <DropdownMenuItem onClick={() => router.push(localePath(locale, "/admin"))}>
+            <ShieldIcon />
+            {dict.admin.title}
           </DropdownMenuItem>
         )}
         <DropdownMenuItem onClick={() => router.push(localePath(locale, "/account"))}>

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { localePath } from "@/i18n/paths";
+import { isStaff } from "@/lib/admin";
 import { getCurrentUser } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
 import { HeaderInbox } from "./header-inbox";
@@ -16,7 +17,7 @@ import { UserMenu, type HeaderUser } from "./user-menu";
 export async function HeaderAuth() {
   const [{ locale, dict }, user] = await Promise.all([getDictionary(), getCurrentUser()]);
   const headerUser: HeaderUser | null = user
-    ? { id: user.id, firstName: user.first_name, lastName: user.last_name, phone: user.phone, isHost: user.roles.includes("HOST") }
+    ? { id: user.id, firstName: user.first_name, lastName: user.last_name, phone: user.phone, isHost: user.roles.includes("HOST"), isStaff: isStaff(user.roles) }
     : null;
 
   return (

@@ -126,6 +126,11 @@ frontend/src/
   the last slide is for hosts. Slides share one grid cell (no layout shift), hidden ones are `inert`; autoplay 6 s stops
   on hover/focus/pause button/prefers-reduced-motion. Only our own or free-licensed photos without Sony logos; the
   model name appears as text only. Footer carries the PlayStation trademark notice.
+- Admin panel (F8, `lib/admin.ts`, `components/admin/`, `app/[locale]/admin/`): `requireAdmin()` in every page's
+  Suspense (guest → login, non-staff → 404; the layout is not re-run between pages, so it can't guard). Data in the
+  browser via the BFF, keys under `["admin", ...]`, list filters in the URL (`useUrlParams`, `replace`, filter change
+  resets `page`). `statusBlockReason()` / `roleActions()` mirror `admin/service.py` only to hide buttons — the backend
+  decides (ADMIN can't touch staff, nobody touches SUPER_ADMIN or themselves, audit logs and roles are SUPER_ADMIN only).
 - Long info texts (FAQ, terms, privacy) live in `src/content/info.ts` and must match the real backend rules.
 - Base UI gotchas: `DropdownMenuLabel` must sit inside `DropdownMenuGroup` (runtime error #31).
 - Uzbek dates: browsers' ICU has no Uzbek month names — use `lib/dates.ts`, never raw `Intl` for `uz`.

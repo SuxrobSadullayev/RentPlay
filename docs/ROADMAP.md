@@ -81,6 +81,9 @@ Tillar: `/uz/...` (asosiy) va `/ru/...` — o'z lug'atlarimiz (`src/i18n`), kutu
 - [x] **Bosh sahifa reklamasi** (TZ 4.3/4.4 asosida, egasining talabi) — hero'da aylanuvchi PlayStation takliflari: PS5 / PS5 Pro / PS4 oilalari bo'yicha jonli "kuniga X so'mdan · N ta e'lon" (backend `GET /listings/models`, bitta GROUP BY so'rov), filtrlangan katalogga havola, oxirgi slayd — hostlar uchun. Qidiruv hero'da qoladi; 6 s, hover/fokus/pauza va "harakatni kamaytirish"da to'xtaydi, telefonda surish. Footer'da Sony savdo belgisi izohi
   - ⏳ Tavsiya etilgan e'lonlar (TZ 4.4, `GET /listings/featured`) va admin boshqaradigan banner (TZ 16.6 CMS) — F8 bilan; har model uchun logotipsiz litsenziyali suratlar (egasi ko'rib tasdiqlaydi)
 - [ ] **F8. Admin paneli** (TZ 16)
+  - [x] F8a — admin qobig'i (`/admin`, rol himoyasi: admin bo'lmaganga 404, menyu), dashboard (TZ 16.1, davr filtri), foydalanuvchilar (TZ 16.2: qidiruv, holat/rol filtri, profil, muddatli bloklash/blokdan chiqarish, super admin uchun ADMIN rolini berish/olish va audit tarixi)
+  - [ ] F8b — e'lonlar moderatsiyasi (TZ 16.3), sharhlarni yashirish, xabar shikoyatlari navbati
+  - [ ] F8c — bronlar va to'lovlar (TZ 16.4), qo'lda qaytarishni belgilash, nizolar (TZ 16.5)
 - [ ] **F9. Sifat** — Playwright e2e, CSP (nonce), accessibility, sitemap/robots, nginx'ga frontend servisi (`X-Forwarded-For $remote_addr` + `TRUST_PROXY_HEADERS=true`)
 
 ## Ishga tushirish
