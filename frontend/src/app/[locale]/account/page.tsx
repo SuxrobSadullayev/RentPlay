@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { PasswordCard } from "@/components/account/password-card";
 import { ProfileCard } from "@/components/account/profile-card";
 import { SessionsCard } from "@/components/account/sessions-card";
+import { TelegramCard } from "@/components/account/telegram-card";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getDictionary, getLocale } from "@/i18n/get-dictionary";
@@ -32,6 +33,7 @@ async function AccountContent() {
     <div className="grid gap-6">
       <ProfileCard user={user} />
       <PasswordCard hasPassword={user.has_password} />
+      <TelegramCard />
       <SessionsCard />
       <LogoutButton className="justify-self-start" />
     </div>

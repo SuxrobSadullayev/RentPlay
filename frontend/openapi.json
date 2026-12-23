@@ -38,7 +38,7 @@
           "auth"
         ],
         "summary": "Send Otp",
-        "description": "Telefonga tasdiqlash kodini yuborish (purpose: REGISTER | LOGIN | RESET_PASSWORD).",
+        "description": "Tasdiqlash kodini yuborish (purpose: REGISTER | LOGIN | RESET_PASSWORD): Telegram bot yoki SMS orqali.",
         "operationId": "send_otp_api_v1_auth_send_otp_post",
         "requestBody": {
           "content": {
@@ -5615,6 +5615,50 @@
           }
         ]
       }
+    },
+    "/api/v1/users/me/telegram": {
+      "get": {
+        "tags": [
+          "telegram"
+        ],
+        "summary": "Telegram Status",
+        "operationId": "telegram_status_api_v1_users_me_telegram_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelegramStatusOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "telegram"
+        ],
+        "summary": "Telegram Unlink",
+        "description": "Botdan uzish: kodlar va xabarnomalar endi Telegram'ga kelmaydi (botda raqamni qayta yuborib ulash mumkin).",
+        "operationId": "telegram_unlink_api_v1_users_me_telegram_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -10674,12 +10718,33 @@
           "resend_in": {
             "type": "integer",
             "title": "Resend In"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "telegram",
+              "sms",
+              "telegram_link"
+            ],
+            "title": "Channel"
+          },
+          "telegram_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telegram Url"
           }
         },
         "type": "object",
         "required": [
           "expires_in",
-          "resend_in"
+          "resend_in",
+          "channel"
         ],
         "title": "SendOtpOut"
       },
@@ -10738,6 +10803,36 @@
         ],
         "title": "SessionOut",
         "description": "Foydalanuvchi o'zi qaysi qurilmalarda kirganini ko'radi."
+      },
+      "TelegramStatusOut": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "linked": {
+            "type": "boolean",
+            "title": "Linked"
+          },
+          "bot_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bot Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "available",
+          "linked",
+          "bot_url"
+        ],
+        "title": "TelegramStatusOut"
       },
       "TokenPair": {
         "properties": {

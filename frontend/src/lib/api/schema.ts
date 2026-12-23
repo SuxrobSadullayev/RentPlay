@@ -35,7 +35,7 @@ export interface paths {
         put?: never;
         /**
          * Send Otp
-         * @description Telefonga tasdiqlash kodini yuborish (purpose: REGISTER | LOGIN | RESET_PASSWORD).
+         * @description Tasdiqlash kodini yuborish (purpose: REGISTER | LOGIN | RESET_PASSWORD): Telegram bot yoki SMS orqali.
          */
         post: operations["send_otp_api_v1_auth_send_otp_post"];
         delete?: never;
@@ -1725,6 +1725,27 @@ export interface paths {
         /** Mark All Read */
         post: operations["mark_all_read_api_v1_notifications_read_all_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/telegram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Telegram Status */
+        get: operations["telegram_status_api_v1_users_me_telegram_get"];
+        put?: never;
+        post?: never;
+        /**
+         * Telegram Unlink
+         * @description Botdan uzish: kodlar va xabarnomalar endi Telegram'ga kelmaydi (botda raqamni qayta yuborib ulash mumkin).
+         */
+        delete: operations["telegram_unlink_api_v1_users_me_telegram_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3614,6 +3635,13 @@ export interface components {
             expires_in: number;
             /** Resend In */
             resend_in: number;
+            /**
+             * Channel
+             * @enum {string}
+             */
+            channel: "telegram" | "sms" | "telegram_link";
+            /** Telegram Url */
+            telegram_url?: string | null;
         };
         /**
          * SessionOut
@@ -3641,6 +3669,15 @@ export interface components {
             updated_at: string;
             /** Is Current */
             is_current: boolean;
+        };
+        /** TelegramStatusOut */
+        TelegramStatusOut: {
+            /** Available */
+            available: boolean;
+            /** Linked */
+            linked: boolean;
+            /** Bot Url */
+            bot_url: string | null;
         };
         /** TokenPair */
         TokenPair: {
@@ -6849,6 +6886,44 @@ export interface operations {
                 content: {
                     "application/json": unknown;
                 };
+            };
+        };
+    };
+    telegram_status_api_v1_users_me_telegram_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramStatusOut"];
+                };
+            };
+        };
+    };
+    telegram_unlink_api_v1_users_me_telegram_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

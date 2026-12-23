@@ -12,7 +12,7 @@ import type { Locale } from "@/i18n/config";
 import { useI18n } from "@/i18n/dictionary-provider";
 import { localePath } from "@/i18n/paths";
 import { useErrorMessage } from "@/i18n/use-error-message";
-import { authApi } from "./api";
+import { authApi, type SendOtpOut } from "./api";
 import { Field, fieldAria } from "./field";
 import { FormError } from "./form-error";
 import { OtpStep } from "./otp-step";
@@ -29,7 +29,7 @@ export function RegisterForm() {
   const schemas = useMemo(() => authSchemas(dict), [dict]);
   const errorMessage = useErrorMessage();
   const onSuccess = useAuthRedirect();
-  const [pending, setPending] = useState<{ data: z.output<typeof schemas.register>; resendIn: number } | null>(null);
+  const [pending, setPending] = useState<{ data: z.output<typeof schemas.register>; delivery: SendOtpOut } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const form = useForm<z.input<typeof schemas.register>, unknown, z.output<typeof schemas.register>>({
@@ -44,7 +44,7 @@ export function RegisterForm() {
       <OtpStep
         phone={data.phone}
         purpose="REGISTER"
-        initialResendIn={pending.resendIn}
+        initialDelivery={pending.delivery}
         submitLabel={dict.auth.submitRegister}
         onBack={() => setPending(null)}
         onVerify={async (code) => {
@@ -71,7 +71,7 @@ export function RegisterForm() {
           setError(null);
           try {
             const result = await authApi.sendOtp(data.phone, "REGISTER");
-            setPending({ data, resendIn: result.resend_in });
+            setPending({ data, delivery: result });
           } catch (err) {
             setError(errorMessage(err));
           }

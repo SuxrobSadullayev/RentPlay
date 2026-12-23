@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useI18n } from "@/i18n/dictionary-provider";
 import { localePath } from "@/i18n/paths";
 import { useErrorMessage } from "@/i18n/use-error-message";
-import { authApi } from "./api";
+import { authApi, type SendOtpOut } from "./api";
 import { Field, fieldAria } from "./field";
 import { FormError } from "./form-error";
 import { OtpStep } from "./otp-step";
@@ -52,7 +52,7 @@ function OtpLogin() {
   const schemas = useMemo(() => authSchemas(dict), [dict]);
   const errorMessage = useErrorMessage();
   const onSuccess = useAuthRedirect();
-  const [sent, setSent] = useState<{ phone: string; resendIn: number } | null>(null);
+  const [sent, setSent] = useState<{ phone: string; delivery: SendOtpOut } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const form = useForm<z.input<typeof schemas.phoneOnly>, unknown, z.output<typeof schemas.phoneOnly>>({
@@ -65,7 +65,7 @@ function OtpLogin() {
       <OtpStep
         phone={sent.phone}
         purpose="LOGIN"
-        initialResendIn={sent.resendIn}
+        initialDelivery={sent.delivery}
         submitLabel={dict.auth.submitLogin}
         onBack={() => setSent(null)}
         onVerify={async (code) => onSuccess((await authApi.verifyOtp(sent.phone, code)).user)}
@@ -82,7 +82,7 @@ function OtpLogin() {
         setError(null);
         try {
           const result = await authApi.sendOtp(phone, "LOGIN");
-          setSent({ phone, resendIn: result.resend_in });
+          setSent({ phone, delivery: result });
         } catch (err) {
           setError(errorMessage(err));
         }

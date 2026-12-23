@@ -78,3 +78,34 @@ test("bosh sahifadan ichki o'tishda header shaffof (oq matnli) bo'lib qolmaydi",
   await page.waitForURL(/\/uz$/);
   await expect(header).toHaveCSS("background-color", transparent);
 });
+
+test("ro'yxatdan o'tish: kod qayerga ketgani ko'rsatiladi (Telegram bot yoki SMS)", async ({ page }) => {
+  const watch = await watchPage(page);
+  await page.goto("/uz/register");
+  await hydrated(page);
+  // Har safar yangi raqam: OTP limiti raqam bo'yicha (soatiga 5 ta). Bot sozlangan bo'lsa, bu raqam hali ulanmagan.
+  const digits = `93${String(Date.now()).slice(-7)}`;
+  const form = page.getByRole("main").locator("form");
+  await form.getByLabel(t.auth.firstName).fill("Sinov");
+  await form.getByLabel(t.auth.lastName).fill("Telegram");
+  await form.getByLabel(t.auth.phone).fill(digits);
+  await form.getByRole("checkbox").click();
+  await expect(form.getByRole("checkbox")).toBeChecked();
+  const reply = page.waitForResponse((r) => r.url().endsWith("/api/auth/send-otp"));
+  await form.getByRole("button", { name: t.auth.sendCode }).click();
+  const sent = (await (await reply).json()) as { channel: string; telegram_url: string | null };
+
+  await expect(page.getByRole("heading", { name: t.auth.codeTitle })).toBeVisible();
+  if (sent.channel === "telegram_link") {
+    const open = page.getByRole("link", { name: new RegExp(t.auth.telegramOpen) });
+    await expect(open).toHaveAttribute("href", sent.telegram_url ?? "");
+    await expect(open).toHaveAttribute("href", /^https:\/\/t\.me\/[A-Za-z0-9_]{5,32}$/);
+    await expect(open).toHaveAttribute("target", "_blank");
+  } else {
+    expect(sent.channel).toBe("sms");
+    await expect(page.getByText(/raqamiga yuborildi/)).toBeVisible();
+  }
+
+  expect(watch.errors).toEqual([]);
+  expect(await watch.csp()).toEqual([]);
+});

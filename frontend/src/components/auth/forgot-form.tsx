@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { useI18n } from "@/i18n/dictionary-provider";
 import { localePath } from "@/i18n/paths";
 import { useErrorMessage } from "@/i18n/use-error-message";
-import { authApi } from "./api";
+import { authApi, type SendOtpOut } from "./api";
 import { Field, fieldAria } from "./field";
 import { FormError } from "./form-error";
 import { OtpStep } from "./otp-step";
@@ -25,7 +25,7 @@ export function ForgotForm() {
   const schemas = useMemo(() => authSchemas(dict), [dict]);
   const errorMessage = useErrorMessage();
   const router = useRouter();
-  const [sent, setSent] = useState<{ phone: string; resendIn: number } | null>(null);
+  const [sent, setSent] = useState<{ phone: string; delivery: SendOtpOut } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const phoneForm = useForm<z.input<typeof schemas.phoneOnly>, unknown, z.output<typeof schemas.phoneOnly>>({
@@ -44,7 +44,7 @@ export function ForgotForm() {
       <OtpStep
         phone={sent.phone}
         purpose="RESET_PASSWORD"
-        initialResendIn={sent.resendIn}
+        initialDelivery={sent.delivery}
         submitLabel={dict.auth.submitReset}
         autoSubmit={false}
         onBack={() => setSent(null)}
@@ -77,7 +77,7 @@ export function ForgotForm() {
           setError(null);
           try {
             const result = await authApi.sendOtp(phone, "RESET_PASSWORD");
-            setSent({ phone, resendIn: result.resend_in });
+            setSent({ phone, delivery: result });
           } catch (err) {
             setError(errorMessage(err));
           }
