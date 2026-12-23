@@ -154,6 +154,11 @@ frontend/src/
   one inline React script in a shell (`$RT=performance.now()`) is allowed by hash, and `csp.test.ts` fails if Next's
   runtime changes it. Styles use `'unsafe-inline'` (style attributes). An inline `<script>` of our own needs the nonce:
   read it from the request's `Content-Security-Policy` header (the proxy sets no separate `x-nonce`).
+- Accessibility (F9c, WCAG 2.2 AA, audited with axe-core on every page): skip link → `<main id="main">`; one h1 per
+  page and no skipped heading levels; an `aria-label` must CONTAIN the visible text (use `withCount()` for icon buttons
+  with a badge, or `sr-only` text instead of aria-label); text ≥ 4.5:1 (on tinted/blue backgrounds plain
+  `text-muted-foreground` or white/75 fail — destructive buttons use `text-rose-800`); links inside running text are
+  underlined; touch targets ≥ 24 px; `<dl>` only holds dt/dd groups; image-only links need an `aria-label`.
 - Long info texts (FAQ, terms, privacy) live in `src/content/info.ts` and must match the real backend rules.
 - Base UI gotchas: `DropdownMenuLabel` must sit inside `DropdownMenuGroup` (runtime error #31).
 - Uzbek dates: browsers' ICU has no Uzbek month names — use `lib/dates.ts`, never raw `Intl` for `uz`.
@@ -315,7 +320,8 @@ widget, my bookings, booking page, Payme redirect), F4 (host panel, listing wiza
 status, disputes with evidence), F6 (chat with images/receipts/reports, notifications bell + page, realtime WebSocket),
 F7 (reviews on bookings, ratings on listing/host/renter), F8 (admin panel: dashboard, users, listing/review moderation,
 chat reports, bookings, payments, disputes) done, F9a (sitemap/robots/hreflang, CSP with nonce), F9b (frontend Docker
-service + nginx routing) — see docs/ROADMAP.md. **Next:** rest of F9 (a11y, Playwright e2e).
+service + nginx routing), F9c (accessibility) — see docs/ROADMAP.md. **Next:** F9 Playwright e2e (needs the owner's OK to
+install `@playwright/test`; use the system Chrome via `channel: "chrome"` so no browser download).
 Other options: a staging deploy to verify the Docker setup, or the deferred backend items below. Still open from stage 10: cancellation after
 payment with a policy snapshot (TZ 9.5) — needs refunds initiated by us (Payme receipts API or manual by admin),
 host payouts (TZ 10.4), Click.

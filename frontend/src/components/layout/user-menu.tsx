@@ -32,10 +32,12 @@ export function UserMenu({ user }: { user: HeaderUser }) {
           <Button
             variant="secondary"
             className="gap-2 pl-1.5 overlay:bg-white/15 overlay:text-white"
-            aria-label={dict.auth.account}
           />
         }>
-        <span className="flex size-6 items-center justify-center rounded-full bg-primary text-[0.65rem] font-semibold text-primary-foreground">
+        {/* Nom matndan olinadi ("Mening hisobim: Ism"), aria-label emas: ko'rinadigan ism nom ichida qolsin (WCAG 2.5.3 —
+            ovozli boshqaruvda ismni aytib bosish mumkin). Bosh harflar faqat bezak. */}
+        <span className="sr-only">{dict.auth.account}: </span>
+        <span aria-hidden className="flex size-6 items-center justify-center rounded-full bg-primary text-[0.65rem] font-semibold text-primary-foreground">
           {initials}
         </span>
         <span className="max-w-32 truncate">{user.firstName}</span>

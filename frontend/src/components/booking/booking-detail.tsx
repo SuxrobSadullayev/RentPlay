@@ -156,9 +156,11 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <Link href={localePath(locale, `/listing/${b.listing.slug}`)} className="font-bold hover:text-primary">
-            {b.listing.title}
-          </Link>
+          <h1 className="font-bold">
+            <Link href={localePath(locale, `/listing/${b.listing.slug}`)} className="hover:text-primary">
+              {b.listing.title}
+            </Link>
+          </h1>
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <StatusBadge status={b.status} />
             {b.expires_at && can.cancel && (
@@ -295,7 +297,6 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
               <>
                 <Row label={t.deposit} value={formatUZS(b.deposit_amount, locale)} />
                 <Row label={dict.deposit.title} value={dict.deposit.statuses[b.deposit_status]} />
-                <p className="text-xs text-muted-foreground">{dict.deposit.note}</p>
               </>
             )}
             {viewer === "HOST" && b.commission_amount != null && b.host_payout_amount != null && (
@@ -305,6 +306,7 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
               </>
             )}
           </dl>
+          {b.deposit_amount > 0 && <p className="mt-2.5 text-xs text-muted-foreground">{dict.deposit.note}</p>}
         </Card>
 
         <Card title={other.role}>
@@ -319,7 +321,7 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
           )}
           <h3 className="mt-4 mb-2 text-sm font-semibold">{t.contacts}</h3>
           {b.contacts ? (
-            <dl className="grid gap-2 text-sm">
+            <div className="grid gap-2 text-sm">
               <p className="flex items-center gap-2">
                 <PhoneIcon className="size-4 text-primary" aria-hidden />
                 <a href={`tel:${viewer === "HOST" ? b.contacts.renter_phone : b.contacts.host_phone}`} className="font-medium hover:text-primary">
@@ -332,7 +334,7 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
                   {b.contacts.pickup_address}
                 </p>
               )}
-            </dl>
+            </div>
           ) : (
             <p className="text-sm text-muted-foreground">{t.contactsHidden}</p>
           )}

@@ -204,27 +204,30 @@ export function ChatThread({ conversationId, userId }: { conversationId: string;
           </div>
         )}
         {messages.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">{dict.chat.noMessages}</p>}
-        {/* role="log" — ekran o'quvchilar yangi xabarlarni o'qib beradi (chat uchun mo'ljallangan rol). */}
-        <ol role="log" className="flex flex-col gap-1.5">
-          {withDaySeparators(messages).map((item) =>
-            item.kind === "day" ? (
-              <li key={`d-${item.day}`} className="my-3 text-center">
-                <span className="rounded-full bg-white px-3 py-1 text-xs text-muted-foreground shadow-sm">{dayLabel(item.day)}</span>
-              </li>
-            ) : (
-              <MessageBubble
-                key={item.message.id}
-                message={item.message}
-                state={receipt(item.message, userId, conversation.other_last_read_seq)}
-                mine={item.message.sender_id === userId}
-                onReport={() => setReporting(item.message.id)}
-                onImageLoad={() => {
-                  if (stick.current && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
-                }}
-              />
-            ),
-          )}
-        </ol>
+        {/* role="log" — ekran o'quvchilar yangi xabarlarni o'qib beradi (chat uchun mo'ljallangan rol). <ol>ning o'z
+            roli (ro'yxat) saqlanishi uchun u o'rab turgan elementda. */}
+        <div role="log">
+          <ol className="flex flex-col gap-1.5">
+            {withDaySeparators(messages).map((item) =>
+              item.kind === "day" ? (
+                <li key={`d-${item.day}`} className="my-3 text-center">
+                  <span className="rounded-full bg-white px-3 py-1 text-xs text-muted-foreground shadow-sm">{dayLabel(item.day)}</span>
+                </li>
+              ) : (
+                <MessageBubble
+                  key={item.message.id}
+                  message={item.message}
+                  state={receipt(item.message, userId, conversation.other_last_read_seq)}
+                  mine={item.message.sender_id === userId}
+                  onReport={() => setReporting(item.message.id)}
+                  onImageLoad={() => {
+                    if (stick.current && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
+                  }}
+                />
+              ),
+            )}
+          </ol>
+        </div>
       </div>
 
       {conversation.can_write ? (
@@ -298,12 +301,12 @@ function MessageBubble({
         )}
         {m.body && <p className="break-words whitespace-pre-wrap">{m.body}</p>}
         {m.was_masked && (
-          <p className={cn("mt-1 flex items-center gap-1 text-[0.7rem]", mine ? "text-primary-foreground/80" : "text-muted-foreground")}>
+          <p className={cn("mt-1 flex items-center gap-1 text-[0.7rem]", mine ? "text-blue-50" : "text-muted-foreground")}>
             <LockIcon className="size-3" aria-hidden />
             {dict.chat.masked}
           </p>
         )}
-        <p className={cn("mt-0.5 flex items-center justify-end gap-1 text-[0.7rem]", mine ? "text-primary-foreground/75" : "text-muted-foreground")}>
+        <p className={cn("mt-0.5 flex items-center justify-end gap-1 text-[0.7rem]", mine ? "text-blue-50" : "text-muted-foreground")}>
           <time dateTime={m.created_at}>{formatTime(m.created_at)}</time>
           {state === "read" && <CheckCheckIcon className="size-3.5" aria-label={dict.chat.read} />}
           {state === "sent" && <CheckIcon className="size-3.5" aria-label={dict.chat.sent} />}

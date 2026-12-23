@@ -133,7 +133,7 @@ export function RegisterForm() {
       </form>
       <p className="text-center text-sm text-muted-foreground">
         {dict.auth.haveAccount}{" "}
-        <Link href={localePath(locale, "/login")} className="text-brand-soft hover:underline">
+        <Link href={localePath(locale, "/login")} className="text-brand-soft underline underline-offset-4">
           {dict.nav.login}
         </Link>
       </p>

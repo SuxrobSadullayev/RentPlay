@@ -17,7 +17,7 @@ import { useI18n } from "@/i18n/dictionary-provider";
 import { localePath } from "@/i18n/paths";
 import { backendUrl, request } from "@/lib/api/browser";
 import { BELL_SIZE, notificationKeys, type NotificationsPage } from "@/lib/notifications";
-import { CountBadge } from "./count-badge";
+import { CountBadge, withCount } from "./count-badge";
 import { NotificationContent, useMarkAllRead, useOpenNotification } from "./notification-item";
 
 /** Header'dagi qo'ng'iroqcha: o'qilmaganlar soni va oxirgi bildirishnomalar. Yangilari WebSocket orqali keladi. */
@@ -41,7 +41,7 @@ export function NotificationBell() {
             variant="ghost"
             size="icon-lg"
             className="relative rounded-full overlay:text-white overlay:hover:bg-white/15"
-            aria-label={unread > 0 ? `${dict.notifications.title} (${unread})` : dict.notifications.title}
+            aria-label={withCount(dict.notifications.title, unread)}
           />
         }
       >

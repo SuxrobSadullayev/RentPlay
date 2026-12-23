@@ -49,8 +49,17 @@ export default async function RootLayout({ children }: LayoutProps<"/[locale]">)
         <CursorGlow />
         <DictionaryProvider value={i18n}>
           <Providers>
+            {/* Klaviatura foydalanuvchisi uchun birinchi Tab: menyuni chetlab, to'g'ridan-to'g'ri sahifa mazmuniga (WCAG 2.4.1). */}
+            <a
+              href="#main"
+              className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary focus:shadow-lg focus:ring-3 focus:ring-ring/50 focus:outline-none"
+            >
+              {i18n.dict.nav.skipToContent}
+            </a>
             <Header />
-            <main className="flex flex-1 flex-col">{children}</main>
+            <main id="main" tabIndex={-1} className="flex flex-1 flex-col outline-none">
+              {children}
+            </main>
             <Footer />
           </Providers>
         </DictionaryProvider>

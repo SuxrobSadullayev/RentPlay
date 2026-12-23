@@ -2,7 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { ImagePlusIcon, SendHorizontalIcon, XIcon } from "lucide-react";
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n/dictionary-provider";
 import { useErrorMessage } from "@/i18n/use-error-message";
@@ -17,7 +17,6 @@ import { imageProblem } from "@/lib/host-listings";
 export function Composer({ conversationId, onSent }: { conversationId: string; onSent: (m: Message) => void }) {
   const { dict } = useI18n();
   const errorMessage = useErrorMessage();
-  const fileId = useId();
   const [text, setText] = useState("");
   const [image, setImage] = useState<{ file: File; url: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -88,12 +87,12 @@ export function Composer({ conversationId, onSent }: { conversationId: string; o
       )}
       {error && <p role="alert" className="mb-2 text-sm text-destructive">{error}</p>}
       <div className="flex items-end gap-2">
+        {/* Ko'rinmas va tab tartibida emas: rasmni "Rasm biriktirish" tugmasi tanlaydi. */}
         <input
           ref={fileRef}
-          id={fileId}
           type="file"
           accept="image/jpeg,image/png,image/webp"
-          className="sr-only"
+          hidden
           onChange={(e) => {
             const file = e.target.files?.[0] ?? null;
             e.target.value = ""; // o'sha faylni qayta tanlash ham ishlasin

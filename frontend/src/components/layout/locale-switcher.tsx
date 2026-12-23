@@ -32,7 +32,7 @@ export function LocaleSwitcher() {
           <Button
             variant="outline"
             size="sm"
-            aria-label={dict.nav.language}
+            aria-label={`${dict.nav.language}: ${locale.toUpperCase()}`}
             className="h-8 gap-1 rounded-full border-border bg-white/70 px-3 overlay:border-white/30 overlay:bg-white/15 overlay:text-white"
           />
         }

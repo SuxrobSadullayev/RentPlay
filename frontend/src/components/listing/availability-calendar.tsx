@@ -93,7 +93,7 @@ function Month({ year, month, today, busy, weekdays, title, labels }: {
               title={past ? labels.past : isBusy ? labels.busy : labels.free}
               className={cn(
                 "flex aspect-square items-center justify-center rounded-lg",
-                past && "text-muted-foreground/40",
+                past && "text-muted-foreground",
                 !past && isBusy && "bg-rose-100 text-rose-700 line-through",
                 !past && !isBusy && "bg-white font-medium ring-1 ring-border",
                 iso === today && "ring-2 ring-primary",

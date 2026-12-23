@@ -73,7 +73,7 @@ export function HostDashboard() {
       <div className="grid gap-4 sm:grid-cols-[2fr_3fr]">
         <section className="flex flex-col justify-between gap-4 rounded-3xl bg-primary p-6 text-primary-foreground shadow-sm">
           <div>
-            <p className="flex items-center gap-2 text-sm font-medium opacity-80">
+            <p className="flex items-center gap-2 text-sm font-medium">
               <InboxIcon className="size-4" aria-hidden />
               {t.requests}
             </p>
