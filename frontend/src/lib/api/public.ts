@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { type CatalogFilters, toApiQuery } from "@/lib/catalog-params";
 import { addDays, todayInTashkent } from "@/lib/dates";
+import type { ModelSummary } from "@/lib/promo";
 import { ApiError } from "./errors";
 import { api, unwrap } from "./server";
 import type { components } from "./schema";
@@ -54,6 +55,20 @@ export async function getNewestListings(limit: number): Promise<ListingCard[]> {
     );
     cacheLife("minutes");
     return page.items;
+  } catch {
+    cacheLife("seconds");
+    return [];
+  }
+}
+
+/** Bosh sahifa reklamasi: model bo'yicha faol e'lonlar soni va eng arzon narx (`GET /listings/models`). */
+export async function getModelSummary(): Promise<ModelSummary[]> {
+  "use cache";
+  cacheTag("listings");
+  try {
+    const rows = await unwrap(api.GET("/api/v1/listings/models"));
+    cacheLife("minutes");
+    return rows;
   } catch {
     cacheLife("seconds");
     return [];

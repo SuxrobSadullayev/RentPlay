@@ -662,6 +662,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/listings/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Model Summary
+         * @description Model bo'yicha xulosa (bosh sahifa reklamasi): "PlayStation 5 — kuniga X so'mdan, N ta e'lon".
+         *
+         *     `/{slug}` dan OLDIN e'lon qilingan: aks holda "models" so'zi slug deb tushunilardi.
+         *     E'lonsiz modellar ro'yxatda yo'q.
+         */
+        get: operations["model_summary_api_v1_listings_models_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/listings/{slug}": {
         parameters: {
             query?: never;
@@ -2986,6 +3009,17 @@ export interface components {
             /** Has More */
             has_more: boolean;
         };
+        /**
+         * ModelSummaryOut
+         * @description Bosh sahifadagi reklama slaydlari uchun: model bo'yicha faol e'lonlar soni va eng arzon kunlik narx.
+         */
+        ModelSummaryOut: {
+            console_model: components["schemas"]["ConsoleModel"];
+            /** Listings Count */
+            listings_count: number;
+            /** Min Daily Price */
+            min_daily_price: number;
+        };
         /** NotificationOut */
         NotificationOut: {
             /**
@@ -4822,6 +4856,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    model_summary_api_v1_listings_models_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelSummaryOut"][];
                 };
             };
         };

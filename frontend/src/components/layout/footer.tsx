@@ -57,10 +57,12 @@ export async function Footer() {
         ))}
       </div>
       <div className="border-t border-white/10">
-        <p className="mx-auto max-w-7xl px-4 py-5 text-xs text-white/50 sm:px-6">
-          © {dict.meta.siteName}. {dict.footer.rights}
-          <span className="float-right hidden sm:inline">{dict.footer.photoCredit}</span>
-        </p>
+        <div className="mx-auto flex max-w-7xl flex-col gap-1.5 px-4 py-5 text-xs text-white/50 sm:flex-row sm:justify-between sm:gap-6 sm:px-6">
+          <p>
+            © {dict.meta.siteName}. {dict.footer.rights} {dict.footer.trademark}
+          </p>
+          <p className="shrink-0">{dict.footer.photoCredit}</p>
+        </div>
       </div>
     </footer>
   );

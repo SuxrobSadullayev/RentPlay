@@ -1,8 +1,8 @@
 import { ArrowRightIcon, CalendarCheckIcon, ChevronRightIcon, Gamepad2Icon, PackageSearchIcon, SearchIcon } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import heroImage from "../../../public/hero/living-room-ps5.jpg";
 import { Suspense, type ReactNode } from "react";
+import { HeroCarousel, type HeroSlide } from "@/components/home/hero-carousel";
 import { HeroSearch } from "@/components/home/hero-search";
 import { EmptyState } from "@/components/empty-state";
 import { ListingCard } from "@/components/listings/listing-card";
@@ -12,7 +12,10 @@ import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/uz";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { localePath } from "@/i18n/paths";
-import { getCities, getNewestListings } from "@/lib/api/public";
+import { getCities, getModelSummary, getNewestListings } from "@/lib/api/public";
+import { catalogSearch } from "@/lib/catalog-params";
+import { formatUZS } from "@/lib/format";
+import { buildPromoSlides, PROMO_GROUPS, promoHref, type PromoSlide } from "@/lib/promo";
 import { cn } from "@/lib/utils";
 
 /** TZ 4.3: bosh sahifadagi kategoriyalar. Bosilganda katalog shu model bilan ochiladi. */
@@ -29,21 +32,29 @@ export default async function HomePage() {
     { icon: Gamepad2Icon, ...t.steps.play },
   ];
 
+  const heroContent = (
+    <>
+      <h1 className="max-w-3xl text-4xl leading-[1.08] font-extrabold drop-shadow-sm sm:text-6xl">{t.heroTitle}</h1>
+      <p className="max-w-xl text-base text-white/85 sm:text-lg">{t.heroSubtitle}</p>
+      <div className="mt-6 w-full">
+        {/* Backend ma'lumoti (shaharlar) kelguncha sahifa kutmaydi: o'rnida skeleton turadi. */}
+        <Suspense fallback={<Skeleton className="mx-auto h-[4.25rem] w-full max-w-4xl rounded-full bg-white/90" />}>
+          <HeroSearchWithCities locale={locale} dict={dict} />
+        </Suspense>
+      </div>
+    </>
+  );
+
   return (
     <>
-      {/* Hero (TZ 4.2): header ostidan boshlanadi (-mt-16), pastda oq fonga silliq o'tadi. */}
+      {/* Hero (TZ 4.2): header ostidan boshlanadi (-mt-16), fonda aylanuvchi PlayStation reklamasi. */}
       <section data-hero className="relative -mt-16 overflow-hidden pt-16">
-        <HeroBackdrop />
-        <div className="relative mx-auto flex max-w-5xl flex-col items-center gap-5 px-4 pt-20 pb-40 text-center text-white sm:min-h-[40rem] sm:pt-28 sm:pb-56">
-          <h1 className="max-w-3xl text-4xl leading-[1.08] font-extrabold drop-shadow-sm sm:text-6xl">{t.heroTitle}</h1>
-          <p className="max-w-xl text-base text-white/85 sm:text-lg">{t.heroSubtitle}</p>
-          <div className="mt-6 w-full">
-            {/* Backend ma'lumoti (shaharlar) kelguncha sahifa kutmaydi: o'rnida skeleton turadi. */}
-            <Suspense fallback={<Skeleton className="mx-auto h-[4.25rem] w-full max-w-4xl rounded-full bg-white/90" />}>
-              <HeroSearchWithCities locale={locale} dict={dict} />
-            </Suspense>
-          </div>
-        </div>
+        {/* Narxlar backend'dan kelguncha — xuddi shu hero, faqat narxsiz PS5 slaydi bilan. */}
+        <Suspense fallback={<HeroCarousel slides={[ps5Fallback(locale, dict)]} labels={t.promo}>{heroContent}</HeroCarousel>}>
+          <HeroWithPromo locale={locale} dict={dict}>
+            {heroContent}
+          </HeroWithPromo>
+        </Suspense>
       </section>
 
       <Section
@@ -154,19 +165,55 @@ function ListingGridSkeleton() {
 }
 
 /**
- * Hero foni: foto (Unsplash License, muallif — Samuel Regan-Asante: uyda PS5 o'ynayotgan odam) + ustida to'q ko'k qatlamlar,
- * shunda oq sarlavha va qidiruv paneli har qanday ekranda aniq o'qiladi. Pastda oq fonga silliq o'tadi.
- * `preload` — rasm sahifaning eng katta elementi (LCP), shuning uchun brauzer uni birinchi yuklaydi.
+ * Reklama slaydlari (jonli narx va e'lonlar soni bilan). Rasm faqat PS5 slaydida — litsenziyasi tekshirilgan foto
+ * (Unsplash License, muallif — Samuel Regan-Asante). Boshqa slaydlar rasmsiz: Sony logotipi yoki rasmiy
+ * reklama rasmlari ishlatilmaydi, model nomi esa faqat matnda (mahsulotni nomi bilan atash).
  */
-function HeroBackdrop() {
+async function HeroWithPromo({ locale, dict, children }: { locale: Locale; dict: Dictionary; children: ReactNode }) {
+  const summary = await getModelSummary();
+  const slides = buildPromoSlides(summary).map((slide) => toHeroSlide(slide, locale, dict));
   return (
-    <div aria-hidden className="absolute inset-0">
-      <Image src={heroImage} alt="" fill preload placeholder="blur" sizes="100vw" className="object-cover object-[50%_45%]" />
-      <div className="absolute inset-0 bg-gradient-to-b from-[#050d2b]/80 via-[#0a1f6e]/55 to-[#0d2a8a]/30" />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_50%_40%_at_50%_35%,rgba(5,13,43,0.5),transparent)]" />
-      <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-b from-transparent to-background" />
-    </div>
+    <HeroCarousel slides={slides} labels={dict.home.promo}>
+      {children}
+    </HeroCarousel>
   );
+}
+
+const SLIDE_LOOK: Record<PromoSlide["id"], Pick<HeroSlide, "image" | "tone">> = {
+  ps5: { image: heroImage, tone: "blue" },
+  ps5pro: { image: null, tone: "violet" },
+  ps4: { image: null, tone: "teal" },
+  host: { image: null, tone: "blue" },
+};
+
+function toHeroSlide(slide: PromoSlide, locale: Locale, dict: Dictionary): HeroSlide {
+  const t = dict.home.promo;
+  const href = localePath(locale, promoHref(slide));
+  if (slide.id === "host") {
+    const { title, text, cta } = t.slides.host;
+    return { id: slide.id, ...SLIDE_LOOK.host, title, text, price: null, count: null, cta: { label: cta, href } };
+  }
+  return {
+    id: slide.id,
+    ...SLIDE_LOOK[slide.id],
+    ...t.slides[slide.id],
+    price: t.priceFrom.replace("{price}", formatUZS(slide.minPrice, locale)),
+    count: t.count.replace("{count}", String(slide.count)),
+    cta: { label: t.see, href },
+  };
+}
+
+/** Yuklanish paytidagi va backend ishlamay qolgandagi slayd: narxsiz, PS5 katalogiga olib boradi. */
+function ps5Fallback(locale: Locale, dict: Dictionary): HeroSlide {
+  const models = PROMO_GROUPS.find((g) => g.id === "ps5")?.models ?? [];
+  return {
+    id: "ps5",
+    ...SLIDE_LOOK.ps5,
+    ...dict.home.promo.slides.ps5,
+    price: null,
+    count: null,
+    cta: { label: dict.home.promo.see, href: localePath(locale, `/catalog${catalogSearch({ console_model: [...models] })}`) },
+  };
 }
 
 function Section({

@@ -2143,6 +2143,32 @@
         }
       }
     },
+    "/api/v1/listings/models": {
+      "get": {
+        "tags": [
+          "listings"
+        ],
+        "summary": "Model Summary",
+        "description": "Model bo'yicha xulosa (bosh sahifa reklamasi): \"PlayStation 5 — kuniga X so'mdan, N ta e'lon\".\n\n`/{slug}` dan OLDIN e'lon qilingan: aks holda \"models\" so'zi slug deb tushunilardi.\nE'lonsiz modellar ro'yxatda yo'q.",
+        "operationId": "model_summary_api_v1_listings_models_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ModelSummaryOut"
+                  },
+                  "type": "array",
+                  "title": "Response Model Summary Api V1 Listings Models Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/listings/{slug}": {
       "get": {
         "tags": [
@@ -9166,6 +9192,29 @@
           "has_more"
         ],
         "title": "MessagesPage"
+      },
+      "ModelSummaryOut": {
+        "properties": {
+          "console_model": {
+            "$ref": "#/components/schemas/ConsoleModel"
+          },
+          "listings_count": {
+            "type": "integer",
+            "title": "Listings Count"
+          },
+          "min_daily_price": {
+            "type": "integer",
+            "title": "Min Daily Price"
+          }
+        },
+        "type": "object",
+        "required": [
+          "console_model",
+          "listings_count",
+          "min_daily_price"
+        ],
+        "title": "ModelSummaryOut",
+        "description": "Bosh sahifadagi reklama slaydlari uchun: model bo'yicha faol e'lonlar soni va eng arzon kunlik narx."
       },
       "NotificationOut": {
         "properties": {
