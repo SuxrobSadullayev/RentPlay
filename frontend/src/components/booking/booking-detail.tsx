@@ -8,6 +8,8 @@ import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { CheckRow } from "@/components/host/form-steps";
+import { BookingReviews } from "@/components/reviews/booking-reviews";
+import { UserRating } from "@/components/reviews/user-rating";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -252,6 +254,8 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
         </div>
       )}
 
+      {b.status === "COMPLETED" && viewer && <BookingReviews bookingId={bookingId} viewer={viewer} />}
+
       {hadDispute && viewer && <DisputeCard bookingId={bookingId} viewer={viewer} />}
 
       {withRecords && (
@@ -307,6 +311,12 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
           <p className="font-semibold">
             {other.user.first_name} {other.user.last_name_initial}
           </p>
+          {/* Host so'rovni tasdiqlashdan oldin ijarachi qanday ijarachi bo'lganini, ijarachi esa egasini ko'radi. */}
+          {viewer && (
+            <div className="mt-2">
+              <UserRating userId={other.user.id} role={viewer === "HOST" ? "RENTER" : "HOST"} />
+            </div>
+          )}
           <h3 className="mt-4 mb-2 text-sm font-semibold">{t.contacts}</h3>
           {b.contacts ? (
             <dl className="grid gap-2 text-sm">
