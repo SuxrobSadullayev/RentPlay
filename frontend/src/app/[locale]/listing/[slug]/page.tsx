@@ -7,6 +7,10 @@ import { Suspense, type ReactNode } from "react";
 import { AvailabilityCalendar } from "@/components/listing/availability-calendar";
 import { Gallery } from "@/components/listing/gallery";
 import { BookingWidget, type ViewerState } from "@/components/booking/booking-widget";
+import { ListingReviewsMore } from "@/components/reviews/listing-reviews-more";
+import { ReviewCard } from "@/components/reviews/review-card";
+import { Stars } from "@/components/reviews/stars";
+import { UserRating } from "@/components/reviews/user-rating";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/uz";
@@ -147,21 +151,31 @@ async function Listing({ params }: { params: Params }) {
             {!reviews || reviews.items.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t.noReviewsYet}</p>
             ) : (
-              <ul className="grid gap-5">
-                {reviews.items.map((r) => (
-                  <li key={r.id} className="grid gap-1.5 border-b pb-5 last:border-0 last:pb-0">
-                    <div className="flex items-center gap-3">
-                      <Avatar name={r.author.first_name} />
-                      <div>
-                        <p className="text-sm font-semibold">{r.author.first_name}</p>
-                        <p className="text-xs text-muted-foreground">{formatDate(r.created_at, locale)}</p>
-                      </div>
-                      <Stars value={r.rating} className="ml-auto" />
-                    </div>
-                    {r.comment && <p className="text-sm text-foreground/90">{r.comment}</p>}
-                  </li>
-                ))}
-              </ul>
+              <>
+                {reviews.summary.average != null && (
+                  <div className="mb-5 flex items-center gap-4 rounded-2xl bg-muted/50 px-4 py-3">
+                    <span className="text-3xl font-extrabold">{reviews.summary.average.toFixed(1)}</span>
+                    <span className="grid gap-0.5">
+                      <Stars
+                        value={reviews.summary.average}
+                        label={formatMessage(dict.reviews.starsLabel, { value: reviews.summary.average.toFixed(1) })}
+                        size="lg"
+                      />
+                      <span className="text-xs text-muted-foreground">
+                        {formatMessage(t.reviewsCount, { count: reviews.summary.count })}
+                      </span>
+                    </span>
+                  </div>
+                )}
+                <ul className="grid gap-5">
+                  {reviews.items.map((r) => (
+                    <li key={r.id} className="border-b pb-5 last:border-0 last:pb-0">
+                      <ReviewCard review={r} />
+                    </li>
+                  ))}
+                  <ListingReviewsMore listingId={listing.id} shown={reviews.items.length} total={reviews.total} />
+                </ul>
+              </>
             )}
           </Card>
         </div>
@@ -225,6 +239,10 @@ function HostCard({ listing, locale, dict }: { listing: ListingDetail; locale: L
           </p>
         </div>
       </div>
+      {/* TZ 6.3 "Reyting": ijarachilar host haqida yozgan sharhlar (barcha e'lonlari bo'yicha). */}
+      <div className="mt-3">
+        <UserRating userId={owner.id} role="HOST" />
+      </div>
       {owner.phone_verified && (
         <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
           <BadgeCheckIcon className="size-4" aria-hidden />
@@ -277,15 +295,6 @@ function Kit({ ok, label }: { ok: boolean; label: string }) {
   );
 }
 
-function Stars({ value, className }: { value: number; className?: string }) {
-  return (
-    <span className={`inline-flex gap-0.5 ${className ?? ""}`} aria-label={`${value} / 5`}>
-      {[1, 2, 3, 4, 5].map((i) => (
-        <StarIcon key={i} className={`size-4 ${i <= value ? "fill-amber-400 text-amber-400" : "text-slate-200"}`} aria-hidden />
-      ))}
-    </span>
-  );
-}
 
 function Avatar({ name, large }: { name: string; large?: boolean }) {
   return (

@@ -116,6 +116,11 @@ frontend/src/
   the thread page renders `data-chat-open` and the shell hides the list with `has-[...]` variants (no `useParams`
   outside Suspense). Notification texts: uz = backend text as is, ru = `notifications.types[type]` (party-neutral)
   with dates/days taken from the backend body, falling back to the backend text.
+- Reviews (F7, `lib/reviews.ts`, `components/reviews/`): `BookingReviews` on COMPLETED bookings, stage from
+  `reviewStage()` (write / waiting / done / missed) over `GET /bookings/{id}/reviews` — the backend hides `theirs`
+  during the blind period. `StarInput` = real radio inputs (keyboard, screen readers). `UserRating userId role`
+  (public `/users/{id}/reviews?role=`) on the booking page (other party) and the listing host card. Listing page:
+  first 10 reviews server-cached (`getListingReviews`), the rest via `ListingReviewsMore` in the browser.
 - Long info texts (FAQ, terms, privacy) live in `src/content/info.ts` and must match the real backend rules.
 - Base UI gotchas: `DropdownMenuLabel` must sit inside `DropdownMenuGroup` (runtime error #31).
 - Uzbek dates: browsers' ICU has no Uzbek month names — use `lib/dates.ts`, never raw `Intl` for `uz`.
@@ -270,8 +275,8 @@ locations, listings, catalog, availability, bookings, payments, handover/return,
   requirements-dev.txt = tests. NOT YET BUILT: no Docker on the dev machine — first deploy on a staging server.
 **Frontend:** F0 (foundation), F1 (auth, account page), F2 (catalog, listing page, FAQ/terms/privacy), F3 (booking
 widget, my bookings, booking page, Payme redirect), F4 (host panel, listing wizard, photos, calendar blocks), F5 (handover/return records, deposit
-status, disputes with evidence), F6 (chat with images/receipts/reports, notifications bell + page, realtime WebSocket)
-done — see docs/ROADMAP.md. **Next:** F7 reviews.
+status, disputes with evidence), F6 (chat with images/receipts/reports, notifications bell + page, realtime WebSocket),
+F7 (reviews on bookings, ratings on listing/host/renter) done — see docs/ROADMAP.md. **Next:** F8 admin panel.
 F9 note: nginx sends all of `/api/` to the backend today; with the frontend service it must route `/api/auth/*` and
 `/api/backend/*` to Next and keep `/api/v1/` on the backend.
 Other options: a staging deploy to verify the Docker setup, or the deferred backend items below. Still open from stage 10: cancellation after

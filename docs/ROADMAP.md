@@ -76,7 +76,8 @@ Tillar: `/uz/...` (asosiy) va `/ru/...` — o'z lug'atlarimiz (`src/i18n`), kutu
   - ⏳ Admin tomonidan nizoni ko'rib chiqish — F8
 - [x] **F6. Chat va bildirishnomalar** (TZ 13, 15) — `/messages` (suhbatlar ro'yxati + suhbat, telefonda bittadan), bron sahifasida "Chatga yozish"; xabar, rasm (izoh bilan), o'qildi belgilari (✓/✓✓), kun ajratgichlari, eski xabarlarni yuklash, to'lovgacha kontaktlar yashirilgani haqida izoh, shikoyat; yopilgan bron — faqat o'qish. Header: xabarlar va qo'ng'iroqcha (o'qilmaganlar soni, oxirgi bildirishnomalar), `/notifications` sahifasi; rus tilida bildirishnomalar `type` bo'yicha tarjima qilinadi
   - Real vaqt: bitta WebSocket butun sayt uchun (`/api/v1/ws`), kirish 60 soniyalik chipta bilan (`POST /auth/ws-ticket` — access token JavaScript'ga berilmaydi); hodisalar to'g'ridan-to'g'ri TanStack Query keshiga yoziladi; uzilsa qayta ulanadi (1→30 s) va o'tkazib yuborilganlarni REST'dan oladi, suhbat oynasi esa uzilish paytida 15 s da bir so'raydi
-- [ ] **F7. Sharhlar** (TZ 14)
+- [x] **F7. Sharhlar** (TZ 14) — bron sahifasida (faqat yakunlangan bron): yulduzcha baho (1–5) va ixtiyoriy izoh, ikki tomonlama yopiqlik izohi va muddat, "Sizning sharhingiz" / boshqa tomonning sharhi (ochilgach); boshqa tomon reytingi (host ijarachining, ijarachi egasining reytingini ko'radi, sharhlar ro'yxati bilan); e'lon sahifasida o'rtacha reyting, sharhlar va "Yana ko'rsatish", host kartasida host reytingi (TZ 6.3)
+  - ⏳ Admin moderatsiyasi (yashirish/qaytarish) — F8; ommaviy profil sahifasi TZ'da alohida talab qilinmagan
 - [ ] **F8. Admin paneli** (TZ 16)
 - [ ] **F9. Sifat** — Playwright e2e, CSP (nonce), accessibility, sitemap/robots, nginx'ga frontend servisi (`X-Forwarded-For $remote_addr` + `TRUST_PROXY_HEADERS=true`)
 
