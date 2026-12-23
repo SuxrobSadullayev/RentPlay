@@ -136,8 +136,12 @@ class AdminOperations:
 
     # ============================================================ chat shikoyatlari
 
-    async def message_reports(self, page: PageParams, resolved: bool | None) -> tuple[list, int]:
+    async def message_reports(self, page: PageParams, resolved: bool | None,
+                              sender_id: uuid.UUID | None = None) -> tuple[list, int]:
         query = select(MessageReport, Message).join(Message, Message.id == MessageReport.message_id)
+        if sender_id:
+            # Foydalanuvchi profilidagi "shikoyatlar tarixi" (TZ 16.2): uning xabarlariga tushgan shikoyatlar.
+            query = query.where(Message.sender_id == sender_id)
         if resolved is not None:
             query = query.where(MessageReport.resolved_at.is_not(None) if resolved
                                 else MessageReport.resolved_at.is_(None))

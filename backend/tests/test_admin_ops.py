@@ -197,3 +197,20 @@ def test_message_report_queue(client, host, renter, admin, listing):
     assert admin_get(client, admin, "/message-reports", resolved="false").json()["total"] == 0
     assert admin_get(client, admin, "/dashboard").json()["open_message_reports"] == 0
     assert sql("SELECT count(*) FROM audit_logs WHERE action = 'message_report.resolve'")[0][0] == 1
+
+
+def test_message_reports_filter_by_sender(client, sms, host, renter, admin, listing):
+    """Profildagi "shikoyatlar tarixi" (TZ 16.2): faqat shu foydalanuvchi yozgan xabarlarga tushganlari."""
+    b = book(client, renter, listing, 1, 2).json()
+    conv = client.post(f"{API}/conversations", json={"booking_id": b["id"]}, headers=renter["headers"]).json()
+    send = lambda user, body: client.post(f"{API}/conversations/{conv['id']}/messages", json={"body": body},
+                                          headers=user["headers"]).json()
+    renter_msg, host_msg = send(renter, "Ijarachi xabari"), send(host, "Host xabari")
+    client.post(f"{API}/messages/{renter_msg['id']}/report", json={"reason": "Haqorat"}, headers=host["headers"])
+    client.post(f"{API}/messages/{host_msg['id']}/report", json={"reason": "Spam"}, headers=renter["headers"])
+
+    about_renter = admin_get(client, admin, "/message-reports", sender_id=renter["id"]).json()
+    assert about_renter["total"] == 1 and about_renter["items"][0]["message_body"] == "Ijarachi xabari"
+    about_host = admin_get(client, admin, "/message-reports", sender_id=host["id"]).json()
+    assert [i["reason"] for i in about_host["items"]] == ["Spam"]
+    assert admin_get(client, admin, "/message-reports").json()["total"] == 2
