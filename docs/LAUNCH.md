@@ -15,7 +15,7 @@ bildirishnomalar, admin panel. Testlar: backend 412, frontend unit 137, e2e 42 (
 |---|---|
 | Pul oqimi | To'lovdan keyin bekor qilish yo'q (host kelmasa pul osilib qoladi); hostlarga to'lovni kuzatish yo'q |
 | Infratuzilma | Docker obrazlari hech qachon build qilinmagan, staging yo'q, Payme va Eskiz haqiqiy muhitda sinalmagan |
-| Xavfsizlik | SMS-pumping: OTP limiti faqat raqam bo'yicha — bitta skript Eskiz hisobini quritishi mumkin |
+| Xavfsizlik | OTP limiti faqat raqam bo'yicha (Telegram asosiy kanal bo'lgani uchun xavf kamaydi, lekin Eskiz yoqilsa SMS-pumping qaytadi) |
 | Huquqiy (TZ 29) | Yuridik shakl, oferta, shaxsiy ma'lumotlar talablari, Payme shartnomasi va fiskal chek |
 
 **Tavsiya:** `develop → main` relizini quyidagi P0 ishlar (0–4-bosqichlar) tugaguncha qoldirish. `main` = production,
@@ -38,7 +38,7 @@ Bular biznes qarorlari — Claude ularni o'zi tanlamaydi, lekin variantlar bilan
 | D4 | Ishga tushirish shahri (Toshkent tumanlari bazada bor; boshqa shaharlar — `locations/data.py`) | Kontent, marketing |
 | D5 | Qo'llab-quvvatlash: telefon, Telegram, ish vaqti | P0-6, footer |
 | D6 | Server va domen: O'zbekistondagi hosting (pastda, 4-bosqich), `rentplay.uz` | 2-bosqich |
-| D7 | Tashqi bildirishnoma kanali: SMS (har xabar pullik, har matn Eskiz'da tasdiqlanadi) yoki Telegram bot (bepul) | P0-4 |
+| D7 | ✅ **Qaror (2026-12-23): Telegram bot** (@rentplaygo_bot) — tasdiqlash kodlari ham, bron xabarnomalari ham. SMS (Eskiz) ixtiyoriy zaxira | P0-4 |
 
 ## 1. Kod: majburiy ishlar (P0)
 
@@ -46,8 +46,8 @@ Bular biznes qarorlari — Claude ularni o'zi tanlamaydi, lekin variantlar bilan
 |---|---|---|---|
 | P0-1 | **To'lovdan keyin bekor qilish (TZ 9.5).** Bron yaratilganda siyosat nusxasi saqlanadi; ijarachi / host bekor qilishi; host topshirmasa avtomatik → `REFUND_PENDING` → admin qaytaradi (mavjud "Qaytarildi deb belgilash"). FAQ va shartlar yangilanadi | Hozir `PAID` bron faqat host topshirsa yoki Payme tranzaksiyani bekor qilsa o'zgaradi. Host kelmasa, pul platformada osilib qoladi, ijarachi hech narsa qila olmaydi: `PAID`da nizo ochilmaydi | L |
 | P0-2 | **Hostga to'lovlar (TZ 10.4), qo'lda.** Ledger'dagi `HOST_PAYABLE` bo'yicha "kimga qancha qarzmiz"; admin to'lov yozuvi (summa, o'tkazma raqami, sana) ledger'ga yoziladi va audit qilinadi; host panelida "Daromad" bo'limi | Platforma hostlar pulini qabul qiladi, lekin uni kimga, qachon o'tkazganini kuzatadigan joy yo'q — buxgalteriya va nizolar uchun xavfli | L |
-| P0-3 | **SMS-pumping himoyasi.** `send-otp`ga IP bo'yicha limit (Redis, login kabi) + kunlik umumiy SMS chegarasi va admin'ga ogohlantirish | Limit faqat raqam bo'yicha (soatiga 5 ta): minglab turli raqamga so'rov yuborib SMS pulini quritish mumkin | S |
-| P0-4 | **Tashqi bildirishnomalar (minimal).** Yangi so'rov → host, tasdiqlandi → ijarachi, to'landi → host, nizo ochildi → ikkalasi. `notifications` jadvali allaqachon outbox — unga worker (scheduler ichida) qo'shiladi | Host 24 soat ichida javob berishi kerak. Saytga kirmasa so'rovdan bexabar qoladi → bronlar muddati o'tadi | M |
+| P0-3 | **OTP so'rovlariga IP limiti.** `send-otp`ga IP bo'yicha limit (Redis, login kabi); Eskiz yoqilsa — kunlik umumiy SMS chegarasi va admin'ga ogohlantirish | Telegram'da bot faqat raqamini o'zi ulagan odamga yozadi, ulanmagan raqamga hech narsa ketmaydi — pul sarflanmaydi. Lekin limit faqat raqam bo'yicha (soatiga 5 ta), Eskiz yoqilsa minglab raqamga SMS yuborib pulni quritish mumkin | S |
+| P0-4 | ✅ **Bajarildi (2026-12-23): Telegram bot.** `telegram` servisi (`python -m app.cli telegram-bot`): raqamni «Raqamni yuborish» tugmasi bilan ulash, tasdiqlash kodlari, `notifications` outbox'idagi barcha xabarnomalar botga (bir marta, bloklasa — uziladi). Qolgani: production'dan oldin tokenni BotFather'da `/revoke` qilib yangilash | Host 24 soat ichida javob berishi kerak. Saytga kirmasa so'rovdan bexabar qoladi → bronlar muddati o'tadi | M |
 | P0-5 | **Payme fiskal ma'lumotlari** — `CheckPerformTransaction` javobida `detail` (MXIK kodi, birlik, QQS) | Soliq talablari uchun kerak bo'lishi mumkin; Payme bilan shartnomada aniqlanadi. Kodlar D1'dan keyin ma'lum bo'ladi | S |
 | P0-6 | **Kontakt va "Biz haqimizda" sahifalari**, footer'da operator ma'lumotlari (nomi, STIR, manzil, telefon) | Iste'molchilar huquqi; Payme ham saytda oferta, narxlar, qaytarish tartibi va kontaktlar bo'lishini talab qiladi | S |
 | P0-7 | **Hisobni o'chirish so'rovi** (shaxsiy ma'lumotlar subyektining huquqi). Faol bron yoki qarzdorlik bo'lsa — rad etiladi | Shaxsiy ma'lumotlar qonuni; maxfiylik siyosatida va'da qilinadi | M |
@@ -58,7 +58,7 @@ Bular biznes qarorlari — Claude ularni o'zi tanlamaydi, lekin variantlar bilan
 |---|---|---|
 | I-1 | Server va domen (D6), DNS | Kamida 2 vCPU / 4 GB RAM / 60 GB disk (Postgres, Redis, api×2, web, nginx) |
 | I-2 | **Docker obrazlarini build qilish va staging'da ishga tushirish** | Shu paytgacha hech qachon build qilinmagan (dev kompyuterda Docker yo'q). Staging = alohida subdomen, sandbox to'lov, test foydalanuvchilar (TZ 24) |
-| I-3 | **Eskiz:** akkaunt, jo'natuvchi nomi, OTP va bildirishnoma matnlarini tasdiqlatish | Tasdiqlash bir necha kun oladi — erta boshlash. Production sozlamasi Eskiz'siz ishga tushmaydi |
+| I-3 | **Telegram bot** production tokeni (BotFather `/revoke` → yangi token, `.env.production`), staging uchun alohida bot. **Eskiz** — ixtiyoriy: Telegram'siz foydalanuvchilar uchun kerak bo'lsa | Production sozlamasi Telegram bot yoki Eskiz'siz ishga tushmaydi. Eskiz shablonini tasdiqlatish bir necha kun oladi |
 | I-4 | **Payme:** merchant kabineti, sandbox'da to'liq sinov (Payme o'z test ssenariylarini o'tkazadi), keyin production kaliti | Hozirgacha Payme so'rovlari faqat lokal simulyatsiya qilingan |
 | I-5 | TLS (certbot) + yangilash cron'i | `DEPLOY.md` 3-bo'lim |
 | I-6 | **Backup:** kunlik `pg_dump` + media, **boshqa joyga** nusxa, qayta tiklashni sinash | `DEPLOY.md` 7-bo'lim; tiklash sinalmagan backup — backup emas |
@@ -116,7 +116,7 @@ Bular biznes qarorlari — Claude ularni o'zi tanlamaydi, lekin variantlar bilan
 - Analytics (TZ 26 KPI) — cookie roziligi bilan.
 - E'longa shikoyat qilish (TZ 16.3).
 - Komissiyani bazadan sozlash.
-- Ikkinchi bildirishnoma kanali (D7'da tanlanmagani).
+- SMS kanali (Eskiz) — Telegram'i yo'q foydalanuvchilar uchun, agar kerak bo'lsa (kod tayyor: `SMS_PROVIDER=eskiz`).
 
 **P2 — v2 (TZ 27):**
 - To'lov va saqlash: Click; S3.

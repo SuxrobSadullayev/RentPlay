@@ -28,6 +28,10 @@ class SendOtpIn(BaseModel):
 class SendOtpOut(BaseModel):
     expires_in: int  # soniya
     resend_in: int  # qancha soniyadan keyin qayta so'rash mumkin
+    # telegram — kod botga yuborildi; sms — SMS; telegram_link — raqam botga ulanmagan: `telegram_url`ni ochib,
+    # botda «Raqamni yuborish» bosilsa, kod o'sha yerga keladi.
+    channel: Literal["telegram", "sms", "telegram_link"]
+    telegram_url: str | None = None
 
 
 class RegisterIn(BaseModel):

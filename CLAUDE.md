@@ -175,6 +175,11 @@ frontend/src/
   as a CSP violation. Base UI `Checkbox` gives its `id` to the hidden input, so the visible checkbox needs
   `aria-labelledby` (see `CheckRow`).
 - Long info texts (FAQ, terms, privacy) live in `src/content/info.ts` and must match the real backend rules.
+- Telegram (`lib/telegram.ts`, `components/auth/delivery-note.tsx`, `components/account/telegram-card.tsx`): `send-otp`
+  returns `channel` (telegram | sms | telegram_link) + `telegram_url`; `OtpStep` shows where the code went and keeps the
+  latest reply (a resend after linking switches to telegram). Bot links are rendered only if `telegramBotName()` accepts
+  them (`https://t.me/<name>` exactly). Account card: status via `GET /users/me/telegram` (refetch on window focus — the
+  link happens inside Telegram), hidden when the bot is not configured; disconnect = DELETE.
 - Base UI gotchas: `DropdownMenuLabel` must sit inside `DropdownMenuGroup` (runtime error #31).
 - Uzbek dates: browsers' ICU has no Uzbek month names — use `lib/dates.ts`, never raw `Intl` for `uz`.
 
@@ -219,10 +224,10 @@ frontend/src/
 `docker compose up -d` (Postgres on port 5433). Without Docker, use `./scripts/db.sh start`.
 Then `cd backend`, activate the venv, `alembic upgrade head`, `python -m app.cli seed-locations`, and `uvicorn app.main:app --reload`. Full guide: `docs/SETUP.md`.
 
-## Status (2026-12-22)
+## Status (2026-12-23)
 
 Done: stages 0–15 (foundation, DB, auth with OTP/JWT/rotating refresh sessions, users/roles/admin/audit log,
-locations, listings, catalog, availability, bookings, payments, handover/return, messaging, reviews, disputes, notifications, admin API, security/Docker), admin conflict-of-interest guard. 412 tests.
+locations, listings, catalog, availability, bookings, payments, handover/return, messaging, reviews, disputes, notifications, admin API, security/Docker), admin conflict-of-interest guard, Telegram bot (OTP + notifications). 431 tests.
 - Listings: status machine DRAFT → PENDING_MODERATION → ACTIVE/REJECTED, PAUSED, ARCHIVED (soft delete);
   admin moderation `/admin/listings` (approve/reject with reason, audit log). Content edits or a new image on an
   ACTIVE/PAUSED listing send it back to moderation; price/terms edits and image reordering don't.
@@ -296,7 +301,7 @@ locations, listings, catalog, availability, bookings, payments, handover/return,
   then `resolve`: booking → COMPLETED (completed_at = now, reviews open) or REFUND_PENDING; deposit → RELEASE_PENDING
   or CLAIMED (awarded ≤ deposit). `dispute_events` = decision history; audit log too. Evidence photos → private in prod.
 - Notifications (`modules/notifications`, TZ 15): in-app `notifications` table written in the SAME transaction as the
-  change (outbox: SMS/Telegram/email workers read it later). Booking notifications come from `_transition()` and
+  change (outbox: the Telegram worker reads it, see below). Booking notifications come from `_transition()` and
   `create()` via `TEMPLATES[status]`; the actor is never notified. Reminders (start tomorrow, return today, late —
   daily) in `send_reminders`, idempotent via UNIQUE `dedupe_key`. Pushed over the chat WebSocket
   (`{"type":"notification"}`) from a SQLAlchemy `after_commit` hook; `after_rollback` drops pending pushes (matters for
@@ -320,12 +325,27 @@ locations, listings, catalog, availability, bookings, payments, handover/return,
   The client IP is `request.client.host` — never trust X-Forwarded-For in code; uvicorn `--proxy-headers` + nginx
   overwriting the header give the real IP.
 - SMS: `SMS_PROVIDER=console|eskiz`; `EskizSmsSender` (token cached, one re-login on 401, errors → 503, never logs
-  phone or code). Eskiz needs an approved template matching the OTP text.
-- `Settings._production_is_safe`: production refuses to start without Redis, Eskiz, real Payme, https URLs, non-local
+  phone or code). Eskiz needs an approved template matching `auth/otp.py` `SMS_TEXT`. Optional since Telegram.
+- Telegram bot (`modules/telegram`, owner decision D7, 2026-12-23): OTP codes AND notifications go to the bot
+  (`TELEGRAM_BOT_TOKEN` + `TELEGRAM_BOT_USERNAME`; the token is a secret — never commit, log or echo it; the httpx logger
+  is silenced because the token is in the URL). A phone is linked only via the bot's request_contact button with
+  `contact.user_id == from.id` (proof of ownership; forwarded contacts refused) → `telegram_links` (phone UNIQUE,
+  chat_id UNIQUE, relinking moves both). OTP channel (`AuthService._deliver_otp`): linked → Telegram; else SMS if Eskiz
+  is configured or there is no bot; else `telegram_link` (NOTHING is sent — `send-otp` returns `telegram_url`, the site
+  shows "open the bot", and sharing the contact issues a FRESH code for the latest pending purpose, because codes are
+  stored only as hashes). Dev/test with the console provider also prints that code; production never logs it.
+  403 from Telegram = user blocked the bot → link deleted. Other Telegram errors on OTP → 503 OTP_UNAVAILABLE.
+  Worker `python -m app.cli telegram-bot` (compose service `telegram`, EXACTLY ONE instance: long polling, no webhook,
+  no inbound port): getUpdates loop + outbox loop every 3 s. Outbox claim = `FOR UPDATE SKIP LOCKED`, set
+  `notifications.telegram_sent_at`, commit, then send (at-most-once; transient errors reset it to NULL). Only
+  notifications created after `linked_at` and within 24 h are sent. Text is HTML-escaped; https links get an inline
+  button, http (local) links go in the text. `GET/DELETE /users/me/telegram` for the account page.
+  Tests: `FakeTelegram` via `app.dependency_overrides[get_telegram]` (`tests/test_telegram.py`).
+- `Settings._production_is_safe`: production refuses to start without Redis, an OTP channel (Telegram bot or Eskiz), real Payme, https URLs, non-local
   CORS/DB. Alembic `fileConfig(disable_existing_loggers=False)` — otherwise in-process migrations silence app loggers.
 - Deploy: `backend/Dockerfile` (multi-stage, non-root), `frontend/Dockerfile` (Next `output: "standalone"`, non-root,
   build arg SITE_URL), `docker-compose.prod.yml` (postgres, redis, migrate one-shot, api 2 workers, scheduler running
-  `cli tick` every 5 min, web = Next.js with API_ORIGIN=http://api:8000 + TRUST_PROXY_HEADERS=true, nginx),
+  `cli tick` every 5 min, telegram = the bot worker (one instance), web = Next.js with API_ORIGIN=http://api:8000 + TRUST_PROXY_HEADERS=true, nginx),
   `infra/nginx/nginx.conf` (TLS, 90m body; `/api/v1/` + WebSocket → api, everything else incl. the BFF `/api/auth/*`
   and `/api/backend/*` → web with `proxy_buffering off` for streaming and HSTS; /media/listings only from disk),
   `.env.production.example`, `docs/DEPLOY.md`. requirements.txt = production only,
@@ -339,17 +359,16 @@ service + nginx routing), F9c (accessibility), F9d (Playwright e2e) — all fron
 **Next: `docs/LAUNCH.md`** — the production-readiness plan (2026-12-23). NOT release-ready yet; do not propose
 develop → main before its P0 code items, staging/infra, QA and legal steps are done. P0 code: cancellation after
 payment with a policy snapshot (TZ 9.5; today a PAID booking only moves on host handover or a Payme cancel, so a host
-no-show leaves the money stuck), manual host payouts over `HOST_PAYABLE` (TZ 10.4), per-IP + daily-total OTP limits
-(SMS pumping), an outbox worker for SMS/Telegram booking notifications, Payme fiscal `detail`, contact/about pages,
-account deletion. Business numbers (refund %, payout timing, legal form) are the owner's decisions (LAUNCH.md §0).
+no-show leaves the money stuck), manual host payouts over `HOST_PAYABLE` (TZ 10.4), per-IP OTP limit (+ a daily SMS
+cap if Eskiz is enabled), Payme fiscal `detail`, contact/about pages, account deletion. Done: Telegram bot (P0-4, D7). Business numbers (refund %, payout timing, legal form) are the owner's decisions (LAUNCH.md §0).
 
 Locations reference data lives in `app/modules/locations/data.py`; load it with `python -m app.cli seed-locations`
 (idempotent, never deletes, keeps `is_active`). Tests that need it use the `seeded` fixture pattern in `tests/test_locations.py`.
 
 Open items:
-- In dev, OTP codes print to the uvicorn console as `[DEV SMS]`.
+- In dev, OTP codes print to the uvicorn console as `[DEV SMS]` (also for phones not yet linked to the bot).
 - Host identity verification (`verification_requests`): reuse `Storage` with a private prefix (signed URLs already work).
-- S3 storage, ARQ queue for SMS/Telegram/email notifications, monitoring (Sentry), commission settings in DB, CMS.
+- S3 storage, email notifications, monitoring (Sentry), commission settings in DB, CMS.
 - Early return should release the remaining busy days.
 - The pip-based `pgserver` Postgres has no contrib extensions (btree_gist, pg_trgm). Don't design features that require them
   unless the owner sets up Docker on every machine.

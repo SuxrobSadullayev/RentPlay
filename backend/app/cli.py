@@ -17,11 +17,16 @@ Joylashuvlar ma'lumotnomasini (viloyat/shahar/tuman) bazaga yozish:
 
 Bu buyruqni har deploy'da ishga tushirish xavfsiz: mavjud qatorlar
 yangilanadi, yangilari qo'shiladi, hech narsa o'chirilmaydi.
+
+Telegram bot (raqamni ulash, kodlar va xabarnomalar; bitta nusxada, to'xtovsiz ishlaydi):
+
+    python -m app.cli telegram-bot
 """
 
 import argparse
 import asyncio
 import getpass
+import logging
 import sys
 from datetime import UTC, datetime
 
@@ -82,6 +87,7 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("seed-locations", help="Viloyat/shahar/tuman ma'lumotnomasini yozish")
     sub.add_parser("expire-bookings", help="Muddati o'tgan bronlarni yopish")
     sub.add_parser("tick", help="Barcha davriy ishlar: muddatlar, sharhlarni ochish, eslatmalar (cron: har 5 daqiqada)")
+    sub.add_parser("telegram-bot", help="Telegram bot: raqamni ulash, kodlar va xabarnomalar (bitta nusxada ishlaydi)")
     args = parser.parse_args(argv)
 
     if args.command == "create-superadmin":
@@ -98,6 +104,11 @@ def main(argv: list[str] | None = None) -> None:
         print(f"Yopildi: {asyncio.run(_expire_bookings())} ta bron")
     elif args.command == "tick":
         print(", ".join(f"{k}={v}" for k, v in asyncio.run(_tick()).items()))
+    elif args.command == "telegram-bot":
+        from app.modules.telegram.worker import run
+
+        logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+        asyncio.run(run())
 
 
 async def _expire_bookings() -> int:

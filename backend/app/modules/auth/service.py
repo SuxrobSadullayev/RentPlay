@@ -10,9 +10,11 @@ hammasi saqlanadi, yoki hech narsa (tranzaksiya).
 """
 
 import hmac
+import logging
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
@@ -24,7 +26,10 @@ from app.core.exceptions import AppError, Conflict, Forbidden, NotAuthenticated,
 from app.core.ratelimit import get_rate_limiter
 from app.core.sms import SmsSender
 from app.modules.auth.models import AuthSession, OtpCode, OtpPurpose
+from app.modules.auth.otp import SMS_TEXT, issue_otp
 from app.modules.auth.schemas import RegisterIn, TokenPair
+from app.modules.telegram.client import TelegramClient, TelegramError
+from app.modules.telegram.service import TelegramService, bot_url
 from app.modules.users.models import Role, User, UserRole
 
 
@@ -36,19 +41,40 @@ class ClientInfo:
     ip_address: str | None = None
 
 
+logger = logging.getLogger("rentplay.auth")
+
+
 def _now() -> datetime:
     return datetime.now(UTC)
 
 
+OtpChannel = Literal["telegram", "sms", "telegram_link"]
+
+
+@dataclass
+class OtpSent:
+    expires_in: int
+    resend_in: int
+    channel: OtpChannel  # telegram — botga ketdi; sms; telegram_link — avval botni ochib raqamni yuborish kerak
+    telegram_url: str | None
+
+
+class OtpUnavailable(AppError):
+    status_code = 503
+    code = "OTP_UNAVAILABLE"
+
+
 class AuthService:
-    def __init__(self, session: AsyncSession, settings: Settings, sms: SmsSender):
+    def __init__(self, session: AsyncSession, settings: Settings, sms: SmsSender,
+                 telegram: TelegramClient | None = None):
         self.db = session
         self.settings = settings
         self.sms = sms
+        self.telegram = telegram
 
     # ------------------------------------------------------------------ OTP
 
-    async def send_otp(self, phone: str, purpose: OtpPurpose) -> tuple[int, int]:
+    async def send_otp(self, phone: str, purpose: OtpPurpose) -> OtpSent:
         user = await self._get_user_by_phone(phone)
         if purpose == OtpPurpose.REGISTER and user:
             raise Conflict("Bu raqam allaqachon ro'yxatdan o'tgan", code="PHONE_ALREADY_REGISTERED")
@@ -57,26 +83,38 @@ class AuthService:
 
         await self._check_otp_rate_limit(phone, purpose)
 
-        # Oldingi ishlatilmagan kodlarni bekor qilamiz: faqat oxirgisi ishlaydi.
-        await self.db.execute(
-            update(OtpCode)
-            .where(OtpCode.phone == phone, OtpCode.purpose == purpose, OtpCode.consumed_at.is_(None))
-            .values(consumed_at=_now())
+        code = await issue_otp(self.db, self.settings, phone, purpose)
+        await self.db.commit()
+        # Kod commit'dan KEYIN yuboriladi: bazada saqlanmagan kod foydalanuvchiga ketmasligi kerak.
+        channel = await self._deliver_otp(phone, code)
+        return OtpSent(
+            expires_in=self.settings.otp_ttl_minutes * 60,
+            resend_in=self.settings.otp_resend_seconds,
+            channel=channel,
+            telegram_url=bot_url(self.telegram) if self.telegram and channel != "sms" else None,
         )
 
-        code = security.generate_otp(self.settings.otp_length)
-        self.db.add(
-            OtpCode(
-                phone=phone,
-                purpose=purpose,
-                code_hash=security.hash_token(code),
-                expires_at=_now() + timedelta(minutes=self.settings.otp_ttl_minutes),
-            )
-        )
-        await self.db.commit()
-        # SMS commit'dan keyin: kod bazada saqlanmasdan foydalanuvchiga ketmasligi kerak.
-        await self.sms.send(phone, f"RentPlay tasdiqlash kodi: {code}. Hech kimga bermang!")
-        return self.settings.otp_ttl_minutes * 60, self.settings.otp_resend_seconds
+    async def _deliver_otp(self, phone: str, code: str) -> OtpChannel:
+        """Kanal: ulangan Telegram → SMS (Eskiz sozlangan yoki bot o'chiq bo'lsa) → "botni oching" havolasi.
+
+        Raqam botga hali ulanmagan bo'lsa, kod hech qayerga ketmaydi: foydalanuvchi botda raqamini yuborgach, bot
+        YANGI kod jo'natadi (`TelegramService._on_contact`). Shuning uchun ulanmagan raqamga so'rov SMS puli sarflamaydi.
+        """
+        if self.telegram is not None:
+            try:
+                if await TelegramService(self.db, self.settings, self.telegram).deliver_otp(phone, code):
+                    return "telegram"
+            except TelegramError as e:
+                logger.warning("Telegram'ga kod yuborilmadi (%s)", e.status)
+                if self.settings.sms_provider != "eskiz":
+                    raise OtpUnavailable("Kodni yuborib bo'lmadi. Birozdan keyin qayta urinib ko'ring") from None
+        if self.telegram is None or self.settings.sms_provider == "eskiz":
+            await self.sms.send(phone, SMS_TEXT.format(code=code))
+            return "sms"
+        if self.settings.app_env in ("development", "test") and self.settings.sms_provider == "console":
+            # Faqat development: kod terminalga ham chiqadi (botni ulamasdan sinash uchun). Production log'ga — hech qachon.
+            await self.sms.send(phone, SMS_TEXT.format(code=code))
+        return "telegram_link"
 
     async def _check_otp_rate_limit(self, phone: str, purpose: OtpPurpose) -> None:
         """TZ 7.4: OTP qayta yuborish limiti. SMS pullik va spam uchun ishlatilishi mumkin."""

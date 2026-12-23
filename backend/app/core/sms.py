@@ -7,7 +7,7 @@ Testlarda soxta sender qo'yiladi va yuborilgan kodni test o'zi o'qiydi.
 
 Eskiz bo'yicha muhim (TZ 7.4):
 - Matn Eskiz kabinetida TASDIQLANGAN shablonga mos bo'lishi kerak, aks holda SMS ketmaydi.
-  OTP matni shu faylda emas, auth/service.py'da — shablonni o'zgartirsangiz, ikkalasini birga.
+  OTP matni shu faylda emas, auth/otp.py'da (SMS_TEXT) — shablonni o'zgartirsangiz, ikkalasini birga.
 - API'ning aniq yo'llari va maydonlari Eskiz hujjatiga qarab tekshirilsin (https://documenter.getpostman.com/view/663428/RzfmES4z).
 """
 

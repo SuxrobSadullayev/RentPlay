@@ -47,7 +47,9 @@ Har bir bosqich: **tushuncha → kod → test → commit**.
 - [x] **12. Messaging** — chat (WebSocket): bron bo'yicha suhbat, kontaktlarni yashirish, o'qilgan holati, spam cheklovi, rasm, shikoyat, admin audit
   - ⏳ Redis Pub/Sub (bir nechta worker uchun) va logout'da ochiq WebSocket'ni yopish — 15-bosqich
 - [x] **13. Reviews, Disputes, Notifications** — ikki tomonlama yopiq sharhlar va reyting, nizolar (dalil, admin qarori, depozit), sayt ichidagi bildirishnomalar + eslatmalar, `cli tick`
-  - ⏳ SMS / Telegram / email kanallari (ARQ navbati) — 15-bosqich
+  - ✅ Telegram bot (2026-12-23): raqamni botda «Raqamni yuborish» bilan ulash; tasdiqlash kodlari va barcha
+    xabarnomalar botga (`telegram` servisi, `notifications` = outbox, `telegram_sent_at`)
+  - ⏳ email kanali
   - ⏳ Pulni haqiqatan qaytarish (REFUND_PENDING → REFUNDED) — 14-bosqich (admin qo'lda)
 - [x] **14. Admin API, audit log** — dashboard (ledger bo'yicha), bronlar, to'lovlar (provayder almashinuvi bilan), qo'lda pul qaytarish, e'lonni yashirish, chat shikoyatlari navbati
   - ⏳ Komissiyani bazadan sozlash, CMS (banner, FAQ) — keyinroq
@@ -95,8 +97,8 @@ Tillar: `/uz/...` (asosiy) va `/ru/...` — o'z lug'atlarimiz (`src/i18n`), kutu
 ## Production'ga chiqish
 
 Barcha bosqichlar (backend 0–15, frontend F0–F9) bajarildi, lekin haqiqiy foydalanuvchilar va pul uchun hali majburiy
-ishlar bor: to'lovdan keyin bekor qilish, hostga to'lovlar, SMS-pumping himoyasi, tashqi bildirishnomalar, staging,
-Payme/Eskiz, backup/monitoring, huquqiy talablar. To'liq ro'yxat, ustuvorlik va tartib — **`docs/LAUNCH.md`**.
+ishlar bor: to'lovdan keyin bekor qilish, hostga to'lovlar, OTP IP limiti, staging, Payme, backup/monitoring,
+huquqiy talablar (Telegram bildirishnomalari tayyor). To'liq ro'yxat, ustuvorlik va tartib — **`docs/LAUNCH.md`**.
 
 ## Ishga tushirish
 

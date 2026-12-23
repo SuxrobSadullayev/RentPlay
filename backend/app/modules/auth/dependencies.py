@@ -21,6 +21,7 @@ from app.core.security import decode_token
 from app.core.sms import SmsSender, get_sms_sender
 from app.modules.auth.models import AuthSession
 from app.modules.auth.service import AuthService
+from app.modules.telegram.client import TelegramClient, get_telegram
 from app.modules.users.models import Role, User
 
 DbSession = Annotated[AsyncSession, Depends(get_session)]
@@ -31,10 +32,12 @@ _bearer = HTTPBearer(auto_error=False)
 
 
 def get_auth_service(
-    db: DbSession, sms: Annotated[SmsSender, Depends(get_sms_sender)]
+    db: DbSession,
+    sms: Annotated[SmsSender, Depends(get_sms_sender)],
+    telegram: Annotated[TelegramClient | None, Depends(get_telegram)],
 ) -> AuthService:
-    # SMS sender ham dependency: testlarda uni soxtasiga almashtirish oson.
-    return AuthService(db, get_settings(), sms)
+    # SMS sender va Telegram klienti ham dependency: testlarda ularni soxtasiga almashtirish oson.
+    return AuthService(db, get_settings(), sms, telegram)
 
 
 @dataclass

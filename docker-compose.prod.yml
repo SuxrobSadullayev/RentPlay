@@ -64,6 +64,16 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  # Telegram bot: raqamni ulash, kodlar va xabarnomalar. Long polling — FAQAT BITTA nusxa (Telegram talabi).
+  telegram:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env.production
+    command: ["python", "-m", "app.cli", "telegram-bot"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
   # Sayt (Next.js). Backend'ga ichki tarmoq orqali murojaat qiladi; tashqaridan faqat nginx orqali.
   web:
     build:

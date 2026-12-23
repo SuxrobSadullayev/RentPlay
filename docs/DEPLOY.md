@@ -14,6 +14,7 @@ Internet ──► nginx (80/443) ─┬─ /api/v1/*, /api/v1/ws ──► api 
                              │   sahifalar, /_next/static, robots.txt, sitemap.xml, BFF: /api/auth/*, /api/backend/*
                              └─ /media/listings ── diskdan (umumiy media volume)
              scheduler: har 5 daqiqada `python -m app.cli tick`
+             telegram:  `python -m app.cli telegram-bot` (bitta nusxa) ──► api.telegram.org (faqat chiquvchi)
              migrate:   har deploy'da `alembic upgrade head` (bir martalik)
 ```
 
@@ -41,7 +42,7 @@ nano .env.production       # HAR BIR bo'sh qiymatni to'ldiring
 chmod 600 .env.production  # faqat egasi o'qiydi
 ```
 
-Ilova to'liq bo'lmagan production sozlamalari bilan **ishga tushmaydi**: Redis, Eskiz, Payme, https manzillar shart
+Ilova to'liq bo'lmagan production sozlamalari bilan **ishga tushmaydi**: Redis, Telegram bot (yoki Eskiz), Payme, https manzillar shart
 (`app/core/config.py`, `_production_is_safe`). Xato matni nima yetishmayotganini aytadi.
 
 ## 3. TLS sertifikat (bir marta)
@@ -77,8 +78,14 @@ docker compose -f docker-compose.prod.yml exec api python -m app.cli create-supe
 
 - **Payme** (biznes kabinet): endpoint manzili `https://rentplay.uz/api/v1/payments/payme`. Avval sandbox'da
   (`PAYME_CHECKOUT_URL=https://checkout.test.paycom.uz`, staging serverda) Payme testlaridan o'ting, keyin production kalit.
-- **Eskiz**: kabinetda SMS shablonini tasdiqlating. Matn `app/modules/auth/service.py` dagi OTP matniga aynan mos
-  bo'lishi kerak, aks holda SMS ketmaydi.
+- **Telegram bot** (asosiy kanal: tasdiqlash kodlari va bron xabarnomalari): @BotFather → bot yarating, tokenni
+  `TELEGRAM_BOT_TOKEN`ga, bot nomini (@siz) `TELEGRAM_BOT_USERNAME`ga yozing. Token chatda yoki boshqa joyda ko'ringan
+  bo'lsa, production'dan oldin BotFather'da `/revoke` bilan yangisini oling. Bot webhook'siz (long polling) ishlaydi —
+  serverga kiruvchi port kerak emas, faqat `api.telegram.org`ga chiquvchi ulanish. `telegram` servisini hech qachon
+  ikki nusxada ishga tushirmang (Telegram ikkinchisiga 409 qaytaradi).
+- **Eskiz** (ixtiyoriy): kabinetda SMS shablonini tasdiqlating. Matn `app/modules/auth/otp.py` dagi `SMS_TEXT`ga aynan
+  mos bo'lishi kerak, aks holda SMS ketmaydi. `SMS_PROVIDER=eskiz` bo'lsa, botga ulanmagan raqamlarga kod SMS bilan
+  ketadi; bo'lmasa — foydalanuvchiga botni ochish havolasi ko'rsatiladi.
 
 ## 6. Yangilash (har deploy)
 
@@ -107,10 +114,11 @@ Zaxirani **boshqa** joyga ham ko'chiring va oyiga bir marta qayta tiklashni sina
 docker compose -f docker-compose.prod.yml logs -f api        # API
 docker compose -f docker-compose.prod.yml logs -f web        # sayt (Next.js)
 docker compose -f docker-compose.prod.yml logs -f scheduler  # davriy ishlar
+docker compose -f docker-compose.prod.yml logs -f telegram   # Telegram bot
 ```
 
 ## Keyinroq (MVP'dan keyin)
 
 - Rasmlar uchun S3 (`core/storage.py` ga `S3Storage`; yopiq fayllar — presigned URL).
-- SMS/Telegram/email bildirishnomalari uchun navbat (ARQ) — `notifications` jadvali allaqachon outbox.
+- Email bildirishnomalari (Telegram bot tayyor: `notifications` jadvali outbox, `telegram` servisi jo'natadi).
 - Monitoring (xatolar uchun Sentry, server uchun uptime tekshiruvi).
