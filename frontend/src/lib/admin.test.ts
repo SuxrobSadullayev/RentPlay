@@ -14,6 +14,13 @@ import {
   statusBlockReason,
   USER_STATUSES,
   isUuid,
+  dateParam,
+  canMarkRefunded,
+  disputeStatuses,
+  disputeActions,
+  resolveProblems,
+  resolvePayload,
+  type ResolveForm,
 } from "./admin";
 
 const admin = { id: "a", roles: ["RENTER", "ADMIN"] };
@@ -143,5 +150,67 @@ describe("isUuid", () => {
     expect(isUuid("../admin")).toBe(false);
     expect(isUuid(null)).toBe(false);
     expect(isUuid(undefined)).toBe(false);
+  });
+});
+
+describe("dateParam", () => {
+  it("faqat haqiqiy YYYY-MM-DD", () => {
+    expect(dateParam("2026-12-01")).toBe("2026-12-01");
+    expect(dateParam("2026-13-45")).toBeUndefined();
+    expect(dateParam("01.12.2026")).toBeUndefined();
+    expect(dateParam(null)).toBeUndefined();
+  });
+});
+
+describe("bronlar va nizolar", () => {
+  it("qo'lda qaytarish faqat REFUND_PENDING'da", () => {
+    expect(canMarkRefunded("REFUND_PENDING")).toBe(true);
+    expect(canMarkRefunded("PAID")).toBe(false);
+    expect(canMarkRefunded("REFUNDED")).toBe(false);
+  });
+
+  it("filtr → backend holatlari", () => {
+    expect(disputeStatuses("active")).toEqual(["OPEN", "UNDER_REVIEW"]);
+    expect(disputeStatuses("RESOLVED")).toEqual(["RESOLVED"]);
+    expect(disputeStatuses("all")).toEqual([]);
+  });
+
+  it("olish va hal qilish: OPEN — istalgan admin, UNDER_REVIEW — faqat olgan admin", () => {
+    expect(disputeActions({ status: "OPEN", assigned_admin_id: null }, "a")).toEqual({ take: true, resolve: false, otherAdmin: false });
+    expect(disputeActions({ status: "UNDER_REVIEW", assigned_admin_id: "a" }, "a")).toEqual({ take: false, resolve: true, otherAdmin: false });
+    expect(disputeActions({ status: "UNDER_REVIEW", assigned_admin_id: "b" }, "a")).toEqual({ take: false, resolve: false, otherAdmin: true });
+    expect(disputeActions({ status: "RESOLVED", assigned_admin_id: "a" }, "a")).toEqual({ take: false, resolve: false, otherAdmin: false });
+  });
+
+  const base: ResolveForm = { resolution: "HOST_FAVOR", outcome: "COMPLETED", depositDecision: "", awarded: "", decision: "Rasmlar zararni tasdiqlaydi" };
+
+  it("qaror matni va natija majburiy", () => {
+    expect(resolveProblems(base, false, 0)).toEqual({});
+    expect(resolveProblems({ ...base, resolution: "", decision: "qisqa" }, false, 0)).toEqual({ resolution: "required", decision: "short" });
+    expect(resolveProblems({ ...base, decision: "x".repeat(2001) }, false, 0)).toEqual({ decision: "long" });
+  });
+
+  it("depozit nizoda bo'lsa: qaror majburiy, ushlab qolish 0 < summa ≤ depozit", () => {
+    const deposit = 50_000_000; // 500 000 so'm
+    expect(resolveProblems(base, true, deposit)).toEqual({ depositDecision: "required" });
+    expect(resolveProblems({ ...base, depositDecision: "RETURN" }, true, deposit)).toEqual({});
+    expect(resolveProblems({ ...base, depositDecision: "CLAIM", awarded: "" }, true, deposit)).toEqual({ awarded: "range" });
+    expect(resolveProblems({ ...base, depositDecision: "CLAIM", awarded: "0" }, true, deposit)).toEqual({ awarded: "range" });
+    expect(resolveProblems({ ...base, depositDecision: "CLAIM", awarded: "500 001" }, true, deposit)).toEqual({ awarded: "range" });
+    expect(resolveProblems({ ...base, depositDecision: "CLAIM", awarded: "12.5" }, true, deposit)).toEqual({ awarded: "range" });
+    expect(resolveProblems({ ...base, depositDecision: "CLAIM", awarded: "500 000" }, true, deposit)).toEqual({});
+  });
+
+  it("payload: depozit maydonlari faqat kerak bo'lganda, summa tiyinda", () => {
+    expect(resolvePayload({ ...base, depositDecision: "CLAIM", awarded: "300 000" }, false)).toEqual({
+      resolution: "HOST_FAVOR",
+      decision: "Rasmlar zararni tasdiqlaydi",
+      booking_outcome: "COMPLETED",
+    });
+    expect(resolvePayload({ ...base, depositDecision: "CLAIM", awarded: "300 000" }, true)).toMatchObject({
+      deposit_decision: "CLAIM",
+      awarded_amount: 30_000_000,
+    });
+    expect(resolvePayload({ ...base, depositDecision: "RETURN", awarded: "1" }, true)).not.toHaveProperty("awarded_amount");
   });
 });

@@ -1,18 +1,21 @@
 "use client";
 
-import { FlagIcon, LayoutDashboardIcon, ListChecksIcon, StarIcon, UsersIcon, type LucideIcon } from "lucide-react";
+import { CalendarCheckIcon, CreditCardIcon, FlagIcon, LayoutDashboardIcon, ListChecksIcon, ScaleIcon, StarIcon, UsersIcon, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useI18n } from "@/i18n/dictionary-provider";
 import { localePath } from "@/i18n/paths";
 import { cn } from "@/lib/utils";
 
-type Item = { href: string; icon: LucideIcon; label: "dashboard" | "users" | "listings" | "reviews" | "reports"; exact?: boolean; superAdminOnly?: boolean };
+type Item = { href: string; icon: LucideIcon; label: "dashboard" | "users" | "listings" | "reviews" | "reports" | "bookings" | "payments" | "disputes"; exact?: boolean; superAdminOnly?: boolean };
 
 const ITEMS: Item[] = [
   { href: "/admin", icon: LayoutDashboardIcon, label: "dashboard", exact: true },
   { href: "/admin/users", icon: UsersIcon, label: "users" },
   { href: "/admin/listings", icon: ListChecksIcon, label: "listings" },
+  { href: "/admin/bookings", icon: CalendarCheckIcon, label: "bookings" },
+  { href: "/admin/payments", icon: CreditCardIcon, label: "payments" },
+  { href: "/admin/disputes", icon: ScaleIcon, label: "disputes" },
   { href: "/admin/reviews", icon: StarIcon, label: "reviews" },
   { href: "/admin/reports", icon: FlagIcon, label: "reports" },
 ];

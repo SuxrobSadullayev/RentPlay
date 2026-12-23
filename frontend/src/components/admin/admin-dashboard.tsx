@@ -28,6 +28,10 @@ const LINKS: Partial<Record<StatKey, string>> = {
   active_listings: "/admin/listings?status=ACTIVE",
   listings_pending_moderation: "/admin/listings",
   open_message_reports: "/admin/reports",
+  bookings_total: "/admin/bookings",
+  bookings_completed: "/admin/bookings?status=COMPLETED",
+  bookings_refund_pending: "/admin/bookings?status=REFUND_PENDING",
+  open_disputes: "/admin/disputes",
 };
 
 /** Nolga teng bo'lmasa — admin e'tibori kerak (sariq rang). */

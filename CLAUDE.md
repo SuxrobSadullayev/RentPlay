@@ -135,6 +135,11 @@ frontend/src/
   with `REASON_LIMITS` = backend schema limits. Writes use `useAdminMutation` (invalidates its keys + dashboard). Reading
   a whole chat is a one-shot mutation (each read is audited, so never cached or refetched). Names for user IDs come
   from `useUserNames` (shares the `["admin","user",id]` cache with the profile page).
+  Bookings/payments/disputes (F8c): `disputeActions()` (take = OPEN; resolve = UNDER_REVIEW and assigned to me) and
+  `resolveProblems()` / `resolvePayload()` mirror `disputes/service.py` (`_apply_deposit`: deposit fields only when the
+  booking deposit is DISPUTED; CLAIM needs 0 < amount ≤ deposit). The default disputes tab sends
+  `?status=OPEN&status=UNDER_REVIEW` (same as the dashboard count). Mark-refunded only on REFUND_PENDING; it never
+  touches the Payme transaction (`provider_state` stays 2). Backend `last_name_initial` already ends with a dot.
 - Long info texts (FAQ, terms, privacy) live in `src/content/info.ts` and must match the real backend rules.
 - Base UI gotchas: `DropdownMenuLabel` must sit inside `DropdownMenuGroup` (runtime error #31).
 - Uzbek dates: browsers' ICU has no Uzbek month names — use `lib/dates.ts`, never raw `Intl` for `uz`.
@@ -291,7 +296,8 @@ locations, listings, catalog, availability, bookings, payments, handover/return,
 **Frontend:** F0 (foundation), F1 (auth, account page), F2 (catalog, listing page, FAQ/terms/privacy), F3 (booking
 widget, my bookings, booking page, Payme redirect), F4 (host panel, listing wizard, photos, calendar blocks), F5 (handover/return records, deposit
 status, disputes with evidence), F6 (chat with images/receipts/reports, notifications bell + page, realtime WebSocket),
-F7 (reviews on bookings, ratings on listing/host/renter) done — see docs/ROADMAP.md. **Next:** F8 admin panel.
+F7 (reviews on bookings, ratings on listing/host/renter), F8 (admin panel: dashboard, users, listing/review moderation,
+chat reports, bookings, payments, disputes) done — see docs/ROADMAP.md. **Next:** F9 quality (e2e, CSP, a11y, sitemap).
 F9 note: nginx sends all of `/api/` to the backend today; with the frontend service it must route `/api/auth/*` and
 `/api/backend/*` to Next and keep `/api/v1/` on the backend.
 Other options: a staging deploy to verify the Docker setup, or the deferred backend items below. Still open from stage 10: cancellation after
