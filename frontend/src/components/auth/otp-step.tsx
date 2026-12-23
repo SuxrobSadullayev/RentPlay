@@ -7,13 +7,14 @@ import { Label } from "@/components/ui/label";
 import { useI18n } from "@/i18n/dictionary-provider";
 import { formatMessage } from "@/i18n/format-message";
 import { useErrorMessage } from "@/i18n/use-error-message";
-import { formatUzPhone } from "@/lib/phone";
-import { authApi, type OtpPurpose } from "./api";
+import { authApi, type OtpPurpose, type SendOtpOut } from "./api";
+import { DeliveryNote } from "./delivery-note";
 
 const CODE_LENGTH = 6; // backend: otp_length
 
 /**
- * SMS kod bosqichi (register, OTP login, parolni tiklash uchun umumiy).
+ * Tasdiqlash kodi bosqichi (register, OTP login, parolni tiklash uchun umumiy). Kod Telegram bot yoki SMS orqali
+ * keladi — qayerga ketgani `DeliveryNote`da (qayta yuborilganda kanal o'zgarishi mumkin, masalan bot ulangach).
  * "Qayta yuborish" tugmasi backend aytgan `resend_in` soniya o'tguncha o'chiq turadi —
  * backend baribir rad etadi (OTP_RESEND_TOO_SOON), foydalanuvchini bekorga bostirmaymiz.
  * 6 ta raqam kiritilishi bilan kod avtomatik yuboriladi.
@@ -21,7 +22,7 @@ const CODE_LENGTH = 6; // backend: otp_length
 export function OtpStep({
   phone,
   purpose,
-  initialResendIn,
+  initialDelivery,
   onVerify,
   onBack,
   children,
@@ -30,7 +31,7 @@ export function OtpStep({
 }: {
   phone: string;
   purpose: OtpPurpose;
-  initialResendIn: number;
+  initialDelivery: SendOtpOut;
   onVerify: (code: string) => Promise<void>;
   onBack: () => void;
   /** Kod bilan birga yuboriladigan qo'shimcha maydonlar (masalan, yangi parol). */
@@ -43,7 +44,8 @@ export function OtpStep({
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const [resendAt, setResendAt] = useState(() => Date.now() + initialResendIn * 1000);
+  const [delivery, setDelivery] = useState(initialDelivery);
+  const [resendAt, setResendAt] = useState(() => Date.now() + initialDelivery.resend_in * 1000);
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -74,6 +76,7 @@ export function OtpStep({
     setError(null);
     try {
       const result = await authApi.sendOtp(phone, purpose);
+      setDelivery(result);
       setResendAt(Date.now() + result.resend_in * 1000);
       setCode("");
     } catch (err) {
@@ -91,9 +94,7 @@ export function OtpStep({
     >
       <div className="space-y-1">
         <h2 className="text-lg font-semibold">{dict.auth.codeTitle}</h2>
-        <p className="text-sm text-muted-foreground">
-          {formatMessage(dict.auth.codeSentTo, { phone: formatUzPhone(phone) })}
-        </p>
+        <DeliveryNote delivery={delivery} phone={phone} />
       </div>
 
       <div className="grid gap-1.5">
