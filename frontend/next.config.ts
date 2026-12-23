@@ -16,6 +16,9 @@ const securityHeaders = [
 const apiOrigin = process.env.API_ORIGIN ?? "http://127.0.0.1:8000";
 
 const nextConfig: NextConfig = {
+  // Docker obrazi uchun: `.next/standalone/server.js` + faqat kerakli node_modules (frontend/Dockerfile).
+  // Lokal production sinovi: `npm run start:standalone`.
+  output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,

@@ -1,0 +1,9 @@
+# Build kontekstiga tushmaydi: obraz ichida qayta o'rnatiladi/yaratiladi yoki maxfiy.
+node_modules
+.next
+coverage
+.env*
+!.env.example
+*.log
+Dockerfile
+.dockerignore

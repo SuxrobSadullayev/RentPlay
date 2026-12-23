@@ -87,6 +87,7 @@ Tillar: `/uz/...` (asosiy) va `/ru/...` — o'z lug'atlarimiz (`src/i18n`), kutu
   - ⏳ TZ'da bor, backend'da yo'q: CMS (TZ 16.6), e'lonlarga shikoyat (TZ 16.3), komissiya sozlamalari bazada
   - Manfaatlar to'qnashuvi: admin o'zi ishtirok etgan e'lon, bron, nizo, sharh yoki shikoyat bo'yicha qaror chiqarmaydi (backend `forbid_own_case` → 403 CONFLICT_OF_INTEREST, super admin ham); panelda tugmalar o'rniga izoh
 - [ ] **F9. Sifat** — Playwright e2e, CSP (nonce), accessibility, sitemap/robots, nginx'ga frontend servisi (`X-Forwarded-For $remote_addr` + `TRUST_PROXY_HEADERS=true`)
+  - [x] F9b — frontend Docker obrazi (`frontend/Dockerfile`, Next standalone, root emas) va `docker-compose.prod.yml`'da `web` servisi; nginx: `/api/v1/` va WebSocket → backend, qolgan hammasi (sahifalar, BFF `/api/auth/*`, `/api/backend/*`) → Next.js, `X-Forwarded-For $remote_addr` + `TRUST_PROXY_HEADERS=true`, streaming uchun `proxy_buffering off`, HSTS (Docker'siz mashinada build qilib sinalmagan — staging'da)
   - [x] F9a — `sitemap.xml` (ochiq sahifalar + barcha faol e'lonlar, ikki tilda, hreflang bilan; soatiga yangilanadi), `robots.txt` (shaxsiy bo'limlar va `/api/` yopiq), har ochiq sahifada canonical + uz/ru/x-default hreflang, `SITE_URL`; CSP: har so'rovga yangi nonce (`src/proxy.ts`), skriptlar faqat o'z domenidan / nonce bilan / statik qobiqdagi React skripti hash bilan (`'strict-dynamic'` emas — PPR qobig'i build paytida yaratiladi, unga nonce tushmaydi)
 
 ## Ishga tushirish
