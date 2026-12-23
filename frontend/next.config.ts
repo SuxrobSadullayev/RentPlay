@@ -38,6 +38,8 @@ const nextConfig: NextConfig = {
     return [
       { source: "/media/listings/:path*", destination: `${apiOrigin}/media/listings/:path*` },
       { source: "/api/v1/files/:path*", destination: `${apiOrigin}/api/v1/files/:path*` },
+      // Real vaqt (chat, bildirishnomalar): WebSocket ham saytning o'z domenidan. Production'da nginx beradi.
+      { source: "/api/v1/ws", destination: `${apiOrigin}/api/v1/ws` },
     ];
   },
   async headers() {

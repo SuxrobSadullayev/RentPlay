@@ -5,7 +5,8 @@
  * `/api/auth/*` orqali ishlaydi, u yerda tokenlar cookie'ga yoziladi va JavaScript'ga berilmaydi.
  * Payme webhook'i ham brauzer uchun emas.
  */
-const AUTH_ALLOWED = new Set(["me", "sessions"]);
+// ws-ticket — 60 soniyalik WebSocket chiptasi: faqat /ws ga kirish uchun yaraydi, access token emas.
+const AUTH_ALLOWED = new Set(["me", "sessions", "ws-ticket"]);
 
 export function isForwardablePath(path: string[]): boolean {
   if (path.length === 0) return false;

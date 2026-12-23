@@ -1,9 +1,10 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangleIcon, ArrowLeftIcon, CheckIcon, ClockIcon, CreditCardIcon, InfoIcon, MapPinIcon, PackageCheckIcon, PhoneIcon, UndoIcon, XIcon } from "lucide-react";
+import { AlertTriangleIcon, ArrowLeftIcon, CheckIcon, ClockIcon, CreditCardIcon, InfoIcon, MapPinIcon, MessageCircleIcon, PackageCheckIcon, PhoneIcon, UndoIcon, XIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { CheckRow } from "@/components/host/form-steps";
@@ -16,6 +17,7 @@ import { localePath } from "@/i18n/paths";
 import { useErrorMessage } from "@/i18n/use-error-message";
 import { backendUrl, request } from "@/lib/api/browser";
 import { bookingActions, isPaymeCheckoutUrl, viewerOf, type Booking } from "@/lib/bookings";
+import { chatKeys, type Conversation } from "@/lib/chat";
 import { formatDateTime, formatDay, todayInTashkent } from "@/lib/dates";
 import { formatUZS } from "@/lib/format";
 import { disputeCategories, handoverActions, hasHandoverRecords, type HandoverRecord, type Kit } from "@/lib/handover";
@@ -35,6 +37,7 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
   const t = dict.bookings;
   const errorMessage = useErrorMessage();
   const queryClient = useQueryClient();
+  const router = useRouter();
   const [dialog, setDialog] = useState<"cancel" | "reject" | "start" | "complete" | null>(null);
   const [handover, setHandover] = useState<"HANDOVER" | "RETURN" | null>(null);
   const [disputeOpen, setDisputeOpen] = useState(false);
@@ -100,6 +103,17 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
     onError: (error) => toast.error(errorMessage(error)),
   });
 
+  // Bron bo'yicha suhbat: bor bo'lsa o'sha, bo'lmasa yangisi ochiladi (backend ON CONFLICT DO NOTHING).
+  const openChat = useMutation({
+    mutationFn: () => request<Conversation>(backendUrl("/conversations"), { method: "POST", json: { booking_id: bookingId } }),
+    onSuccess: (c) => {
+      // Yangi suhbat ro'yxatda ham ko'rinsin (kesh suhbat ochilishidan oldin olingan bo'lishi mumkin).
+      void queryClient.invalidateQueries({ queryKey: chatKeys.list });
+      router.push(localePath(locale, `/messages/${c.id}`));
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  });
+
   if (query.isPending) return <Skeleton className="h-96 rounded-3xl" />;
   if (query.isError) {
     return <p role="alert" className="rounded-2xl bg-rose-50 p-4 text-rose-700">{errorMessage(query.error)}</p>;
@@ -153,6 +167,12 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
             )}
           </div>
         </div>
+        {viewer && (
+          <Button variant="secondary" disabled={openChat.isPending} onClick={() => openChat.mutate()}>
+            <MessageCircleIcon />
+            {dict.chat.writeToChat}
+          </Button>
+        )}
       </header>
 
       {b.rejection_reason && (

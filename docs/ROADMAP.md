@@ -74,7 +74,8 @@ Tillar: `/uz/...` (asosiy) va `/ru/...` — o'z lug'atlarimiz (`src/i18n`), kutu
 - [x] **F5. Topshirish/qaytarish** (TZ 11–12) — bron sahifasida: host topshirish dalolatnomasi (2–8 rasm, komplekt e'londan oldindan to'ldiriladi, holat, "depozitni oldim"), renter "Konsolni oldim", renter qaytarish dalolatnomasi (komplekt topshirishdagidan), host "Qabul qildim" ("depozitni qaytardim"); dalolatnomalar rasmlari va komplekt farqlari (topshirish ↔ e'lon, qaytarish ↔ topshirish); depozit holati; nizo ochish (holat va tomonga qarab ruxsat etilgan turlar, host summa talab qila oladi), dalillar (izoh + rasm), admin qarori
   - Dalolatnoma va dalil rasmlari imzolangan `/api/v1/files/...` havolalari orqali (dev'da Next rewrite, backend `FILES_BASE_URL=/api/v1/files`)
   - ⏳ Admin tomonidan nizoni ko'rib chiqish — F8
-- [ ] **F6. Chat va bildirishnomalar** (TZ 13, 15) — WebSocket
+- [x] **F6. Chat va bildirishnomalar** (TZ 13, 15) — `/messages` (suhbatlar ro'yxati + suhbat, telefonda bittadan), bron sahifasida "Chatga yozish"; xabar, rasm (izoh bilan), o'qildi belgilari (✓/✓✓), kun ajratgichlari, eski xabarlarni yuklash, to'lovgacha kontaktlar yashirilgani haqida izoh, shikoyat; yopilgan bron — faqat o'qish. Header: xabarlar va qo'ng'iroqcha (o'qilmaganlar soni, oxirgi bildirishnomalar), `/notifications` sahifasi; rus tilida bildirishnomalar `type` bo'yicha tarjima qilinadi
+  - Real vaqt: bitta WebSocket butun sayt uchun (`/api/v1/ws`), kirish 60 soniyalik chipta bilan (`POST /auth/ws-ticket` — access token JavaScript'ga berilmaydi); hodisalar to'g'ridan-to'g'ri TanStack Query keshiga yoziladi; uzilsa qayta ulanadi (1→30 s) va o'tkazib yuborilganlarni REST'dan oladi, suhbat oynasi esa uzilish paytida 15 s da bir so'raydi
 - [ ] **F7. Sharhlar** (TZ 14)
 - [ ] **F8. Admin paneli** (TZ 16)
 - [ ] **F9. Sifat** — Playwright e2e, CSP (nonce), accessibility, sitemap/robots, nginx'ga frontend servisi (`X-Forwarded-For $remote_addr` + `TRUST_PROXY_HEADERS=true`)
