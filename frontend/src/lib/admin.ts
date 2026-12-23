@@ -1,5 +1,6 @@
 import type { components } from "@/lib/api/schema";
 import { addDays, todayInTashkent } from "@/lib/dates";
+import { sumToTiyin } from "@/lib/format";
 
 /**
  * Admin paneli (TZ 16) uchun sof mantiq. Bu yerdagi qoidalar backend'ning nusxasi — faqat keraksiz tugmalarni
@@ -127,12 +128,13 @@ export function moderationActions(status: ListingStatus) {
   };
 }
 
-/** Backend sxemalaridagi chegaralar: RejectIn (5–500), HideIn (3–500), ResolveReportIn (3–500), chatni o'qish sababi (5–300). */
+/** Backend sxemalaridagi chegaralar: RejectIn (5–500), HideIn (3–500), ResolveReportIn (3–500), chatni o'qish sababi (5–300), RefundIn (3–100). */
 export const REASON_LIMITS = {
   listing: { min: 5, max: 500 },
   review: { min: 3, max: 500 },
   report: { min: 3, max: 500 },
   chatRead: { min: 5, max: 300 },
+  refund: { min: 3, max: 100 },
 } as const;
 export type ReasonKind = keyof typeof REASON_LIMITS;
 
@@ -153,4 +155,140 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** URL'dagi ID backend'ga yuborishdan oldin tekshiriladi (noto'g'ri ID 422 emas, 404 bo'lsin). */
 export function isUuid(value: string | null | undefined): value is string {
   return typeof value === "string" && UUID.test(value);
+}
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** URL'dagi sana filtri: faqat YYYY-MM-DD (aks holda filtrsiz — backend 422 bermasin). */
+export function dateParam(raw: string | null): string | undefined {
+  return raw && DATE.test(raw) && !Number.isNaN(Date.parse(raw)) ? raw : undefined;
+}
+
+// ---------------------------------------------------------------- bronlar va to'lovlar (TZ 16.4)
+
+export type AdminBooking = components["schemas"]["BookingOut"];
+export type AdminBookingDetail = components["schemas"]["AdminBookingOut"];
+export type AdminPayment = components["schemas"]["PaymentAdminOut"];
+export type PaymentDetail = components["schemas"]["PaymentDetailOut"];
+export type PaymentStatus = components["schemas"]["PaymentStatus"];
+type BookingStatus = components["schemas"]["BookingStatus"];
+
+export const BOOKING_STATUSES = [
+  "PENDING_HOST",
+  "HOST_APPROVED",
+  "AWAITING_PAYMENT",
+  "PAID",
+  "READY_FOR_HANDOVER",
+  "ACTIVE",
+  "RETURN_PENDING",
+  "COMPLETED",
+  "DISPUTED",
+  "REFUND_PENDING",
+  "REFUNDED",
+  "REJECTED",
+  "CANCELLED",
+  "EXPIRED",
+  "PAYMENT_FAILED",
+] as const satisfies readonly BookingStatus[];
+
+export const PAYMENT_STATUSES = [
+  "CREATED",
+  "PENDING",
+  "SUCCESS",
+  "FAILED",
+  "CANCELLED",
+  "REFUND_PENDING",
+  "REFUNDED",
+  "PARTIALLY_REFUNDED",
+] as const satisfies readonly PaymentStatus[];
+
+/** Backend `payments.models.Provider`. */
+export const PAYMENT_PROVIDERS = ["PAYME", "CLICK"] as const;
+
+/** Payme tranzaksiya holati (`provider_state`): 1 yaratilgan, 2 o'tkazilgan, -1/-2 bekor (o'tkazishdan oldin/keyin). */
+export const PAYME_STATES = [1, 2, -1, -2] as const;
+
+/** Qo'lda qaytarish faqat REFUND_PENDING bronda (backend `payments/refunds.py`). */
+export function canMarkRefunded(status: BookingStatus): boolean {
+  return status === "REFUND_PENDING";
+}
+
+// ---------------------------------------------------------------- nizolar (TZ 16.5)
+
+export type AdminDispute = components["schemas"]["DisputeAdminOut"];
+export type DisputeCase = components["schemas"]["DisputeCaseOut"];
+export type DisputeStatus = components["schemas"]["DisputeStatus"];
+export type Resolution = components["schemas"]["Resolution"];
+export type DepositDecision = components["schemas"]["DepositDecision"];
+export type ResolveIn = components["schemas"]["ResolveIn"];
+export type BookingOutcome = ResolveIn["booking_outcome"];
+
+/** "active" — hal qilinmaganlar (OPEN + UNDER_REVIEW), dashboard'dagi "Ochiq nizolar" soni bilan bir xil. */
+export const DISPUTE_FILTERS = ["active", "OPEN", "UNDER_REVIEW", "RESOLVED", "all"] as const;
+export type DisputeFilter = (typeof DISPUTE_FILTERS)[number];
+
+export function disputeStatuses(filter: DisputeFilter): DisputeStatus[] {
+  if (filter === "active") return ["OPEN", "UNDER_REVIEW"];
+  if (filter === "all") return [];
+  return [filter];
+}
+
+export const RESOLUTIONS = ["HOST_FAVOR", "RENTER_FAVOR", "PARTIAL", "NO_FAULT"] as const satisfies readonly Resolution[];
+export const BOOKING_OUTCOMES = ["COMPLETED", "REFUND_PENDING"] as const satisfies readonly BookingOutcome[];
+export const DECISION_LIMITS = { min: 10, max: 2000 } as const;
+
+/**
+ * `disputes/service.py` take/resolve qoidalari (faqat tugmalarni ko'rsatish uchun — backend baribir tekshiradi):
+ * OPEN nizoni istalgan admin oladi; UNDER_REVIEW nizoni faqat olgan admin hal qiladi.
+ */
+export function disputeActions(dispute: Pick<AdminDispute, "status" | "assigned_admin_id">, adminId: string) {
+  return {
+    take: dispute.status === "OPEN",
+    resolve: dispute.status === "UNDER_REVIEW" && dispute.assigned_admin_id === adminId,
+    otherAdmin: dispute.status === "UNDER_REVIEW" && dispute.assigned_admin_id !== adminId,
+  };
+}
+
+export type ResolveForm = {
+  resolution: Resolution | "";
+  outcome: BookingOutcome;
+  depositDecision: DepositDecision | "";
+  /** So'mda (forma), backend'ga tiyinda ketadi. */
+  awarded: string;
+  decision: string;
+};
+export type ResolveErrors = Partial<Record<"resolution" | "decision" | "depositDecision" | "awarded", "required" | "short" | "long" | "range">>;
+
+/**
+ * `_apply_deposit` bilan bir xil: depozit DISPUTED bo'lsa qaror majburiy; CLAIM → 0 < summa ≤ depozit;
+ * RETURN → summa yo'q. Depozit nizoda bo'lmasa, depozit maydonlari umuman yuborilmaydi.
+ */
+export function resolveProblems(form: ResolveForm, depositDisputed: boolean, depositAmount: number): ResolveErrors {
+  const errors: ResolveErrors = {};
+  if (!form.resolution) errors.resolution = "required";
+  const length = form.decision.trim().length;
+  if (length < DECISION_LIMITS.min) errors.decision = "short";
+  else if (length > DECISION_LIMITS.max) errors.decision = "long";
+  if (depositDisputed) {
+    if (!form.depositDecision) errors.depositDecision = "required";
+    if (form.depositDecision === "CLAIM") {
+      const sum = Number(form.awarded.replace(/\s/g, ""));
+      const tiyin = Number.isFinite(sum) ? sumToTiyin(sum) : NaN;
+      if (!form.awarded.trim() || !Number.isInteger(sum) || tiyin <= 0 || tiyin > depositAmount) errors.awarded = "range";
+    }
+  }
+  return errors;
+}
+
+export function resolvePayload(form: ResolveForm, depositDisputed: boolean): ResolveIn {
+  const payload: ResolveIn = {
+    resolution: form.resolution as Resolution,
+    decision: form.decision.trim(),
+    booking_outcome: form.outcome,
+  };
+  if (depositDisputed && form.depositDecision) {
+    payload.deposit_decision = form.depositDecision;
+    if (form.depositDecision === "CLAIM") payload.awarded_amount = sumToTiyin(Number(form.awarded.replace(/\s/g, "")));
+  }
+  return payload;
 }

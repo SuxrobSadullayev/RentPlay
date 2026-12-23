@@ -5251,6 +5251,7 @@
           "admin"
         ],
         "summary": "Admin Disputes",
+        "description": "`?status=OPEN&status=UNDER_REVIEW` — bir nechta holat (admin navbati: hal qilinmaganlar).",
         "operationId": "admin_disputes_api_v1_admin_disputes_get",
         "security": [
           {
@@ -5265,7 +5266,10 @@
             "schema": {
               "anyOf": [
                 {
-                  "$ref": "#/components/schemas/DisputeStatus"
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DisputeStatus"
+                  }
                 },
                 {
                   "type": "null"

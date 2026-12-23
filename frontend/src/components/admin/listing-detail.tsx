@@ -5,7 +5,7 @@ import { ArrowLeftIcon, CheckIcon, EyeIcon, EyeOffIcon, ExternalLinkIcon, ImageO
 import Image from "next/image";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { ConfirmDialog, LoadError, ReasonDialog, useAdminMutation } from "@/components/admin/admin-ui";
+import { AdminCard, ConfirmDialog, LoadError, ReasonDialog, useAdminMutation } from "@/components/admin/admin-ui";
 import { ListingStatusBadge } from "@/components/host/listing-status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -55,20 +55,11 @@ export function ListingDetail({ listingId }: { listingId: string }) {
   );
 }
 
-function Card({ title, children, className }: { title?: string; children: ReactNode; className?: string }) {
-  return (
-    <section className={cn("rounded-3xl border bg-white p-5 shadow-sm sm:p-6", className)}>
-      {title && <h2 className="mb-4 text-lg font-bold">{title}</h2>}
-      {children}
-    </section>
-  );
-}
-
 function Header({ listing }: { listing: AdminListing }) {
   const { locale, dict } = useI18n();
   const t = dict.admin.listings;
   return (
-    <Card>
+    <AdminCard>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl font-extrabold break-words">{listing.title}</h1>
@@ -95,7 +86,7 @@ function Header({ listing }: { listing: AdminListing }) {
           {t.viewOnSite}
         </Link>
       )}
-    </Card>
+    </AdminCard>
   );
 }
 
@@ -103,12 +94,12 @@ function Gallery({ listing }: { listing: AdminListing }) {
   const { dict } = useI18n();
   if (listing.images.length === 0) {
     return (
-      <Card>
+      <AdminCard>
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <ImageOffIcon className="size-4" aria-hidden />
           {dict.admin.listings.noImages}
         </p>
-      </Card>
+      </AdminCard>
     );
   }
   return (
@@ -153,7 +144,7 @@ function Details({ listing }: { listing: AdminListing }) {
   ].filter((x): x is string => Boolean(x));
 
   return (
-    <Card title={t.details}>
+    <AdminCard title={t.details}>
       <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
         {rows.map(([label, value]) => (
           <div key={label}>
@@ -176,7 +167,7 @@ function Details({ listing }: { listing: AdminListing }) {
       <Tags items={listing.games} empty={t.none} />
       <h3 className="mt-4 mb-2 font-semibold">{t.accessories}</h3>
       <Tags items={listing.accessories} empty={t.none} />
-    </Card>
+    </AdminCard>
   );
 }
 
@@ -197,9 +188,9 @@ function Owner({ listing }: { listing: AdminListing }) {
   const { locale, dict } = useI18n();
   const t = dict.admin.listings;
   return (
-    <Card title={t.owner}>
+    <AdminCard title={t.owner}>
       <p className="font-semibold">
-        {listing.owner.first_name} {listing.owner.last_name_initial}.
+        {listing.owner.first_name} {listing.owner.last_name_initial}
       </p>
       <div className="mt-3 flex flex-col gap-2">
         <Link href={localePath(locale, `/admin/users/${listing.owner_id}`)} className={buttonVariants({ variant: "outline", size: "sm" })}>
@@ -208,8 +199,11 @@ function Owner({ listing }: { listing: AdminListing }) {
         <Link href={localePath(locale, `/admin/listings?status=all&owner_id=${listing.owner_id}`)} className={buttonVariants({ variant: "ghost", size: "sm" })}>
           {dict.admin.reports.listingsLink}
         </Link>
+        <Link href={localePath(locale, `/admin/bookings?listing_id=${listing.id}`)} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+          {dict.admin.bookings.listingBookings}
+        </Link>
       </div>
-    </Card>
+    </AdminCard>
   );
 }
 
@@ -239,7 +233,7 @@ function Moderation({ listing }: { listing: AdminListing }) {
   const none = !actions.approve && !actions.reject && !actions.hide && !actions.unhide;
 
   return (
-    <Card title={t.actionsTitle}>
+    <AdminCard title={t.actionsTitle}>
       {none ? (
         <p className="text-sm text-muted-foreground">{t.noActions}</p>
       ) : (
@@ -312,6 +306,6 @@ function Moderation({ listing }: { listing: AdminListing }) {
         onConfirm={() => run.mutate({ command: "unhide" })}
         onClose={close}
       />
-    </Card>
+    </AdminCard>
   );
 }

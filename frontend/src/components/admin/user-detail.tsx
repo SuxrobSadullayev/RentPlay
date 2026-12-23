@@ -5,7 +5,7 @@ import { ArrowLeftIcon, BanIcon, ShieldCheckIcon, ShieldOffIcon, UnlockIcon } fr
 import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { adminUserKey, ConfirmDialog, LoadError, Pill, RoleBadges, UserStatusBadge, useUserNames } from "@/components/admin/admin-ui";
+import { AdminCard, adminUserKey, ConfirmDialog, LoadError, Pill, RoleBadges, UserStatusBadge, useUserNames } from "@/components/admin/admin-ui";
 import { ReportItems } from "@/components/admin/reports-list";
 import { selectClass, textareaClass } from "@/components/host/form-steps";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -30,7 +30,6 @@ import {
 } from "@/lib/admin";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { formatUzPhone } from "@/lib/phone";
-import { cn } from "@/lib/utils";
 
 export type Actor = { id: string; roles: Role[] };
 
@@ -62,16 +61,6 @@ export function UserDetail({ userId, actor }: { userId: string; actor: Actor }) 
         </>
       )}
     </div>
-  );
-}
-
-function Card({ title, text, children }: { title: string; text?: string; children: ReactNode }) {
-  return (
-    <section className="rounded-3xl border bg-white p-5 shadow-sm sm:p-6">
-      <h2 className="text-lg font-bold">{title}</h2>
-      {text && <p className="mt-1 text-sm text-muted-foreground">{text}</p>}
-      <div className="mt-4">{children}</div>
-    </section>
   );
 }
 
@@ -114,14 +103,16 @@ function Profile({ user }: { user: AdminUser }) {
           </div>
         ))}
       </dl>
-      {user.roles.includes("HOST") && (
-        <Link
-          href={localePath(locale, `/admin/listings?status=all&owner_id=${user.id}`)}
-          className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mt-5")}
-        >
-          {dict.admin.reports.listingsLink}
+      <div className="mt-5 flex flex-wrap gap-2">
+        <Link href={localePath(locale, `/admin/bookings?user_id=${user.id}`)} className={buttonVariants({ variant: "outline", size: "sm" })}>
+          {dict.admin.bookings.userBookings}
         </Link>
-      )}
+        {user.roles.includes("HOST") && (
+          <Link href={localePath(locale, `/admin/listings?status=all&owner_id=${user.id}`)} className={buttonVariants({ variant: "outline", size: "sm" })}>
+            {dict.admin.reports.listingsLink}
+          </Link>
+        )}
+      </div>
     </section>
   );
 }
@@ -158,7 +149,7 @@ function StatusCard({ user, actor }: { user: AdminUser; actor: Actor }) {
   const reason = statusBlockReason(actor, user);
 
   return (
-    <Card title={t.statusTitle}>
+    <AdminCard title={t.statusTitle}>
       {user.status === "DELETED" ? (
         <p className="text-sm text-muted-foreground">{t.deletedNote}</p>
       ) : reason ? (
@@ -184,7 +175,7 @@ function StatusCard({ user, actor }: { user: AdminUser; actor: Actor }) {
         onConfirm={() => unblock.mutate(undefined)}
         onClose={close}
       />
-    </Card>
+    </AdminCard>
   );
 }
 
@@ -283,7 +274,7 @@ function RolesCard({ user, actor }: { user: AdminUser; actor: Actor }) {
   if (!actions.grant && !actions.revoke) return null;
 
   return (
-    <Card title={t.rolesTitle} text={t.rolesText}>
+    <AdminCard title={t.rolesTitle} text={t.rolesText}>
       {actions.grant && (
         <Button variant="outline" onClick={() => setDialog("grant")}>
           <ShieldCheckIcon />
@@ -315,7 +306,7 @@ function RolesCard({ user, actor }: { user: AdminUser; actor: Actor }) {
         onConfirm={() => revoke.mutate(undefined)}
         onClose={close}
       />
-    </Card>
+    </AdminCard>
   );
 }
 
@@ -333,7 +324,7 @@ function History({ userId }: { userId: string }) {
   const actorName = (id: string | null) => (id ? (names(id) ?? "…") : t.system);
 
   return (
-    <Card title={t.historyTitle} text={t.historyText}>
+    <AdminCard title={t.historyTitle} text={t.historyText}>
       {logs.isError ? (
         <LoadError onRetry={() => void logs.refetch()} />
       ) : !logs.data ? (
@@ -371,7 +362,7 @@ function History({ userId }: { userId: string }) {
           })}
         </ol>
       )}
-    </Card>
+    </AdminCard>
   );
 }
 
@@ -384,7 +375,7 @@ function ReportsHistory({ userId }: { userId: string }) {
     queryFn: () => request<Page<MessageReport>>(backendUrl(`/admin/message-reports?${new URLSearchParams({ sender_id: userId, limit: "50" })}`)),
   });
   return (
-    <Card title={t.history} text={t.historyText}>
+    <AdminCard title={t.history} text={t.historyText}>
       {reports.isError ? (
         <LoadError onRetry={() => void reports.refetch()} />
       ) : !reports.data ? (
@@ -394,6 +385,6 @@ function ReportsHistory({ userId }: { userId: string }) {
       ) : (
         <ReportItems reports={reports.data.items} />
       )}
-    </Card>
+    </AdminCard>
   );
 }

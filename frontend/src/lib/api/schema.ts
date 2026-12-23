@@ -1615,7 +1615,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Admin Disputes */
+        /**
+         * Admin Disputes
+         * @description `?status=OPEN&status=UNDER_REVIEW` — bir nechta holat (admin navbati: hal qilinmaganlar).
+         */
         get: operations["admin_disputes_api_v1_admin_disputes_get"];
         put?: never;
         post?: never;
@@ -6640,7 +6643,7 @@ export interface operations {
     admin_disputes_api_v1_admin_disputes_get: {
         parameters: {
             query?: {
-                status?: components["schemas"]["DisputeStatus"] | null;
+                status?: components["schemas"]["DisputeStatus"][] | null;
                 limit?: number;
                 offset?: number;
             };

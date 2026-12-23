@@ -1,12 +1,11 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ImageOffIcon, XIcon } from "lucide-react";
+import { ImageOffIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { AdminPageHeader, EmptyRow, FilterTabs, LoadError, Pager, useUrlParams } from "@/components/admin/admin-ui";
+import { AdminPageHeader, EmptyRow, FilterChip, FilterTabs, LoadError, Pager, useUrlParams } from "@/components/admin/admin-ui";
 import { ListingStatusBadge } from "@/components/host/listing-status-badge";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/i18n/dictionary-provider";
 import { localePath } from "@/i18n/paths";
@@ -49,15 +48,7 @@ export function ListingsList() {
           ]}
           onChange={(value) => url.set({ status: value === "PENDING_MODERATION" ? undefined : value })}
         />
-        {ownerId && (
-          <p className="flex items-center gap-2 text-sm">
-            <span className="rounded-full bg-accent px-3 py-1 font-medium text-primary">{t.ownerOnly}</span>
-            <Button variant="ghost" size="sm" onClick={() => url.set({ owner_id: undefined })}>
-              <XIcon />
-              {t.clearOwner}
-            </Button>
-          </p>
-        )}
+        {ownerId && <FilterChip label={t.ownerOnly} clearLabel={t.clearOwner} onClear={() => url.set({ owner_id: undefined })} />}
       </div>
 
       {listings.isError && !listings.data ? (
@@ -87,7 +78,7 @@ export function ListingsList() {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{listing.title}</span>
                       <span className="mt-0.5 block text-xs text-muted-foreground">
-                        {dict.consoleModels[listing.console_model]} · {listing.owner.first_name} {listing.owner.last_name_initial}. ·{" "}
+                        {dict.consoleModels[listing.console_model]} · {listing.owner.first_name} {listing.owner.last_name_initial} ·{" "}
                         {locale === "ru" ? listing.city.name_ru : listing.city.name_uz}
                       </span>
                       <span className="mt-0.5 block text-xs text-muted-foreground">

@@ -1,7 +1,8 @@
 "use client";
 
 import { useMutation, useQueries, useQueryClient, type QueryKey } from "@tanstack/react-query";
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { ChevronLeftIcon, ChevronRightIcon, XIcon } from "lucide-react";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useId, useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -10,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { useI18n } from "@/i18n/dictionary-provider";
+import { localePath } from "@/i18n/paths";
 import { useErrorMessage } from "@/i18n/use-error-message";
 import { backendUrl, request } from "@/lib/api/browser";
 import { ADMIN_PAGE_SIZE, pageCount, REASON_LIMITS, reasonProblem, type AdminUser, type ReasonKind, type Role, type UserStatus } from "@/lib/admin";
@@ -325,4 +327,52 @@ export function useUserNames(ids: readonly (string | null | undefined)[]): (id: 
     const user = results[unique.indexOf(id)]?.data;
     return user ? `${user.first_name} ${user.last_name}` : null;
   };
+}
+
+/** URL'dagi ID filtri (egasi, foydalanuvchi, e'lon, bron) — nomi va olib tashlash tugmasi. */
+export function FilterChip({ label, clearLabel, onClear }: { label: string; clearLabel: string; onClear: () => void }) {
+  return (
+    <p className="flex items-center gap-2 text-sm">
+      <span className="rounded-full bg-accent px-3 py-1 font-medium text-primary">{label}</span>
+      <Button variant="ghost" size="sm" onClick={onClear}>
+        <XIcon />
+        {clearLabel}
+      </Button>
+    </p>
+  );
+}
+
+/** Ism + familiya bosh harfi (backend `PublicUserOut`), admin profiliga havola bilan. */
+export function PersonLink({ user }: { user: { id: string; first_name: string; last_name_initial: string } }) {
+  const { locale } = useI18n();
+  return (
+    <Link href={localePath(locale, `/admin/users/${user.id}`)} className="font-medium hover:text-primary hover:underline">
+      {user.first_name} {user.last_name_initial}
+    </Link>
+  );
+}
+
+/** Admin sahifalaridagi oq karta: sarlavha, ixtiyoriy izoh, mazmun. */
+export function AdminCard({ title, text, className, children }: { title?: string; text?: string; className?: string; children: ReactNode }) {
+  return (
+    <section className={cn("rounded-3xl border bg-white p-5 shadow-sm sm:p-6", className)}>
+      {title && <h2 className="text-lg font-bold">{title}</h2>}
+      {text && <p className="mt-1 text-sm text-muted-foreground">{text}</p>}
+      <div className={title || text ? "mt-4" : undefined}>{children}</div>
+    </section>
+  );
+}
+
+/** "Nom — qiymat" ro'yxati, sukut bo'yicha ikki ustun (profil, e'lon, bron, to'lov); `single` — tor ustun uchun. */
+export function Fields({ rows, single }: { rows: [string, ReactNode][]; single?: boolean }) {
+  return (
+    <dl className={cn("grid gap-x-6 gap-y-3 text-sm", !single && "sm:grid-cols-2")}>
+      {rows.map(([label, value]) => (
+        <div key={label}>
+          <dt className="text-muted-foreground">{label}</dt>
+          <dd className="mt-0.5 font-medium break-words">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
 }
