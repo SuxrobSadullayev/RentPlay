@@ -121,6 +121,11 @@ frontend/src/
   during the blind period. `StarInput` = real radio inputs (keyboard, screen readers). `UserRating userId role`
   (public `/users/{id}/reviews?role=`) on the booking page (other party) and the listing host card. Listing page:
   first 10 reviews server-cached (`getListingReviews`), the rest via `ListingReviewsMore` in the browser.
+- Homepage promo (`lib/promo.ts`, `components/home/hero-carousel.tsx`): hero slides per family (PS5 / PS5 Pro / PS4)
+  from `GET /listings/models` (count + cheapest price, public listings only); families without listings are skipped,
+  the last slide is for hosts. Slides share one grid cell (no layout shift), hidden ones are `inert`; autoplay 6 s stops
+  on hover/focus/pause button/prefers-reduced-motion. Only our own or free-licensed photos without Sony logos; the
+  model name appears as text only. Footer carries the PlayStation trademark notice.
 - Long info texts (FAQ, terms, privacy) live in `src/content/info.ts` and must match the real backend rules.
 - Base UI gotchas: `DropdownMenuLabel` must sit inside `DropdownMenuGroup` (runtime error #31).
 - Uzbek dates: browsers' ICU has no Uzbek month names — use `lib/dates.ts`, never raw `Intl` for `uz`.
@@ -184,6 +189,7 @@ locations, listings, catalog, availability, bookings, payments, handover/return,
   and (status, daily_price): measured 0.1 ms vs 18 ms on 100k rows. `extra="forbid"` can't be used on the query model
   (it would reject `limit`/`offset`).
   Later: date filter (stage 8), rating sort/filter (13), "most booked" sort (9), featured listings (14), pg_trgm for `q`.
+  `GET /listings/models` (declared before `/{slug}`): per-model count + min daily price of public listings, one GROUP BY.
 - Availability (`modules/availability`): `availability_blocks` (HOST_BLOCK | BOOKING, inclusive start/end, private note)
   + `listing_busy_days` with **PRIMARY KEY (listing_id, day)** — one row per busy day, so the DB itself forbids
   double booking (no btree_gist/EXCLUDE needed; rentals are whole days). `occupy()` doesn't commit (stage 9 calls it

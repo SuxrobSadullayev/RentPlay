@@ -55,6 +55,26 @@ const ru: Dictionary = {
     },
     hostTitle: "Пусть ваша PlayStation приносит доход!",
     hostText: "Разместите объявление, сами подтверждайте брони и получайте оплату через платформу.",
+    promo: {
+      region: "Предложения PlayStation",
+      slide: "Предложение {index} из {total}",
+      goTo: "Показать предложение {index}",
+      pause: "Остановить прокрутку",
+      play: "Продолжить прокрутку",
+      priceFrom: "от {price} в день",
+      count: "Объявлений: {count}",
+      see: "Смотреть",
+      slides: {
+        ps5: { title: "PlayStation 5", text: "Игры нового поколения — для выходных с друзьями." },
+        ps5pro: { title: "PlayStation 5 Pro", text: "Самая мощная PlayStation: высокая графика и плавная картинка." },
+        ps4: { title: "PlayStation 4", text: "Любимые классические игры по доступной цене." },
+        host: {
+          title: "Ваша консоль простаивает?",
+          text: "Разместите объявление, сами подтверждайте брони и зарабатывайте на каждой аренде.",
+          cta: "Сдать в аренду",
+        },
+      },
+    },
   },
   listing: {
     perDay: "/ день",
@@ -591,6 +611,7 @@ const ru: Dictionary = {
   footer: {
     tagline: "Маркетплейс аренды PlayStation в Узбекистане.",
     photoCredit: "Фото на главной: Samuel Regan-Asante / Unsplash",
+    trademark: "PlayStation — товарный знак Sony Interactive Entertainment Inc. RentPlay не связан с Sony.",
     securePayment: "Безопасная оплата через Payme",
     platform: "Платформа",
     account: "Аккаунт",

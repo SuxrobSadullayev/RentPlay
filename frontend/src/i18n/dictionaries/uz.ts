@@ -59,6 +59,26 @@ const uz = {
     },
     hostTitle: "PlayStation'ingiz sizga daromad keltirsin!",
     hostText: "E'lon joylang, bron so'rovlarini o'zingiz tasdiqlang, to'lovni platforma orqali oling.",
+    promo: {
+      region: "PlayStation takliflari",
+      slide: "{total} tadan {index}-taklif",
+      goTo: "{index}-taklifni ko'rsatish",
+      pause: "Aylanishni to'xtatish",
+      play: "Aylanishni davom ettirish",
+      priceFrom: "kuniga {price}dan",
+      count: "{count} ta e'lon",
+      see: "Ko'rish",
+      slides: {
+        ps5: { title: "PlayStation 5", text: "Yangi avlod o'yinlari — do'stlar bilan dam olish kunlari uchun." },
+        ps5pro: { title: "PlayStation 5 Pro", text: "Eng kuchli PlayStation: yuqori grafika va silliq tasvir." },
+        ps4: { title: "PlayStation 4", text: "Sevimli klassik o'yinlar — hamyonbop narxda." },
+        host: {
+          title: "Konsolingiz bo'sh turibdimi?",
+          text: "E'lon joylang, bronlarni o'zingiz tasdiqlang va har bir ijaradan daromad oling.",
+          cta: "Ijaraga berish",
+        },
+      },
+    },
   },
   listing: {
     perDay: "/ kun",
@@ -595,6 +615,7 @@ const uz = {
   footer: {
     tagline: "O'zbekistondagi PlayStation ijarasi marketpleysi.",
     photoCredit: "Bosh sahifa fotosi: Samuel Regan-Asante / Unsplash",
+    trademark: "PlayStation — Sony Interactive Entertainment Inc. savdo belgisi. RentPlay Sony bilan bog'liq emas.",
     securePayment: "Payme orqali xavfsiz to'lov",
     platform: "Platforma",
     account: "Hisob",
