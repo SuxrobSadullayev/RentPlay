@@ -34,7 +34,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import raiseload
 
 from app.core.config import get_settings
-from app.core.exceptions import AppError, Conflict, NotFound
+from app.core.exceptions import AppError, Conflict, NotFound, forbid_own_case
 from app.core.pagination import PageParams
 from app.core.slug import unique_slug
 from app.core.storage import Storage
@@ -401,6 +401,7 @@ class ListingService:
 
     async def approve(self, actor: User, listing_id: uuid.UUID, ip: str | None) -> Listing:
         listing = await self.get_for_admin(listing_id, lock=True)
+        forbid_own_case(actor.id, listing.owner_id, what="e'lon")
         self._require_status(listing, {S.PENDING_MODERATION}, "tasdiqlab")
         listing.status = S.ACTIVE
         listing.rejection_reason = None
@@ -412,6 +413,7 @@ class ListingService:
 
     async def reject(self, actor: User, listing_id: uuid.UUID, reason: str, ip: str | None) -> Listing:
         listing = await self.get_for_admin(listing_id, lock=True)
+        forbid_own_case(actor.id, listing.owner_id, what="e'lon")
         self._require_status(listing, {S.PENDING_MODERATION}, "rad etib")
         listing.status = S.REJECTED
         listing.rejection_reason = reason  # host nimani tuzatishni bilishi uchun (TZ 16.3)
@@ -424,6 +426,7 @@ class ListingService:
         """TZ 16.3 "E'lonni yashirish". Faol bronlar davom etadi, yangilari qabul qilinmaydi
         (barcha ochiq tekshiruvlar `status == ACTIVE` bo'yicha — HIDDEN avtomatik chiqib ketadi)."""
         listing = await self.get_for_admin(listing_id, lock=True)
+        forbid_own_case(actor.id, listing.owner_id, what="e'lon")
         self._require_status(listing, {S.ACTIVE, S.PAUSED}, "yashirib")
         listing.status = S.HIDDEN
         listing.rejection_reason = reason  # host sababini ko'radi
@@ -434,6 +437,7 @@ class ListingService:
 
     async def unhide(self, actor: User, listing_id: uuid.UUID, ip: str | None) -> Listing:
         listing = await self.get_for_admin(listing_id, lock=True)
+        forbid_own_case(actor.id, listing.owner_id, what="e'lon")
         self._require_status(listing, {S.HIDDEN}, "qayta ochib")
         listing.status = S.ACTIVE
         listing.rejection_reason = None

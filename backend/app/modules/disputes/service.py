@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import today
 from app.core.config import get_settings
-from app.core.exceptions import AppError, Conflict, NotFound
+from app.core.exceptions import AppError, Conflict, NotFound, forbid_own_case
 from app.core.pagination import PageParams
 from app.core.storage import Storage
 from app.modules.audit import service as audit
@@ -157,6 +157,7 @@ class DisputeService:
     async def take(self, admin: User, dispute_id: uuid.UUID, ip: str | None) -> Dispute:
         """Admin ishni o'z zimmasiga oladi — ikki admin bir ishni parallel hal qilmasin."""
         dispute = await self._lock(dispute_id)
+        await self._forbid_party(admin, dispute)
         if dispute.status != DisputeStatus.OPEN:
             raise Conflict("Bu nizo allaqachon ko'rib chiqilmoqda yoki hal qilingan", code="DISPUTE_NOT_OPEN")
         dispute.status, dispute.assigned_admin_id = DisputeStatus.UNDER_REVIEW, admin.id
@@ -168,6 +169,7 @@ class DisputeService:
 
     async def resolve(self, admin: User, dispute_id: uuid.UUID, data: ResolveIn, ip: str | None) -> Dispute:
         dispute = await self._lock(dispute_id)
+        await self._forbid_party(admin, dispute)
         if dispute.status != DisputeStatus.UNDER_REVIEW:
             raise Conflict("Avval nizoni ko'rib chiqishga oling", code="DISPUTE_NOT_UNDER_REVIEW")
         if dispute.assigned_admin_id != admin.id:
@@ -215,6 +217,11 @@ class DisputeService:
             if data.awarded_amount is not None:
                 raise AppError("Depozit to'liq qaytarilsa, summa ko'rsatilmaydi", code="INVALID_AWARDED_AMOUNT")
             booking.deposit_status = DepositStatus.RELEASE_PENDING
+
+    async def _forbid_party(self, admin: User, dispute: Dispute) -> None:
+        parties = (await self.db.execute(select(Booking.renter_id, Booking.host_id)
+                                         .where(Booking.id == dispute.booking_id))).one()
+        forbid_own_case(admin.id, *parties, what="nizo")
 
     async def _as_party(self, user: User, dispute_id: uuid.UUID) -> tuple[Dispute, Party]:
         dispute = await self.db.get(Dispute, dispute_id)
