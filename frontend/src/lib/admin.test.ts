@@ -21,6 +21,7 @@ import {
   resolveProblems,
   resolvePayload,
   type ResolveForm,
+  isOwnCase,
 } from "./admin";
 
 const admin = { id: "a", roles: ["RENTER", "ADMIN"] };
@@ -212,5 +213,13 @@ describe("bronlar va nizolar", () => {
       awarded_amount: 30_000_000,
     });
     expect(resolvePayload({ ...base, depositDecision: "RETURN", awarded: "1" }, true)).not.toHaveProperty("awarded_amount");
+  });
+});
+
+describe("isOwnCase", () => {
+  it("admin ishtirokchi bo'lsa — o'z ishi", () => {
+    expect(isOwnCase("a", "b", "a")).toBe(true);
+    expect(isOwnCase("a", "b", null, undefined)).toBe(false);
+    expect(isOwnCase("a")).toBe(false);
   });
 });

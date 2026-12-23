@@ -11,7 +11,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { formatMessage } from "@/i18n/format-message";
-import { localePath } from "@/i18n/paths";
+import { localeAlternates, localePath } from "@/i18n/paths";
 import { getCities, searchListings } from "@/lib/api/public";
 import { catalogSearch, PAGE_SIZE, parseCatalogParams, type CatalogFilters } from "@/lib/catalog-params";
 import { cn } from "@/lib/utils";
@@ -23,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: dict.catalog.metaTitle,
     description: dict.catalog.metaDescription,
-    alternates: { canonical: localePath(locale, "/catalog") },
+    alternates: localeAlternates(locale, "/catalog"),
   };
 }
 

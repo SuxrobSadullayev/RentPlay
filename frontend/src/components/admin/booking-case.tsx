@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/i18n/dictionary-provider";
 import { localePath } from "@/i18n/paths";
 import { backendUrl, request } from "@/lib/api/browser";
-import { canMarkRefunded, type AdminBookingDetail, type AdminPayment } from "@/lib/admin";
+import { canMarkRefunded, isOwnCase, type AdminBookingDetail, type AdminPayment } from "@/lib/admin";
 import { formatDateTime, formatDay } from "@/lib/dates";
 import { formatUZS } from "@/lib/format";
 import { formatUzPhone } from "@/lib/phone";
@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 export const adminBookingKey = (id: string) => ["admin", "booking", id] as const;
 
 /** TZ 16.4: bronni to'liq ko'rish — ishtirokchilar, hisob, holatlar tarixi, to'lovlar, nizo va qo'lda qaytarish. */
-export function BookingCase({ bookingId }: { bookingId: string }) {
+export function BookingCase({ bookingId, actorId }: { bookingId: string; actorId: string }) {
   const { locale, dict } = useI18n();
   const t = dict.admin.bookings;
   const booking = useQuery({
@@ -39,13 +39,13 @@ export function BookingCase({ bookingId }: { bookingId: string }) {
       ) : !booking.data ? (
         <Skeleton className="h-96 rounded-3xl" />
       ) : (
-        <BookingBody booking={booking.data} />
+        <BookingBody booking={booking.data} actorId={actorId} />
       )}
     </div>
   );
 }
 
-function BookingBody({ booking: b }: { booking: AdminBookingDetail }) {
+function BookingBody({ booking: b, actorId }: { booking: AdminBookingDetail; actorId: string }) {
   const { locale, dict } = useI18n();
   const t = dict.admin.bookings;
   const f = t.fields;
@@ -101,7 +101,7 @@ function BookingBody({ booking: b }: { booking: AdminBookingDetail }) {
             </p>
           )}
         </AdminCard>
-        <RefundNotice booking={b} />
+        <RefundNotice booking={b} own={isOwnCase(actorId, b.renter.id, b.host.id)} />
         {b.dispute_id && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
             <p className="inline-flex items-center gap-2 font-medium">
@@ -151,7 +151,7 @@ function BookingBody({ booking: b }: { booking: AdminBookingDetail }) {
 }
 
 /** REFUND_PENDING: admin pulni to'lov tizimida qaytaradi, keyin shu yerda qaytarish raqami bilan belgilaydi. */
-function RefundNotice({ booking }: { booking: AdminBookingDetail }) {
+function RefundNotice({ booking, own }: { booking: AdminBookingDetail; own: boolean }) {
   const { dict } = useI18n();
   const t = dict.admin.bookings;
   const [open, setOpen] = useState(false);
@@ -169,10 +169,14 @@ function RefundNotice({ booking }: { booking: AdminBookingDetail }) {
         <AlertTriangleIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
         {t.refundPending}
       </p>
-      <Button size="sm" onClick={() => setOpen(true)}>
-        <ReceiptIcon />
-        {t.markRefunded}
-      </Button>
+      {own ? (
+        <p className="text-xs">{dict.admin.ownCase}</p>
+      ) : (
+        <Button size="sm" onClick={() => setOpen(true)}>
+          <ReceiptIcon />
+          {t.markRefunded}
+        </Button>
+      )}
       <ReasonDialog
         open={open}
         kind="refund"

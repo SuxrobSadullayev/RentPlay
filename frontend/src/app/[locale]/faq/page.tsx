@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { InfoPage } from "@/components/info/info-page";
 import { infoContent } from "@/content/info";
 import { getDictionary } from "@/i18n/get-dictionary";
-import { localePath } from "@/i18n/paths";
+import { localeAlternates } from "@/i18n/paths";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, dict } = await getDictionary();
-  return { title: dict.info.faqTitle, description: dict.info.faqDescription, alternates: { canonical: localePath(locale, "/faq") } };
+  return { title: dict.info.faqTitle, description: dict.info.faqDescription, alternates: localeAlternates(locale, "/faq") };
 }
 
 /** FAQ (TZ 3.1). Javoblar `<details>` ichida — JavaScript'siz ochiladi, qidiruv tizimlari ham o'qiydi. */

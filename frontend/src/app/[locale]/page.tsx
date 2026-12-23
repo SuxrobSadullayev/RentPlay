@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { ArrowRightIcon, CalendarCheckIcon, ChevronRightIcon, Gamepad2Icon, PackageSearchIcon, SearchIcon } from "lucide-react";
 import Link from "next/link";
 import heroImage from "../../../public/hero/living-room-ps5.jpg";
@@ -11,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/uz";
 import { getDictionary } from "@/i18n/get-dictionary";
-import { localePath } from "@/i18n/paths";
+import { localeAlternates, localePath } from "@/i18n/paths";
 import { getCities, getModelSummary, getNewestListings } from "@/lib/api/public";
 import { catalogSearch } from "@/lib/catalog-params";
 import { formatUZS } from "@/lib/format";
@@ -21,6 +22,12 @@ import { cn } from "@/lib/utils";
 /** TZ 4.3: bosh sahifadagi kategoriyalar. Bosilganda katalog shu model bilan ochiladi. */
 const CATEGORY_MODELS = ["PS5", "PS5_SLIM", "PS5_PRO", "PS4", "PS4_SLIM", "PS4_PRO"] as const;
 const SEARCH_MODELS = ["PS5", "PS5_DIGITAL", "PS5_SLIM", "PS5_SLIM_DIGITAL", "PS5_PRO", "PS4", "PS4_SLIM", "PS4_PRO"] as const;
+
+/** Sarlavha va tavsif layout'dan; bu yerda faqat canonical + hreflang (har sahifa o'zinikini beradi). */
+export async function generateMetadata(): Promise<Metadata> {
+  const { locale } = await getDictionary();
+  return { alternates: localeAlternates(locale, "/") };
+}
 
 export default async function HomePage() {
   const { locale, dict } = await getDictionary();

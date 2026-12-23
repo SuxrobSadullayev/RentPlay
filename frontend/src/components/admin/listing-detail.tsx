@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/i18n/dictionary-provider";
 import { localePath } from "@/i18n/paths";
 import { backendUrl, request } from "@/lib/api/browser";
-import { moderationActions, type AdminListing } from "@/lib/admin";
+import { isOwnCase, moderationActions, type AdminListing } from "@/lib/admin";
 import { formatDateTime } from "@/lib/dates";
 import { formatUZS } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 const listingKey = (id: string) => ["admin", "listing", id] as const;
 
 /** TZ 16.3: e'lonni to'liq ko'rish va moderatsiya (tasdiqlash, sabab bilan rad etish, yashirish, qayta ochish). */
-export function ListingDetail({ listingId }: { listingId: string }) {
+export function ListingDetail({ listingId, actorId }: { listingId: string; actorId: string }) {
   const { locale, dict } = useI18n();
   const t = dict.admin.listings;
   const listing = useQuery({
@@ -46,7 +46,7 @@ export function ListingDetail({ listingId }: { listingId: string }) {
             <Details listing={listing.data} />
           </div>
           <div className="space-y-6 xl:sticky xl:top-24 xl:self-start">
-            <Moderation listing={listing.data} />
+            <Moderation listing={listing.data} actorId={actorId} />
             <Owner listing={listing.data} />
           </div>
         </div>
@@ -209,7 +209,7 @@ function Owner({ listing }: { listing: AdminListing }) {
 
 type Command = "approve" | "reject" | "hide" | "unhide";
 
-function Moderation({ listing }: { listing: AdminListing }) {
+function Moderation({ listing, actorId }: { listing: AdminListing; actorId: string }) {
   const { dict } = useI18n();
   const t = dict.admin.listings;
   const queryClient = useQueryClient();
@@ -234,7 +234,9 @@ function Moderation({ listing }: { listing: AdminListing }) {
 
   return (
     <AdminCard title={t.actionsTitle}>
-      {none ? (
+      {isOwnCase(actorId, listing.owner_id) ? (
+        <p className="text-sm text-muted-foreground">{dict.admin.ownCase}</p>
+      ) : none ? (
         <p className="text-sm text-muted-foreground">{t.noActions}</p>
       ) : (
         <div className="flex flex-col gap-2">

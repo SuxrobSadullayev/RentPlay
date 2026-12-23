@@ -12,7 +12,7 @@ import { useI18n } from "@/i18n/dictionary-provider";
 import { localePath } from "@/i18n/paths";
 import { useErrorMessage } from "@/i18n/use-error-message";
 import { backendUrl, request } from "@/lib/api/browser";
-import { boolParam, listQuery, pageParam, type AdminMessage, type MessageReport, type Page } from "@/lib/admin";
+import { boolParam, isOwnCase, listQuery, pageParam, type AdminMessage, type MessageReport, type Page } from "@/lib/admin";
 import { formatDateTime } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
  * Chat shikoyatlari (TZ 13): admin faqat shikoyat qilingan xabarni ko'radi. Butun chatni o'qish — alohida, sabab bilan
  * (backend audit jurnaliga `chat.admin_read` yozadi). Sukut bo'yicha — ko'rilmaganlar navbati.
  */
-export function ReportsList() {
+export function ReportsList({ actorId }: { actorId: string }) {
   const { dict } = useI18n();
   const t = dict.admin.reports;
   const url = useUrlParams();
@@ -58,7 +58,7 @@ export function ReportsList() {
         <EmptyRow />
       ) : (
         <>
-          <ReportItems reports={reports.data.items} dimmed={reports.isPlaceholderData} />
+          <ReportItems reports={reports.data.items} actorId={actorId} dimmed={reports.isPlaceholderData} />
           <Pager total={reports.data.total} page={page} onPage={(p) => url.set({ page: String(p) })} />
         </>
       )}
@@ -67,7 +67,7 @@ export function ReportsList() {
 }
 
 /** Shikoyatlar kartochkalari — navbat sahifasida ham, foydalanuvchi profilidagi tarixda ham. */
-export function ReportItems({ reports, dimmed }: { reports: MessageReport[]; dimmed?: boolean }) {
+export function ReportItems({ reports, actorId, dimmed }: { reports: MessageReport[]; actorId: string; dimmed?: boolean }) {
   const { locale, dict } = useI18n();
   const t = dict.admin.reports;
   const names = useUserNames(reports.flatMap((r) => [r.sender_id, r.reporter_id]));
@@ -118,6 +118,8 @@ export function ReportItems({ reports, dimmed }: { reports: MessageReport[]; dim
               <div className="flex shrink-0 flex-col gap-2">
                 {report.resolved_at ? (
                   <Pill tone="ok">{t.resolved}</Pill>
+                ) : isOwnCase(actorId, report.sender_id, report.reporter_id) ? (
+                  <Pill tone="closed">{dict.admin.ownCaseShort}</Pill>
                 ) : (
                   <Button size="sm" onClick={() => setResolving(report)}>
                     <CheckIcon />

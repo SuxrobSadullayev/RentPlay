@@ -140,6 +140,20 @@ frontend/src/
   booking deposit is DISPUTED; CLAIM needs 0 < amount ≤ deposit). The default disputes tab sends
   `?status=OPEN&status=UNDER_REVIEW` (same as the dashboard count). Mark-refunded only on REFUND_PENDING; it never
   touches the Payme transaction (`provider_state` stays 2). Backend `last_name_initial` already ends with a dot.
+  Conflict of interest: the backend refuses (403 CONFLICT_OF_INTEREST, `core/exceptions.forbid_own_case`) any admin
+  decision where the admin is a party — listing owner, review author/subject, booking renter/host (dispute take/resolve,
+  mark-refunded), report reporter/sender; super admins too. The UI hides those buttons via `isOwnCase()` (pages pass
+  `actorId` from `requireAdmin()`).
+- SEO (F9a): `app/sitemap.ts` (static pages + every active listing via cached `getSitemapListings`, both locales with
+  hreflang) and `app/robots.ts` (private sections and `/api/` disallowed). Public pages set
+  `alternates: localeAlternates(locale, path)` (canonical + uz/ru/x-default). Absolute URLs come from `SITE_URL`
+  (`lib/site.ts`, needed at BUILD time: robots/sitemap are prerendered).
+- CSP (F9a, `lib/csp.ts`, set in `proxy.ts`): fresh nonce per request, put on the response AND the forwarded request
+  headers (Next reads it to nonce its own scripts). `script-src 'self' 'nonce-…' <hash>` — NOT `'strict-dynamic'`:
+  PPR static shells are built once and their chunk `<script src>` tags have no nonce, so `'self'` must stay valid; the
+  one inline React script in a shell (`$RT=performance.now()`) is allowed by hash, and `csp.test.ts` fails if Next's
+  runtime changes it. Styles use `'unsafe-inline'` (style attributes). An inline `<script>` of our own needs the nonce:
+  read it from the request's `Content-Security-Policy` header (the proxy sets no separate `x-nonce`).
 - Long info texts (FAQ, terms, privacy) live in `src/content/info.ts` and must match the real backend rules.
 - Base UI gotchas: `DropdownMenuLabel` must sit inside `DropdownMenuGroup` (runtime error #31).
 - Uzbek dates: browsers' ICU has no Uzbek month names — use `lib/dates.ts`, never raw `Intl` for `uz`.
@@ -188,7 +202,7 @@ Then `cd backend`, activate the venv, `alembic upgrade head`, `python -m app.cli
 ## Status (2026-12-22)
 
 Done: stages 0–15 (foundation, DB, auth with OTP/JWT/rotating refresh sessions, users/roles/admin/audit log,
-locations, listings, catalog, availability, bookings, payments, handover/return, messaging, reviews, disputes, notifications, admin API, security/Docker). 399 tests.
+locations, listings, catalog, availability, bookings, payments, handover/return, messaging, reviews, disputes, notifications, admin API, security/Docker), admin conflict-of-interest guard. 412 tests.
 - Listings: status machine DRAFT → PENDING_MODERATION → ACTIVE/REJECTED, PAUSED, ARCHIVED (soft delete);
   admin moderation `/admin/listings` (approve/reject with reason, audit log). Content edits or a new image on an
   ACTIVE/PAUSED listing send it back to moderation; price/terms edits and image reordering don't.
@@ -297,7 +311,8 @@ locations, listings, catalog, availability, bookings, payments, handover/return,
 widget, my bookings, booking page, Payme redirect), F4 (host panel, listing wizard, photos, calendar blocks), F5 (handover/return records, deposit
 status, disputes with evidence), F6 (chat with images/receipts/reports, notifications bell + page, realtime WebSocket),
 F7 (reviews on bookings, ratings on listing/host/renter), F8 (admin panel: dashboard, users, listing/review moderation,
-chat reports, bookings, payments, disputes) done — see docs/ROADMAP.md. **Next:** F9 quality (e2e, CSP, a11y, sitemap).
+chat reports, bookings, payments, disputes) done, F9a (sitemap/robots/hreflang, CSP with nonce) — see docs/ROADMAP.md.
+**Next:** rest of F9 (a11y, nginx frontend service, Playwright e2e).
 F9 note: nginx sends all of `/api/` to the backend today; with the frontend service it must route `/api/auth/*` and
 `/api/backend/*` to Next and keep `/api/v1/` on the backend.
 Other options: a staging deploy to verify the Docker setup, or the deferred backend items below. Still open from stage 10: cancellation after

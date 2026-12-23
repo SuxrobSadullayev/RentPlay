@@ -3,12 +3,12 @@ import { InfoPage } from "@/components/info/info-page";
 import { INFO_UPDATED, infoContent } from "@/content/info";
 import { formatMessage } from "@/i18n/format-message";
 import { getDictionary } from "@/i18n/get-dictionary";
-import { localePath } from "@/i18n/paths";
+import { localeAlternates } from "@/i18n/paths";
 import { formatDay } from "@/lib/dates";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, dict } = await getDictionary();
-  return { title: dict.info.termsTitle, description: dict.info.termsDescription, alternates: { canonical: localePath(locale, "/terms") } };
+  return { title: dict.info.termsTitle, description: dict.info.termsDescription, alternates: localeAlternates(locale, "/terms") };
 }
 
 export default async function TermsPage() {

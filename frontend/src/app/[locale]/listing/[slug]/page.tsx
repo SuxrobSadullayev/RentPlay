@@ -16,7 +16,7 @@ import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/uz";
 import { formatMessage } from "@/i18n/format-message";
 import { getDictionary } from "@/i18n/get-dictionary";
-import { localePath } from "@/i18n/paths";
+import { localeAlternates, localePath } from "@/i18n/paths";
 import { getBusyRanges, getListing, getListingReviews, type ListingDetail } from "@/lib/api/public";
 import { formatDate, todayInTashkent } from "@/lib/dates";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return {
     title: listing.title,
     description,
-    alternates: { canonical: localePath(locale, `/listing/${listing.slug}`) },
+    alternates: localeAlternates(locale, `/listing/${listing.slug}`),
     openGraph: { title: listing.title, description, images: image ? [{ url: image.url, width: image.width, height: image.height }] : [] },
   };
 }

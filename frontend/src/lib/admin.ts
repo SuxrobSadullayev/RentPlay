@@ -292,3 +292,11 @@ export function resolvePayload(form: ResolveForm, depositDisputed: boolean): Res
   }
   return payload;
 }
+
+/**
+ * Manfaatlar to'qnashuvi (backend `forbid_own_case`): admin o'zi ishtirok etgan e'lon, bron, nizo, sharh yoki
+ * shikoyat bo'yicha qaror chiqarmaydi — tugmalar o'rniga izoh ko'rsatiladi (backend baribir 403 qaytaradi).
+ */
+export function isOwnCase(actorId: string, ...partyIds: (string | null | undefined)[]): boolean {
+  return partyIds.includes(actorId);
+}

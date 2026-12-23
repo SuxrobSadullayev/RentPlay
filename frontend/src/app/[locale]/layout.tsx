@@ -7,6 +7,7 @@ import { Providers } from "@/components/providers";
 import { locales } from "@/i18n/config";
 import { DictionaryProvider } from "@/i18n/dictionary-provider";
 import { getDictionary } from "@/i18n/get-dictionary";
+import { SITE_URL } from "@/lib/site";
 import "../globals.css";
 
 // Kirill harflari (rus tili) uchun "cyrillic" subset ham yuklanadi.
@@ -21,6 +22,8 @@ export function generateStaticParams() {
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, dict } = await getDictionary();
   return {
+    // Nisbiy canonical/og havolalari shu manzilga nisbatan to'liq URL bo'ladi.
+    metadataBase: new URL(SITE_URL),
     title: { default: dict.meta.title, template: `%s — ${dict.meta.siteName}` },
     description: dict.meta.description,
     applicationName: dict.meta.siteName,
