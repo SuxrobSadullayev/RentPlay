@@ -1,10 +1,12 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState } from "react";
 import { AdminPageHeader, LoadError } from "@/components/admin/admin-ui";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/i18n/dictionary-provider";
+import { localePath } from "@/i18n/paths";
 import { backendUrl, request } from "@/lib/api/browser";
 import { DASHBOARD_RANGES, rangeDates, type Dashboard, type DashboardRange } from "@/lib/admin";
 import { formatCount, formatUZS } from "@/lib/format";
@@ -19,6 +21,14 @@ const GROUPS: { id: "people" | "bookings" | "money" | "queue"; keys: StatKey[]; 
   { id: "money", keys: ["gmv", "commission", "refunds"], money: true },
   { id: "queue", keys: ["open_disputes", "open_message_reports"] },
 ];
+
+/** Karta bosilsa — tegishli ro'yxat. */
+const LINKS: Partial<Record<StatKey, string>> = {
+  users_total: "/admin/users",
+  active_listings: "/admin/listings?status=ACTIVE",
+  listings_pending_moderation: "/admin/listings",
+  open_message_reports: "/admin/reports",
+};
 
 /** Nolga teng bo'lmasa — admin e'tibori kerak (sariq rang). */
 const ATTENTION: StatKey[] = ["listings_pending_moderation", "bookings_refund_pending", "open_disputes", "open_message_reports"];
@@ -69,8 +79,9 @@ export function AdminDashboard() {
                   const value = query.data?.[key];
                   const attention = ATTENTION.includes(key) && typeof value === "number" && value > 0;
                   const hint = (t.hints as Partial<Record<StatKey, string>>)[key];
-                  return (
-                    <li key={key} className={cn("rounded-2xl border bg-white p-4 shadow-sm", attention && "border-amber-300 bg-amber-50/60")}>
+                  const href = LINKS[key];
+                  const content = (
+                    <>
                       <p className="text-sm text-muted-foreground">{t.stats[key]}</p>
                       {value === undefined ? (
                         <Skeleton className="mt-2 h-8 w-24" />
@@ -80,6 +91,18 @@ export function AdminDashboard() {
                         </p>
                       )}
                       {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
+                    </>
+                  );
+                  const box = cn("block h-full rounded-2xl border bg-white p-4 shadow-sm", attention && "border-amber-300 bg-amber-50/60");
+                  return (
+                    <li key={key}>
+                      {href ? (
+                        <Link href={localePath(locale, href)} className={cn(box, "transition hover:border-primary/40 hover:shadow-md")}>
+                          {content}
+                        </Link>
+                      ) : (
+                        <div className={box}>{content}</div>
+                      )}
                     </li>
                   );
                 })}

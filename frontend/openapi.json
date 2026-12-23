@@ -1543,7 +1543,7 @@
           "admin"
         ],
         "summary": "List Message Reports",
-        "description": "Chat shikoyatlari navbati (eng eskisi birinchi). Faqat shikoyat qilingan xabar ko'rinadi.",
+        "description": "Chat shikoyatlari navbati (eng eskisi birinchi). Faqat shikoyat qilingan xabar ko'rinadi.\n\n`?sender_id=` — shu foydalanuvchi yozgan xabarlarga tushgan shikoyatlar (profildagi tarix).",
         "operationId": "list_message_reports_api_v1_admin_message_reports_get",
         "security": [
           {
@@ -1565,6 +1565,23 @@
                 }
               ],
               "title": "Resolved"
+            }
+          },
+          {
+            "name": "sender_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sender Id"
             }
           },
           {

@@ -105,3 +105,52 @@ export function listQuery(params: Record<string, string | undefined>, page: numb
 export function oneOf<T extends string>(allowed: readonly T[], raw: string | null): T | undefined {
   return raw !== null && (allowed as readonly string[]).includes(raw) ? (raw as T) : undefined;
 }
+
+// ------------------------------------------------------------------ F8b: moderatsiya
+
+export type AdminListing = components["schemas"]["ListingAdminOut"];
+export type ListingStatus = components["schemas"]["ListingStatus"];
+export type AdminReview = components["schemas"]["ReviewAdminOut"];
+export type MessageReport = components["schemas"]["MessageReportOut"];
+export type AdminMessage = components["schemas"]["MessageOut"];
+
+/** E'lonlar sahifasidagi holat filtrlari; "" — hammasi. Moderatsiya navbati birinchi. */
+export const LISTING_FILTERS = ["PENDING_MODERATION", "ACTIVE", "HIDDEN", "REJECTED", "PAUSED", "DRAFT", "ARCHIVED"] as const satisfies readonly ListingStatus[];
+
+/** `listings/service.py`: approve/reject — faqat PENDING_MODERATION, hide — ACTIVE/PAUSED, unhide — HIDDEN. */
+export function moderationActions(status: ListingStatus) {
+  return {
+    approve: status === "PENDING_MODERATION",
+    reject: status === "PENDING_MODERATION",
+    hide: status === "ACTIVE" || status === "PAUSED",
+    unhide: status === "HIDDEN",
+  };
+}
+
+/** Backend sxemalaridagi chegaralar: RejectIn (5–500), HideIn (3–500), ResolveReportIn (3–500), chatni o'qish sababi (5–300). */
+export const REASON_LIMITS = {
+  listing: { min: 5, max: 500 },
+  review: { min: 3, max: 500 },
+  report: { min: 3, max: 500 },
+  chatRead: { min: 5, max: 300 },
+} as const;
+export type ReasonKind = keyof typeof REASON_LIMITS;
+
+export function reasonProblem(text: string, kind: ReasonKind): "short" | "long" | null {
+  const length = text.trim().length;
+  if (length < REASON_LIMITS[kind].min) return "short";
+  if (length > REASON_LIMITS[kind].max) return "long";
+  return null;
+}
+
+/** "true"/"false" URL qiymati → boolean filtr (`hidden`, `resolved`); boshqa qiymat — filtrsiz. */
+export function boolParam(raw: string | null): "true" | "false" | undefined {
+  return raw === "true" || raw === "false" ? raw : undefined;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** URL'dagi ID backend'ga yuborishdan oldin tekshiriladi (noto'g'ri ID 422 emas, 404 bo'lsin). */
+export function isUuid(value: string | null | undefined): value is string {
+  return typeof value === "string" && UUID.test(value);
+}

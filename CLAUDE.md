@@ -131,6 +131,10 @@ frontend/src/
   browser via the BFF, keys under `["admin", ...]`, list filters in the URL (`useUrlParams`, `replace`, filter change
   resets `page`). `statusBlockReason()` / `roleActions()` mirror `admin/service.py` only to hide buttons — the backend
   decides (ADMIN can't touch staff, nobody touches SUPER_ADMIN or themselves, audit logs and roles are SUPER_ADMIN only).
+  Moderation (F8b): `moderationActions(status)` mirrors the listing admin transitions; reasons go through `ReasonDialog`
+  with `REASON_LIMITS` = backend schema limits. Writes use `useAdminMutation` (invalidates its keys + dashboard). Reading
+  a whole chat is a one-shot mutation (each read is audited, so never cached or refetched). Names for user IDs come
+  from `useUserNames` (shares the `["admin","user",id]` cache with the profile page).
 - Long info texts (FAQ, terms, privacy) live in `src/content/info.ts` and must match the real backend rules.
 - Base UI gotchas: `DropdownMenuLabel` must sit inside `DropdownMenuGroup` (runtime error #31).
 - Uzbek dates: browsers' ICU has no Uzbek month names — use `lib/dates.ts`, never raw `Intl` for `uz`.
