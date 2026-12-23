@@ -64,9 +64,10 @@ async function Catalog({ searchParams }: { searchParams: SearchParams }) {
 
       <section aria-live="polite" className="min-w-0">
         <div className="mb-4 flex items-center justify-between gap-3">
-          <p className="text-sm text-muted-foreground">
+          {/* Sarlavhalar tartibi: h1 (katalog) → h2 (natijalar) → h3 (e'lon kartochkasi). */}
+          <h2 className="text-sm font-normal text-muted-foreground">
             {result.ok && formatMessage(t.resultCount, { count: result.total })}
-          </p>
+          </h2>
           <SortSelect key={search} filters={filters} />
         </div>
 

@@ -1,4 +1,12 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { getDictionary } from "@/i18n/get-dictionary";
+
+/** Brauzer yorlig'i va ekran o'quvchi sahifa nomini aytadi (WCAG 2.4.2) — umumiy sayt sarlavhasi emas. */
+export async function generateMetadata(): Promise<Metadata> {
+  const { dict } = await getDictionary();
+  return { title: dict.notFound.title };
+}
 
 /**
  * Hech bir sahifaga mos kelmagan har qanday yo'l (/uz/nimadir) shu yerga tushadi va

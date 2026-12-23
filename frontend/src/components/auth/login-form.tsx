@@ -39,7 +39,7 @@ export function LoginForm() {
       </Tabs>
       <p className="text-center text-sm text-muted-foreground">
         {dict.auth.noAccount}{" "}
-        <Link href={localePath(locale, "/register")} className="text-brand-soft hover:underline">
+        <Link href={localePath(locale, "/register")} className="text-brand-soft underline underline-offset-4">
           {dict.nav.register}
         </Link>
       </p>

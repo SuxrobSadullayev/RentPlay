@@ -95,7 +95,8 @@ function ConversationRow({ conversation: c, me, active }: { conversation: Conver
       aria-current={active ? "page" : undefined}
       className={cn(
         "flex items-center gap-3 rounded-2xl px-3 py-3 transition hover:bg-muted",
-        active && "bg-primary/8 hover:bg-primary/10",
+        // Och ko'k fonda oddiy xira matn kontrasti yetmaydi (4.2:1) — tanlangan suhbatda to'qroq.
+        active && "bg-primary/8 hover:bg-primary/10 [&_.text-muted-foreground]:text-slate-600",
       )}
     >
       <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 font-semibold text-primary" aria-hidden>

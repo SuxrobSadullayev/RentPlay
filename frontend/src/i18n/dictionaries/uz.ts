@@ -13,6 +13,7 @@ const uz = {
       "O'z shahringizdan PlayStation 4 va PlayStation 5 konsollarini qulay muddatga ijaraga oling yoki o'z konsolingizni ijaraga berib daromad qiling.",
   },
   nav: {
+    skipToContent: "Asosiy mazmunga o'tish",
     messages: "Xabarlar",
     notifications: "Bildirishnomalar",
     myListings: "Mening e'lonlarim",
@@ -363,6 +364,7 @@ const uz = {
     },
   },
   dispute: {
+    evidencePhoto: "Dalil rasmini yangi oynada ochish",
     open: "Muammo bor — nizo ochish",
     title: "Nizo",
     openTitle: "Nizo ochish",

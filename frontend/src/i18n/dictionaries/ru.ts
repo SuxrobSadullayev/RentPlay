@@ -9,6 +9,7 @@ const ru: Dictionary = {
       "Арендуйте PlayStation 4 и PlayStation 5 в своём городе на удобный срок или сдавайте свою консоль и зарабатывайте.",
   },
   nav: {
+    skipToContent: "Перейти к основному содержанию",
     messages: "Сообщения",
     notifications: "Уведомления",
     myListings: "Мои объявления",
@@ -359,6 +360,7 @@ const ru: Dictionary = {
     },
   },
   dispute: {
+    evidencePhoto: "Открыть фото доказательства в новой вкладке",
     open: "Есть проблема — открыть спор",
     title: "Спор",
     openTitle: "Открыть спор",

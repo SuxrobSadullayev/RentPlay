@@ -182,7 +182,7 @@ export function HeroCarousel({ slides, labels, children }: { slides: HeroSlide[]
                   aria-label={labels.goTo.replace("{index}", String(i + 1))}
                   aria-current={i === index ? "true" : undefined}
                   onClick={() => go(i)}
-                  className="group flex h-6 items-center px-1"
+                  className="group flex h-6 min-w-6 items-center justify-center px-1"
                 >
                   <span className={cn("block h-1.5 rounded-full transition-all", i === index ? "w-6 bg-white" : "w-1.5 bg-white/45 group-hover:bg-white/70")} />
                 </button>

@@ -146,7 +146,7 @@ function Evidence({ dispute }: { dispute: AdminDispute }) {
           {dispute.evidence.map((e) => (
             <li key={e.id} className="flex gap-3 rounded-xl bg-muted/60 p-3 text-sm">
               {e.image && (
-                <a href={e.image.url} target="_blank" rel="noopener noreferrer" className="size-20 shrink-0 overflow-hidden rounded-lg bg-muted">
+                <a href={e.image.url} target="_blank" rel="noopener noreferrer" aria-label={dict.dispute.evidencePhoto} className="size-20 shrink-0 overflow-hidden rounded-lg bg-muted">
                   {/* eslint-disable-next-line @next/next/no-img-element -- imzolangan, muddatli havola: next/image keshlamasin */}
                   <img src={e.image.url} alt="" loading="lazy" className="size-full object-cover" />
                 </a>

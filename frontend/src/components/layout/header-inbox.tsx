@@ -3,7 +3,7 @@
 import { MessageCircleIcon } from "lucide-react";
 import Link from "next/link";
 import { useConversations } from "@/components/chat/conversation-list";
-import { CountBadge } from "@/components/notifications/count-badge";
+import { CountBadge, withCount } from "@/components/notifications/count-badge";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { RealtimeConnector } from "@/components/realtime/realtime";
 import { buttonVariants } from "@/components/ui/button";
@@ -26,7 +26,7 @@ export function HeaderInbox({ userId }: { userId: string }) {
       <RealtimeConnector userId={userId} />
       <Link
         href={localePath(locale, "/messages")}
-        aria-label={unread > 0 ? `${dict.nav.messages} (${unread})` : dict.nav.messages}
+        aria-label={withCount(dict.nav.messages, unread)}
         className={cn(
           buttonVariants({ variant: "ghost", size: "icon-lg" }),
           "relative rounded-full overlay:text-white overlay:hover:bg-white/15",
