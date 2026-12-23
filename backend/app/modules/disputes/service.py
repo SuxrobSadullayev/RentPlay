@@ -138,8 +138,8 @@ class DisputeService:
 
     # ============================================================ admin (TZ 16.5)
 
-    async def admin_list(self, status: DisputeStatus | None, page: PageParams) -> tuple[list[Dispute], int]:
-        where = [Dispute.status == status] if status else []
+    async def admin_list(self, statuses: list[DisputeStatus] | None, page: PageParams) -> tuple[list[Dispute], int]:
+        where = [Dispute.status.in_(statuses)] if statuses else []
         total = await self.db.scalar(select(func.count()).select_from(Dispute).where(*where))
         # Eng eskisi birinchi: kim oldin kutgan bo'lsa, o'sha oldin ko'riladi.
         rows = await self.db.scalars(select(Dispute).where(*where).order_by(Dispute.created_at, Dispute.id)
