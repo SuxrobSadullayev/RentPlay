@@ -7,12 +7,12 @@ import { HostDashboard } from "@/components/host/host-dashboard";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getDictionary } from "@/i18n/get-dictionary";
-import { localePath } from "@/i18n/paths";
+import { localeAlternates, localePath } from "@/i18n/paths";
 import { getCurrentUser, type CurrentUser } from "@/lib/auth/session";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { dict } = await getDictionary();
-  return { title: dict.host.metaTitle, description: dict.host.landingText };
+  const { locale, dict } = await getDictionary();
+  return { title: dict.host.metaTitle, description: dict.host.landingText, alternates: localeAlternates(locale, "/host") };
 }
 
 /**

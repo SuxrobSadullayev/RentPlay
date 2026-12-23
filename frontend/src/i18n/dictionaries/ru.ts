@@ -818,6 +818,8 @@ const ru: Dictionary = {
       payments: "Платежи",
       disputes: "Споры",
     },
+    ownCase: "Вы участник этого дела — решение примет другой админ.",
+    ownCaseShort: "Ваше дело",
     reasonShort: "Минимум {min} символов.",
     reasonLong: "Не более {max} символов.",
     open: "Открыть",
@@ -1193,6 +1195,7 @@ const ru: Dictionary = {
     },
   },
   apiErrors: {
+    CONFLICT_OF_INTEREST: "Нельзя принимать решение по делу, в котором вы участвуете, — его рассмотрит другой админ.",
     DISPUTE_NOT_OPEN: "Этот спор уже рассматривается или решён.",
     DISPUTE_NOT_UNDER_REVIEW: "Сначала возьмите спор на рассмотрение.",
     DISPUTE_ASSIGNED_TO_OTHER: "Этот спор рассматривает другой админ.",

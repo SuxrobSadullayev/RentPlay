@@ -21,6 +21,7 @@ import {
   BOOKING_OUTCOMES,
   DECISION_LIMITS,
   disputeActions,
+  isOwnCase,
   RESOLUTIONS,
   resolvePayload,
   resolveProblems,
@@ -230,7 +231,9 @@ function Actions({ data, adminId }: { data: Case; adminId: string }) {
 
   return (
     <AdminCard title={t.actionsTitle}>
-      {actions.take ? (
+      {d.status !== "RESOLVED" && isOwnCase(adminId, data.booking.renter.id, data.booking.host.id) ? (
+        <p className="text-sm text-muted-foreground">{dict.admin.ownCase}</p>
+      ) : actions.take ? (
         <Button className="w-full" onClick={() => setDialog("take")}>
           <HandIcon />
           {t.take}

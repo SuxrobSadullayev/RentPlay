@@ -55,7 +55,7 @@ export function UserDetail({ userId, actor }: { userId: string; actor: Actor }) 
         <>
           <Profile user={user.data} />
           <StatusCard user={user.data} actor={actor} />
-          <ReportsHistory userId={userId} />
+          <ReportsHistory userId={userId} actorId={actor.id} />
           {isSuperAdmin(actor.roles) && <RolesCard user={user.data} actor={actor} />}
           {isSuperAdmin(actor.roles) && <History userId={userId} />}
         </>
@@ -367,7 +367,7 @@ function History({ userId }: { userId: string }) {
 }
 
 /** TZ 16.2 "Shikoyatlar tarixi": shu foydalanuvchi yozgan xabarlarga tushgan shikoyatlar. */
-function ReportsHistory({ userId }: { userId: string }) {
+function ReportsHistory({ userId, actorId }: { userId: string; actorId: string }) {
   const { dict } = useI18n();
   const t = dict.admin.reports;
   const reports = useQuery({
@@ -383,7 +383,7 @@ function ReportsHistory({ userId }: { userId: string }) {
       ) : reports.data.items.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t.historyEmpty}</p>
       ) : (
-        <ReportItems reports={reports.data.items} />
+        <ReportItems reports={reports.data.items} actorId={actorId} />
       )}
     </AdminCard>
   );

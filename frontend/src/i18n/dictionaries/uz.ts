@@ -804,6 +804,8 @@ const uz = {
       payments: "To'lovlar",
       disputes: "Nizolar",
     },
+    ownCase: "Bu ishda o'zingiz ishtirokchisiz — qarorni boshqa admin chiqaradi.",
+    ownCaseShort: "Sizning ishingiz",
     reasonShort: "Kamida {min} ta belgi yozing.",
     reasonLong: "{max} belgidan oshmasin.",
     open: "Ochish",
@@ -1179,6 +1181,7 @@ const uz = {
     },
   },
   apiErrors: {
+    CONFLICT_OF_INTEREST: "O'zingiz ishtirok etgan ish bo'yicha qaror chiqara olmaysiz — uni boshqa admin ko'rib chiqadi.",
     DISPUTE_NOT_OPEN: "Bu nizo allaqachon ko'rib chiqilmoqda yoki hal qilingan.",
     DISPUTE_NOT_UNDER_REVIEW: "Avval nizoni ko'rib chiqishga oling.",
     DISPUTE_ASSIGNED_TO_OTHER: "Bu nizoni boshqa admin ko'rib chiqyapti.",

@@ -145,3 +145,25 @@ export async function getListingReviews(listingId: string): Promise<ReviewsPage 
     return null;
   }
 }
+
+const SITEMAP_PAGE = 100; // backend maksimumi
+const SITEMAP_MAX = 5_000; // bitta sitemap 50 000 tagacha; bundan oshsa — generateSitemaps bilan bo'linadi
+
+/** sitemap.xml uchun faol e'lonlar (slug + e'lon qilingan sana). Soatiga bir marta yangilanadi. */
+export async function getSitemapListings(): Promise<Pick<ListingCard, "slug" | "published_at">[]> {
+  "use cache";
+  cacheTag("listings");
+  try {
+    const all: Pick<ListingCard, "slug" | "published_at">[] = [];
+    for (let offset = 0; offset < SITEMAP_MAX; offset += SITEMAP_PAGE) {
+      const page = await unwrap(api.GET("/api/v1/listings", { params: { query: { limit: SITEMAP_PAGE, offset, sort: "newest" } } }));
+      all.push(...page.items.map(({ slug, published_at }) => ({ slug, published_at })));
+      if (offset + SITEMAP_PAGE >= page.total) break;
+    }
+    cacheLife("hours");
+    return all;
+  } catch {
+    cacheLife("seconds");
+    return [];
+  }
+}

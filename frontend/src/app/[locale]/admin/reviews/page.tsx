@@ -20,6 +20,6 @@ export default function Page() {
 }
 
 async function Content() {
-  await requireAdmin(await getLocale(), "/admin/reviews");
-  return <ReviewsList />;
+  const actor = await requireAdmin(await getLocale(), "/admin/reviews");
+  return <ReviewsList actorId={actor.id} />;
 }

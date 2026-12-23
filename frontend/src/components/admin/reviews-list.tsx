@@ -11,13 +11,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/i18n/dictionary-provider";
 import { localePath } from "@/i18n/paths";
 import { backendUrl, request } from "@/lib/api/browser";
-import { boolParam, listQuery, pageParam, type AdminReview, type Page } from "@/lib/admin";
+import { boolParam, isOwnCase, listQuery, pageParam, type AdminReview, type Page } from "@/lib/admin";
 import { formatDateTime } from "@/lib/dates";
 
 type Pending = { review: AdminReview; command: "hide" | "unhide" } | null;
 
 /** Sharhlar moderatsiyasi (TZ 14 / 16.3): yashirilgan sharh saytda ko'rinmaydi va reytingga kirmaydi (backend qayta hisoblaydi). */
-export function ReviewsList() {
+export function ReviewsList({ actorId }: { actorId: string }) {
   const { locale, dict } = useI18n();
   const t = dict.admin.reviews;
   const url = useUrlParams();
@@ -90,7 +90,9 @@ export function ReviewsList() {
                       </Link>
                     </p>
                   </div>
-                  {review.hidden_at ? (
+                  {isOwnCase(actorId, review.author.id, review.subject_id) ? (
+                    <span className="text-xs text-muted-foreground">{dict.admin.ownCaseShort}</span>
+                  ) : review.hidden_at ? (
                     <Button variant="outline" size="sm" onClick={() => setPending({ review, command: "unhide" })}>
                       <EyeIcon />
                       {t.unhide}

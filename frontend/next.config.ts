@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 /**
  * Xavfsizlik sarlavhalari har bir sahifaga qo'shiladi.
  * HSTS bu yerda emas: uni nginx (TLS tugaydigan joy) qo'yadi.
- * Content-Security-Policy nonce bilan F9 (sifat) bosqichida qo'shiladi.
+ * Content-Security-Policy bu yerda emas: unga har so'rovda yangi nonce kerak, shuning uchun uni `src/proxy.ts` qo'yadi.
  */
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },

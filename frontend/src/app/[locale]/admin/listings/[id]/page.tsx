@@ -25,7 +25,7 @@ export default function Page({ params }: { params: Params }) {
 
 async function Content({ params }: { params: Params }) {
   const [{ id }, locale] = await Promise.all([params, getLocale()]);
-  await requireAdmin(locale, `/admin/listings/${id}`);
+  const actor = await requireAdmin(locale, `/admin/listings/${id}`);
   if (!isUuid(id)) notFound();
-  return <ListingDetail listingId={id} />;
+  return <ListingDetail listingId={id} actorId={actor.id} />;
 }
