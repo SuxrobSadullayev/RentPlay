@@ -40,9 +40,10 @@ def _client(request: Request) -> ClientInfo:
 
 @router.post("/send-otp", response_model=SendOtpOut)
 async def send_otp(data: SendOtpIn, service: Service) -> SendOtpOut:
-    """Telefonga tasdiqlash kodini yuborish (purpose: REGISTER | LOGIN | RESET_PASSWORD)."""
-    expires_in, resend_in = await service.send_otp(data.phone, data.purpose)
-    return SendOtpOut(expires_in=expires_in, resend_in=resend_in)
+    """Tasdiqlash kodini yuborish (purpose: REGISTER | LOGIN | RESET_PASSWORD): Telegram bot yoki SMS orqali."""
+    sent = await service.send_otp(data.phone, data.purpose)
+    return SendOtpOut(expires_in=sent.expires_in, resend_in=sent.resend_in, channel=sent.channel,
+                      telegram_url=sent.telegram_url)
 
 
 @router.post("/register", response_model=AuthOut, status_code=status.HTTP_201_CREATED)

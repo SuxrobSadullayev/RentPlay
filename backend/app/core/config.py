@@ -71,6 +71,13 @@ class Settings(BaseSettings):
     eskiz_password: str = ""
     eskiz_sender: str = "4546"  # Eskiz bergan jo'natuvchi nomi/raqami
 
+    # --- Telegram bot (TZ 15): OTP kodlari va xabarnomalar ---
+    # Token BotFather'dan olinadi va MAXFIY — faqat .env'da, git'ga hech qachon tushmaydi.
+    # Ikkalasi bo'sh bo'lsa, bot o'chiq: kodlar SMS (yoki development'da terminal) orqali ketadi.
+    telegram_bot_token: str = ""
+    telegram_bot_username: str = ""  # @ belgisisiz, masalan "rentplaygo_bot" — saytdagi t.me havolasi uchun
+    telegram_api_url: str = "https://api.telegram.org"
+
     # --- Kalendar (TZ 8.6) ---
     calendar_horizon_days: int = 365  # necha kun oldinga band qilish/bron mumkin
 
@@ -115,8 +122,10 @@ class Settings(BaseSettings):
         problems = []
         if not self.redis_url:
             problems.append("REDIS_URL (bir nechta worker: rate limit va chat)")
-        if self.sms_provider != "eskiz" or not (self.eskiz_email and self.eskiz_password):
-            problems.append("SMS_PROVIDER=eskiz va ESKIZ_EMAIL/ESKIZ_PASSWORD")
+        sms_ready = self.sms_provider == "eskiz" and bool(self.eskiz_email and self.eskiz_password)
+        telegram_ready = bool(self.telegram_bot_token and self.telegram_bot_username)
+        if not (sms_ready or telegram_ready):
+            problems.append("OTP kanali: TELEGRAM_BOT_TOKEN + TELEGRAM_BOT_USERNAME yoki SMS_PROVIDER=eskiz + ESKIZ_*")
         if not (self.payme_merchant_id and self.payme_key):
             problems.append("PAYME_MERCHANT_ID va PAYME_KEY")
         if "test.paycom.uz" in self.payme_checkout_url:
