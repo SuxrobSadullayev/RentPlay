@@ -21,3 +21,8 @@ export function formatUZS(tiyin: number, locale: Locale): string {
 export function sumToTiyin(sum: number): number {
   return Math.round(sum * 100);
 }
+
+/** Butun son guruhlab: 12345 → "12 345" (ikkala tilda bir xil, oddiy probel bilan). */
+export function formatCount(value: number): string {
+  return new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(value).replace(/[\u00a0\u202f]/g, " ");
+}

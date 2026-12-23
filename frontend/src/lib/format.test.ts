@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatUZS, sumToTiyin, tiyinToSum } from "./format";
+import { formatCount, formatUZS, sumToTiyin, tiyinToSum } from "./format";
 
 describe("pul formatlash", () => {
   it("tiyinni so'mga aylantiradi", () => {
@@ -15,5 +15,13 @@ describe("pul formatlash", () => {
     expect(formatUZS(1_250_000_000, "uz")).toBe("12 500 000 so'm");
     expect(formatUZS(1_250_000_000, "ru")).toBe("12 500 000 сум");
     expect(formatUZS(0, "uz")).toBe("0 so'm");
+  });
+});
+
+describe("formatCount", () => {
+  it("guruhlab, oddiy probel bilan", () => {
+    expect(formatCount(0)).toBe("0");
+    expect(formatCount(12345)).toBe("12 345");
+    expect(formatCount(1234567)).toBe("1 234 567");
   });
 });

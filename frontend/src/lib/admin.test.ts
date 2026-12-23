@@ -1,0 +1,101 @@
+import { describe, expect, it } from "vitest";
+import {
+  blockPayload,
+  listQuery,
+  normalizeUserQuery,
+  oneOf,
+  pageCount,
+  pageParam,
+  rangeDates,
+  roleActions,
+  statusBlockReason,
+  USER_STATUSES,
+} from "./admin";
+
+const admin = { id: "a", roles: ["RENTER", "ADMIN"] };
+const superAdmin = { id: "s", roles: ["SUPER_ADMIN"] };
+const renter = { id: "r", roles: ["RENTER"], is_active: true };
+
+describe("statusBlockReason (admin/service.py change_status bilan bir xil)", () => {
+  it("o'zini, super adminni va (oddiy admin uchun) boshqa adminni boshqarib bo'lmaydi", () => {
+    expect(statusBlockReason(admin, admin)).toBe("self");
+    expect(statusBlockReason(admin, superAdmin)).toBe("superAdmin");
+    expect(statusBlockReason(superAdmin, superAdmin)).toBe("self");
+    expect(statusBlockReason(admin, { id: "a2", roles: ["ADMIN"] })).toBe("staff");
+  });
+  it("super admin adminni, admin oddiy foydalanuvchini boshqaradi", () => {
+    expect(statusBlockReason(superAdmin, { id: "a2", roles: ["ADMIN"] })).toBeNull();
+    expect(statusBlockReason(admin, renter)).toBeNull();
+  });
+});
+
+describe("roleActions", () => {
+  it("faqat super admin, o'ziga va super adminga emas", () => {
+    expect(roleActions(admin, renter)).toEqual({ grant: false, revoke: false });
+    expect(roleActions(superAdmin, { ...superAdmin, is_active: true })).toEqual({ grant: false, revoke: false });
+    expect(roleActions(superAdmin, { id: "s2", roles: ["SUPER_ADMIN"], is_active: true })).toEqual({ grant: false, revoke: false });
+  });
+  it("berish — faol foydalanuvchiga; olish — admin bo'lsa", () => {
+    expect(roleActions(superAdmin, renter)).toEqual({ grant: true, revoke: false });
+    expect(roleActions(superAdmin, { ...renter, is_active: false })).toEqual({ grant: false, revoke: false });
+    expect(roleActions(superAdmin, { id: "a2", roles: ["ADMIN"], is_active: false })).toEqual({ grant: false, revoke: true });
+  });
+});
+
+describe("blockPayload", () => {
+  const now = new Date("2026-12-23T10:00:00Z");
+  it("sabab majburiy va 500 belgidan oshmaydi", () => {
+    expect(blockPayload("   ", 7, now)).toEqual({ ok: false, problem: "reasonRequired" });
+    expect(blockPayload("x".repeat(501), 7, now)).toEqual({ ok: false, problem: "reasonTooLong" });
+  });
+  it("muddat hozirdan N kun; null — muddatsiz", () => {
+    expect(blockPayload(" spam ", 7, now)).toEqual({
+      ok: true,
+      body: { status: "BLOCKED", reason: "spam", blocked_until: "2026-12-30T10:00:00.000Z" },
+    });
+    expect(blockPayload("firibgarlik", null, now)).toEqual({
+      ok: true,
+      body: { status: "BLOCKED", reason: "firibgarlik", blocked_until: null },
+    });
+  });
+});
+
+describe("normalizeUserQuery", () => {
+  it("telefonga o'xshasa — faqat raqamlar, aks holda matn o'zi", () => {
+    expect(normalizeUserQuery(" 90 111-00-03 ")).toBe("901110003");
+    expect(normalizeUserQuery("+998 (90) 111")).toBe("99890111");
+    expect(normalizeUserQuery("Aziz")).toBe("Aziz");
+    expect(normalizeUserQuery("12")).toBe("12");
+  });
+});
+
+describe("rangeDates", () => {
+  it("Toshkent kunlari bo'yicha, ikkala chegara kiradi", () => {
+    expect(rangeDates("all", "2026-12-23")).toEqual({});
+    expect(rangeDates("today", "2026-12-23")).toEqual({ date_from: "2026-12-23", date_to: "2026-12-23" });
+    expect(rangeDates("week", "2026-12-23")).toEqual({ date_from: "2026-12-17", date_to: "2026-12-23" });
+    expect(rangeDates("month", "2027-01-10")).toEqual({ date_from: "2026-12-12", date_to: "2027-01-10" });
+  });
+});
+
+describe("sahifalash va URL", () => {
+  it("pageParam yaroqsizini 1 ga aylantiradi", () => {
+    expect(pageParam("3")).toBe(3);
+    expect(pageParam(null)).toBe(1);
+    expect(pageParam("0")).toBe(1);
+    expect(pageParam("2.5")).toBe(1);
+    expect(pageParam("abc")).toBe(1);
+  });
+  it("pageCount kamida 1", () => {
+    expect(pageCount(0)).toBe(1);
+    expect(pageCount(41, 20)).toBe(3);
+  });
+  it("listQuery bo'sh qiymatlarni tashlaydi va offset hisoblaydi", () => {
+    expect(listQuery({ q: "aziz", status: undefined, role: "" }, 3, 20)).toBe("q=aziz&limit=20&offset=40");
+  });
+  it("oneOf faqat ruxsat etilgan qiymat", () => {
+    expect(oneOf(USER_STATUSES, "BLOCKED")).toBe("BLOCKED");
+    expect(oneOf(USER_STATUSES, "HACKED")).toBeUndefined();
+    expect(oneOf(USER_STATUSES, null)).toBeUndefined();
+  });
+});
