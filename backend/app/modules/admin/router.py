@@ -175,9 +175,13 @@ async def get_payment(payment_id: uuid.UUID, ops: Ops):
 
 
 @router.get("/message-reports", response_model=Page[MessageReportOut])
-async def list_message_reports(ops: Ops, page: Pagination, resolved: bool | None = None):
-    """Chat shikoyatlari navbati (eng eskisi birinchi). Faqat shikoyat qilingan xabar ko'rinadi."""
-    rows, total = await ops.message_reports(page, resolved)
+async def list_message_reports(ops: Ops, page: Pagination, resolved: bool | None = None,
+                               sender_id: uuid.UUID | None = None):
+    """Chat shikoyatlari navbati (eng eskisi birinchi). Faqat shikoyat qilingan xabar ko'rinadi.
+
+    `?sender_id=` — shu foydalanuvchi yozgan xabarlarga tushgan shikoyatlar (profildagi tarix).
+    """
+    rows, total = await ops.message_reports(page, resolved, sender_id)
     return Page(items=[_report_out(r, m) for r, m in rows], total=total, limit=page.limit, offset=page.offset)
 
 
