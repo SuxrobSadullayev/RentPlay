@@ -213,7 +213,9 @@ locations, listings, catalog, availability, bookings, payments, handover/return,
   Reports (`message_reports`, one per user per message). Admin reads only with a reason → audit `chat.admin_read`.
   WebSocket `/api/v1/ws`: auth in the FIRST message `{"type":"auth","token"}` (not in the URL: logs), close 4401 on
   failure; push only (`message`, `read`), REST stays the source of truth (`?after=<seq>` to catch up). `ChatHub` is
-  in-process → needs Redis Pub/Sub with several workers (stage 15). An open socket isn't closed on logout yet.
+  in-process → needs Redis Pub/Sub with several workers (stage 15). The website sends `{"type":"auth","ticket"}`
+  instead: `POST /auth/ws-ticket` gives a 60 s JWT with `type: "ws"` (rejected as an access token and vice versa),
+  so the httpOnly access token never reaches browser JavaScript.
 - Reviews (`modules/reviews`, TZ 14): one per party per COMPLETED booking, within `review_window_days` (14) of
   completed_at, immutable. Double-blind: `published_at` set when both parties reviewed or the window ends
   (`publish_due`, lazy on read + `tick`). `listings.rating_avg/rating_count` = visible (published, not hidden) RENTER

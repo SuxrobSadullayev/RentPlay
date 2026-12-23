@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.core.database import get_session
 from app.core.exceptions import Forbidden, NotAuthenticated
-from app.core.security import decode_access_token
+from app.core.security import decode_token
 from app.core.sms import SmsSender, get_sms_sender
 from app.modules.auth.models import AuthSession
 from app.modules.auth.service import AuthService
@@ -52,10 +52,13 @@ async def get_auth_context(
     return await authenticate_token(db, credentials.credentials)
 
 
-async def authenticate_token(db: AsyncSession, token: str) -> AuthContext:
-    """Token → foydalanuvchi. HTTP so'rovlar ham, WebSocket ham shu bitta tekshiruvdan o'tadi."""
+async def authenticate_token(db: AsyncSession, token: str, token_type: str = "access") -> AuthContext:
+    """Token → foydalanuvchi. HTTP so'rovlar ham, WebSocket ham shu bitta tekshiruvdan o'tadi.
+
+    `token_type="ws"` — WebSocket chiptasi (security.create_ws_ticket); sessiya tekshiruvi bir xil.
+    """
     try:
-        payload = decode_access_token(token)
+        payload = decode_token(token, token_type)
         user_id = uuid.UUID(payload["sub"])
         session_id = uuid.UUID(payload["sid"])
     except (jwt.PyJWTError, ValueError):

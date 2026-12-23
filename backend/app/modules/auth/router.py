@@ -9,6 +9,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, status
 
+from app.core.security import WS_TICKET_TTL_SECONDS, create_ws_ticket
 from app.modules.auth.dependencies import CurrentAuth, CurrentUser, get_auth_service
 from app.modules.auth.schemas import (
     AuthOut,
@@ -21,6 +22,7 @@ from app.modules.auth.schemas import (
     SendOtpOut,
     SessionOut,
     TokenPair,
+    WsTicketOut,
 )
 from app.modules.auth.service import AuthService, ClientInfo
 from app.modules.users.schemas import UserOut
@@ -80,6 +82,12 @@ async def refresh(data: RefreshIn, service: Service) -> TokenPair:
 async def logout(auth: CurrentAuth, service: Service) -> None:
     """Joriy qurilmadagi sessiyani yopish."""
     await service.logout(auth.session_id)
+
+
+@router.post("/ws-ticket", response_model=WsTicketOut)
+async def ws_ticket(auth: CurrentAuth) -> WsTicketOut:
+    """WebSocket uchun 60 soniyalik chipta (veb-sayt token'ni JavaScript'ga bermaydi — security.py)."""
+    return WsTicketOut(ticket=create_ws_ticket(auth.user.id, auth.session_id), expires_in=WS_TICKET_TTL_SECONDS)
 
 
 @router.get("/me", response_model=UserOut)
