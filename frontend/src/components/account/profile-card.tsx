@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import type { z } from "zod";
+import type { z } from "@/lib/zod";
 import type { UserOut } from "@/components/auth/api";
 import { Field, fieldAria } from "@/components/auth/field";
 import { FormError } from "@/components/auth/form-error";

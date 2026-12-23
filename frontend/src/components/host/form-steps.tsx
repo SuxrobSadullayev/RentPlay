@@ -127,8 +127,15 @@ function ConsoleFields({ form, set, errors }: Props) {
 export function CheckRow({ id, checked, onChange, children, invalid }: { id: string; checked: boolean; onChange: (v: boolean) => void; children: ReactNode; invalid?: boolean }) {
   return (
     <label htmlFor={id} className="flex cursor-pointer items-center gap-3 rounded-xl border bg-white px-4 py-3 text-sm has-data-checked:border-primary/40 has-data-checked:bg-primary/5">
-      <Checkbox id={id} checked={checked} onCheckedChange={(v) => onChange(v === true)} aria-invalid={invalid || undefined} />
-      {children}
+      {/* Base UI `id`ni yashirin <input>ga beradi — ko'rinadigan role="checkbox" nomini label'dan olmaydi, shuning uchun aria-labelledby. */}
+      <Checkbox
+        id={id}
+        aria-labelledby={`${id}-text`}
+        checked={checked}
+        onCheckedChange={(v) => onChange(v === true)}
+        aria-invalid={invalid || undefined}
+      />
+      <span id={`${id}-text`}>{children}</span>
     </label>
   );
 }

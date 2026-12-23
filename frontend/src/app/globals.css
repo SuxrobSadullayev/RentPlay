@@ -33,9 +33,12 @@
   color-scheme: light;
 }
 
-/* Hero ustidagi shaffof header (components/layout/header-shell.tsx). */
-@custom-variant hero-header (body:has([data-hero]) &:not([data-scrolled="true"]));
-@custom-variant overlay (body:has([data-hero]) header:not([data-scrolled="true"]) &);
+/* Hero ustidagi shaffof header (components/layout/header-shell.tsx).
+   Faqat KO'RINIB TURGAN hero hisobga olinadi: Next ichki o'tishda oldingi sahifani DOM'da yashirin saqlaydi (React
+   Activity unga `style="display: none !important"` qo'yadi). Busiz bosh sahifadan /bookings ga o'tilganda yashirin
+   hero topilib, header oq fonda oq matn bilan qolardi. */
+@custom-variant hero-header (body:has([data-hero]:not([style*="display: none"], [style*="display: none"] *)) &:not([data-scrolled="true"]));
+@custom-variant overlay (body:has([data-hero]:not([style*="display: none"], [style*="display: none"] *)) header:not([data-scrolled="true"]) &);
 
 @theme inline {
   --color-background: var(--background);

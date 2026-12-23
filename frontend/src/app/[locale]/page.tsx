@@ -65,6 +65,7 @@ export default async function HomePage() {
       </section>
 
       <Section
+        id="featured"
         title={t.featuredTitle}
         subtitle={t.featuredSubtitle}
         action={
@@ -79,7 +80,7 @@ export default async function HomePage() {
         </Suspense>
       </Section>
 
-      <Section title={t.categoriesTitle} subtitle={t.categoriesSubtitle}>
+      <Section id="models" title={t.categoriesTitle} subtitle={t.categoriesSubtitle}>
         <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
           {CATEGORY_MODELS.map((model) => (
             <li key={model}>
@@ -230,13 +231,15 @@ function Section({
   action,
   children,
 }: {
-  id?: string;
+  /** Bo'lim id'si — sarlavha id'si shundan (`<id>-title`). Matndan yasalmaydi: kirillcha sarlavhada `\W` hammasini
+   *  o'chirib, bo'limlar bir xil "--title" id oladi (rus tilida axe "landmark-unique" xatosi). */
+  id: string;
   title: string;
   subtitle?: string;
   action?: ReactNode;
   children: ReactNode;
 }) {
-  const headingId = `${id ?? title.replace(/\W+/g, "-").toLowerCase()}-title`;
+  const headingId = `${id}-title`;
   return (
     <section id={id} aria-labelledby={headingId} className="mx-auto w-full max-w-7xl scroll-mt-20 px-4 py-10 sm:px-6 sm:py-12">
       <div className="mb-6 flex items-end justify-between gap-4">

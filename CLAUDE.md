@@ -159,6 +159,21 @@ frontend/src/
   with a badge, or `sr-only` text instead of aria-label); text ≥ 4.5:1 (on tinted/blue backgrounds plain
   `text-muted-foreground` or white/75 fail — destructive buttons use `text-rose-800`); links inside running text are
   underlined; touch targets ≥ 24 px; `<dl>` only holds dt/dd groups; image-only links need an `aria-label`.
+- E2E (F9d, `frontend/e2e/`, `npm run e2e`): Playwright with the system Chrome (`channel: "chrome"`, never download
+  browsers). Runs against a running site + backend; accounts come from `.env.e2e` (git-ignored, see `.env.e2e.example`),
+  missing accounts → login-only tests skip. `auth.setup.ts` logs in through the real form once per role and reuses the
+  saved state for 5 min only (access token lives 15 min; a refresh rotates the token and a later context holding the
+  old one would make the backend revoke the whole session). Selectors use roles + dictionary texts (`t` = uz.ts).
+  `pages.spec.ts` = every page: one h1, no CSP violation, no JS error, axe clean — add new pages to its list; CSP is
+  read BEFORE axe runs (axe itself uses `new Function`). Data created by a test is cleaned in `afterEach` (a timed-out
+  test's own requests are aborted). Run it on the production build too (`E2E_BASE_URL`): strict CSP and 404 metadata
+  differ from dev.
+- Next keeps the previous route mounted but hidden (React Activity, `style="display: none !important"`) after client
+  navigation: page-presence CSS like `body:has([data-hero])` must ignore hidden subtrees, and tests must count only
+  `:visible` elements. 404 title: dev takes `[...rest]/page.tsx` metadata, production takes `not-found.tsx` — keep both.
+- Import zod only from `@/lib/zod` (ESLint enforces): it sets `jitless`, otherwise Zod's `new Function` probe is reported
+  as a CSP violation. Base UI `Checkbox` gives its `id` to the hidden input, so the visible checkbox needs
+  `aria-labelledby` (see `CheckRow`).
 - Long info texts (FAQ, terms, privacy) live in `src/content/info.ts` and must match the real backend rules.
 - Base UI gotchas: `DropdownMenuLabel` must sit inside `DropdownMenuGroup` (runtime error #31).
 - Uzbek dates: browsers' ICU has no Uzbek month names — use `lib/dates.ts`, never raw `Intl` for `uz`.
@@ -320,9 +335,9 @@ widget, my bookings, booking page, Payme redirect), F4 (host panel, listing wiza
 status, disputes with evidence), F6 (chat with images/receipts/reports, notifications bell + page, realtime WebSocket),
 F7 (reviews on bookings, ratings on listing/host/renter), F8 (admin panel: dashboard, users, listing/review moderation,
 chat reports, bookings, payments, disputes) done, F9a (sitemap/robots/hreflang, CSP with nonce), F9b (frontend Docker
-service + nginx routing), F9c (accessibility) — see docs/ROADMAP.md. **Next:** F9 Playwright e2e (needs the owner's OK to
-install `@playwright/test`; use the system Chrome via `channel: "chrome"` so no browser download).
-Other options: a staging deploy to verify the Docker setup, or the deferred backend items below. Still open from stage 10: cancellation after
+service + nginx routing), F9c (accessibility), F9d (Playwright e2e) — all frontend stages done, see docs/ROADMAP.md.
+**Next (owner decides):** release develop → main, a staging deploy to verify the Docker setup, or the deferred backend items.
+Deferred backend items, still open from stage 10: cancellation after
 payment with a policy snapshot (TZ 9.5) — needs refunds initiated by us (Payme receipts API or manual by admin),
 host payouts (TZ 10.4), Click.
 

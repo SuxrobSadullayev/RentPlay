@@ -1,7 +1,17 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { localePath } from "@/i18n/paths";
+
+/**
+ * Brauzer yorlig'i va ekran o'quvchi sahifa nomini aytadi (WCAG 2.4.2). Production'da Next 404 sarlavhasini shu yerdan
+ * oladi, dev rejimda esa `[...rest]/page.tsx`dan — shuning uchun ikkala joyda ham bor.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const { dict } = await getDictionary();
+  return { title: dict.notFound.title };
+}
 
 export default async function NotFound() {
   const { locale, dict } = await getDictionary();
