@@ -336,10 +336,12 @@ status, disputes with evidence), F6 (chat with images/receipts/reports, notifica
 F7 (reviews on bookings, ratings on listing/host/renter), F8 (admin panel: dashboard, users, listing/review moderation,
 chat reports, bookings, payments, disputes) done, F9a (sitemap/robots/hreflang, CSP with nonce), F9b (frontend Docker
 service + nginx routing), F9c (accessibility), F9d (Playwright e2e) — all frontend stages done, see docs/ROADMAP.md.
-**Next (owner decides):** release develop → main, a staging deploy to verify the Docker setup, or the deferred backend items.
-Deferred backend items, still open from stage 10: cancellation after
-payment with a policy snapshot (TZ 9.5) — needs refunds initiated by us (Payme receipts API or manual by admin),
-host payouts (TZ 10.4), Click.
+**Next: `docs/LAUNCH.md`** — the production-readiness plan (2026-12-23). NOT release-ready yet; do not propose
+develop → main before its P0 code items, staging/infra, QA and legal steps are done. P0 code: cancellation after
+payment with a policy snapshot (TZ 9.5; today a PAID booking only moves on host handover or a Payme cancel, so a host
+no-show leaves the money stuck), manual host payouts over `HOST_PAYABLE` (TZ 10.4), per-IP + daily-total OTP limits
+(SMS pumping), an outbox worker for SMS/Telegram booking notifications, Payme fiscal `detail`, contact/about pages,
+account deletion. Business numbers (refund %, payout timing, legal form) are the owner's decisions (LAUNCH.md §0).
 
 Locations reference data lives in `app/modules/locations/data.py`; load it with `python -m app.cli seed-locations`
 (idempotent, never deletes, keeps `is_active`). Tests that need it use the `seeded` fixture pattern in `tests/test_locations.py`.
