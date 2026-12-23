@@ -170,6 +170,20 @@ def test_admin_case_has_everything(client, host, admin, returned):
     assert client.get(f"{API}/admin/disputes", headers=host["headers"]).status_code == 403
 
 
+def test_admin_list_filters_by_several_statuses(client, host, admin, returned):
+    d = open_dispute(client, host, returned).json()
+
+    def total(*statuses):
+        params = [("status", s) for s in statuses]
+        return client.get(f"{API}/admin/disputes", params=params, headers=admin["headers"]).json()["total"]
+
+    assert (total("OPEN", "UNDER_REVIEW"), total("UNDER_REVIEW")) == (1, 0)
+    take(client, admin, d)
+    assert (total("OPEN", "UNDER_REVIEW"), total("OPEN")) == (1, 0)
+    resolve(client, admin, d, deposit_decision="RETURN")
+    assert (total("OPEN", "UNDER_REVIEW"), total("RESOLVED"), total()) == (0, 1, 1)
+
+
 def test_must_take_before_resolving(client, sms, host, admin, returned):
     d = open_dispute(client, host, returned).json()
     assert error_code(resolve(client, admin, d, deposit_decision="RETURN")) == "DISPUTE_NOT_UNDER_REVIEW"
