@@ -106,6 +106,16 @@ frontend/src/
   differences are computed client-side (`kitDifferences`) because backend `differences` are Uzbek-only strings; they are
   the fallback when the listing can't be loaded. The handover form is prefilled from the listing (host:
   `/host/listings/{id}`), the return form from the handover record. Deposit = recorded facts only (TZ 12, no escrow).
+- Chat/notifications (F6, `lib/chat.ts`, `lib/notifications.ts`, `components/chat/`, `components/realtime/`):
+  ONE WebSocket for the whole site, opened by `RealtimeConnector` inside `HeaderInbox` (rendered only for logged-in
+  users, so logout closes it). Auth: `POST /api/backend/auth/ws-ticket` (60 s ticket) → first message
+  `{"type":"auth","ticket"}`; the socket is on the site's own origin (`/api/v1/ws`, Next rewrite in dev, nginx in
+  prod). Events are written straight into the TanStack Query cache (`chatKeys`, `notificationKeys`); messages are
+  always merged by `seq` (REST reply and WebSocket can deliver the same one). Reconnect 1→30 s, then `catchUp()`
+  refetches; the open thread polls every 15 s while offline. `/messages` layout keeps the list mounted; on phones
+  the thread page renders `data-chat-open` and the shell hides the list with `has-[...]` variants (no `useParams`
+  outside Suspense). Notification texts: uz = backend text as is, ru = `notifications.types[type]` (party-neutral)
+  with dates/days taken from the backend body, falling back to the backend text.
 - Long info texts (FAQ, terms, privacy) live in `src/content/info.ts` and must match the real backend rules.
 - Base UI gotchas: `DropdownMenuLabel` must sit inside `DropdownMenuGroup` (runtime error #31).
 - Uzbek dates: browsers' ICU has no Uzbek month names — use `lib/dates.ts`, never raw `Intl` for `uz`.
@@ -260,7 +270,8 @@ locations, listings, catalog, availability, bookings, payments, handover/return,
   requirements-dev.txt = tests. NOT YET BUILT: no Docker on the dev machine — first deploy on a staging server.
 **Frontend:** F0 (foundation), F1 (auth, account page), F2 (catalog, listing page, FAQ/terms/privacy), F3 (booking
 widget, my bookings, booking page, Payme redirect), F4 (host panel, listing wizard, photos, calendar blocks), F5 (handover/return records, deposit
-status, disputes with evidence) done — see docs/ROADMAP.md. **Next:** F6 chat and notifications.
+status, disputes with evidence), F6 (chat with images/receipts/reports, notifications bell + page, realtime WebSocket)
+done — see docs/ROADMAP.md. **Next:** F7 reviews.
 F9 note: nginx sends all of `/api/` to the backend today; with the frontend service it must route `/api/auth/*` and
 `/api/backend/*` to Next and keep `/api/v1/` on the backend.
 Other options: a staging deploy to verify the Docker setup, or the deferred backend items below. Still open from stage 10: cancellation after

@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarCheckIcon, LayoutGridIcon, LogOutIcon, UserIcon } from "lucide-react";
+import { BellIcon, CalendarCheckIcon, LayoutGridIcon, LogOutIcon, MessageCircleIcon, UserIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLogout } from "@/components/auth/logout-button";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,7 @@ import { useI18n } from "@/i18n/dictionary-provider";
 import { localePath } from "@/i18n/paths";
 import { formatUzPhone } from "@/lib/phone";
 
-export type HeaderUser = { firstName: string; lastName: string; phone: string; isHost: boolean };
+export type HeaderUser = { id: string; firstName: string; lastName: string; phone: string; isHost: boolean };
 
 /** Header'dagi profil menyusi (TZ 4.1). */
 export function UserMenu({ user }: { user: HeaderUser }) {
@@ -54,6 +54,14 @@ export function UserMenu({ user }: { user: HeaderUser }) {
         <DropdownMenuItem onClick={() => router.push(localePath(locale, "/bookings"))}>
           <CalendarCheckIcon />
           {dict.nav.myBookings}
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => router.push(localePath(locale, "/messages"))}>
+          <MessageCircleIcon />
+          {dict.nav.messages}
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => router.push(localePath(locale, "/notifications"))}>
+          <BellIcon />
+          {dict.nav.notifications}
         </DropdownMenuItem>
         {user.isHost && (
           <DropdownMenuItem onClick={() => router.push(localePath(locale, "/host"))}>

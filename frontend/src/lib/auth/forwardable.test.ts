@@ -7,6 +7,7 @@ describe("isForwardablePath", () => {
     expect(isForwardablePath(["listings", "abc", "images"])).toBe(true);
     expect(isForwardablePath(["auth", "me"])).toBe(true);
     expect(isForwardablePath(["auth", "sessions", "123"])).toBe(true);
+    expect(isForwardablePath(["auth", "ws-ticket"])).toBe(true);
   });
 
   it("token beradigan auth endpoint'larini yopadi", () => {

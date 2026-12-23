@@ -53,6 +53,17 @@ export function formatDateTime(iso: string, locale: Locale): string {
   }).format(new Date(iso));
 }
 
+/** Vaqt "15:14" (Toshkent). */
+export function formatTime(iso: string): string {
+  return parts(iso).time;
+}
+
+/** Berilgan vaqt Toshkentda qaysi kun: "YYYY-MM-DD" (chatdagi kun ajratgichlari uchun). */
+export function tashkentDay(iso: string): string {
+  const p = parts(iso);
+  return `${p.year}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}`;
+}
+
 /** Toshkent bo'yicha bugungi sana "YYYY-MM-DD" ko'rinishida (backend `clock.today()` bilan bir xil). */
 export function todayInTashkent(now: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(now);
