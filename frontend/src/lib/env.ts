@@ -1,5 +1,5 @@
 import "server-only";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 /**
  * Server muhit o'zgaruvchilari (faqat Next.js serverida o'qiladi, brauzerga chiqmaydi).

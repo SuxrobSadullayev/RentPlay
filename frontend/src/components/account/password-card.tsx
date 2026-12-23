@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import type { z } from "zod";
+import type { z } from "@/lib/zod";
 import { Field, fieldAria } from "@/components/auth/field";
 import { FormError } from "@/components/auth/form-error";
 import { authSchemas } from "@/components/auth/schemas";

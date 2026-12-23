@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import type { Dictionary } from "@/i18n/dictionaries/uz";
 import { normalizeUzPhone } from "@/lib/phone";
 

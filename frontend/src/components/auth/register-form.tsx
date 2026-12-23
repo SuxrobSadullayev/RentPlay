@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import type { z } from "zod";
+import type { z } from "@/lib/zod";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -111,13 +111,14 @@ export function RegisterForm() {
               <label htmlFor="reg-terms" className="flex items-start gap-2.5 text-sm leading-snug">
                 <Checkbox
                   id="reg-terms"
+                  aria-labelledby="reg-terms-text"
                   checked={field.value}
                   onCheckedChange={(checked) => field.onChange(checked === true)}
                   aria-invalid={errors.accept_terms ? true : undefined}
                   aria-describedby={errors.accept_terms ? "reg-terms-error" : undefined}
                   className="mt-0.5"
                 />
-                <span>{renderTerms(dict.auth.acceptTerms, dict.auth.termsLink, dict.auth.privacyLink, locale)}</span>
+                <span id="reg-terms-text">{renderTerms(dict.auth.acceptTerms, dict.auth.termsLink, dict.auth.privacyLink, locale)}</span>
               </label>
             )}
           />

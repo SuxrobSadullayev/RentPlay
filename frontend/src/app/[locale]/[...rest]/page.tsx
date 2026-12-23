@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getDictionary } from "@/i18n/get-dictionary";
 
-/** Brauzer yorlig'i va ekran o'quvchi sahifa nomini aytadi (WCAG 2.4.2) — umumiy sayt sarlavhasi emas. */
+/**
+ * 404 sarlavhasi (WCAG 2.4.2). Ikki joyda: dev rejimda Next shu sahifaning metadata'sini oladi, production'da esa
+ * `not-found.tsx`nikini — bittasini olib tashlasangiz, boshqa rejimda umumiy sayt sarlavhasi chiqadi (e2e tekshiradi).
+ */
 export async function generateMetadata(): Promise<Metadata> {
   const { dict } = await getDictionary();
   return { title: dict.notFound.title };
