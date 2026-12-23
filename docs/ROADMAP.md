@@ -92,6 +92,12 @@ Tillar: `/uz/...` (asosiy) va `/ru/...` — o'z lug'atlarimiz (`src/i18n`), kutu
   - [x] F9b — frontend Docker obrazi (`frontend/Dockerfile`, Next standalone, root emas) va `docker-compose.prod.yml`'da `web` servisi; nginx: `/api/v1/` va WebSocket → backend, qolgan hammasi (sahifalar, BFF `/api/auth/*`, `/api/backend/*`) → Next.js, `X-Forwarded-For $remote_addr` + `TRUST_PROXY_HEADERS=true`, streaming uchun `proxy_buffering off`, HSTS (Docker'siz mashinada build qilib sinalmagan — staging'da)
   - [x] F9a — `sitemap.xml` (ochiq sahifalar + barcha faol e'lonlar, ikki tilda, hreflang bilan; soatiga yangilanadi), `robots.txt` (shaxsiy bo'limlar va `/api/` yopiq), har ochiq sahifada canonical + uz/ru/x-default hreflang, `SITE_URL`; CSP: har so'rovga yangi nonce (`src/proxy.ts`), skriptlar faqat o'z domenidan / nonce bilan / statik qobiqdagi React skripti hash bilan (`'strict-dynamic'` emas — PPR qobig'i build paytida yaratiladi, unga nonce tushmaydi)
 
+## Production'ga chiqish
+
+Barcha bosqichlar (backend 0–15, frontend F0–F9) bajarildi, lekin haqiqiy foydalanuvchilar va pul uchun hali majburiy
+ishlar bor: to'lovdan keyin bekor qilish, hostga to'lovlar, SMS-pumping himoyasi, tashqi bildirishnomalar, staging,
+Payme/Eskiz, backup/monitoring, huquqiy talablar. To'liq ro'yxat, ustuvorlik va tartib — **`docs/LAUNCH.md`**.
+
 ## Ishga tushirish
 
 ```bash
