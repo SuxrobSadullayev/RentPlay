@@ -17,7 +17,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.core.exceptions import Conflict, NotFound
+from app.core.exceptions import Conflict, NotFound, forbid_own_case
 from app.core.pagination import PageParams
 from app.modules.audit import service as audit
 from app.modules.bookings.models import Booking, BookingStatus, Party
@@ -165,6 +165,7 @@ class ReviewService:
 
     async def hide(self, admin: User, review_id: uuid.UUID, reason: str, ip: str | None) -> Review:
         review = await self._get_locked(review_id)
+        forbid_own_case(admin.id, review.author_id, review.subject_id, what="sharh")
         if review.hidden_at is not None:
             raise Conflict("Sharh allaqachon yashirilgan", code="ALREADY_HIDDEN")
         review.hidden_at, review.hidden_reason, review.hidden_by_id = datetime.now(UTC), reason, admin.id
@@ -172,6 +173,7 @@ class ReviewService:
 
     async def unhide(self, admin: User, review_id: uuid.UUID, ip: str | None) -> Review:
         review = await self._get_locked(review_id)
+        forbid_own_case(admin.id, review.author_id, review.subject_id, what="sharh")
         if review.hidden_at is None:
             raise Conflict("Sharh yashirilmagan", code="NOT_HIDDEN")
         old_reason = review.hidden_reason

@@ -14,7 +14,7 @@ from sqlalchemy import Select, case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import tz
-from app.core.exceptions import Conflict, NotFound
+from app.core.exceptions import Conflict, NotFound, forbid_own_case
 from app.core.pagination import PageParams
 from app.modules.audit import service as audit
 from app.modules.bookings.models import Booking, BookingStatus
@@ -155,6 +155,8 @@ class AdminOperations:
         report = await self.db.scalar(select(MessageReport).where(MessageReport.id == report_id).with_for_update())
         if report is None:
             raise NotFound("Shikoyat topilmadi", code="REPORT_NOT_FOUND")
+        sender_id = await self.db.scalar(select(Message.sender_id).where(Message.id == report.message_id))
+        forbid_own_case(admin.id, report.reporter_id, sender_id, what="shikoyat")
         if report.resolved_at is not None:
             raise Conflict("Shikoyat allaqachon ko'rib chiqilgan", code="REPORT_ALREADY_RESOLVED")
         report.resolved_at, report.resolved_by_id, report.resolution_note = datetime.now(UTC), admin.id, note

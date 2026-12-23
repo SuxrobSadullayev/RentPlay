@@ -60,3 +60,12 @@ def register_exception_handlers(app: FastAPI) -> None:
             content={"error": {"code": exc.code, "message": exc.message}},
             headers=headers,
         )
+
+
+def forbid_own_case(actor_id, *party_ids, what: str) -> None:
+    """Manfaatlar to'qnashuvi: admin o'zi ishtirok etgan ish (o'z e'loni, broni, sharhi, xabari) bo'yicha qaror
+    chiqarmaydi — aks holda o'z nizosida depozitni o'ziga berishi yoki o'z e'lonini o'zi tasdiqlashi mumkin edi.
+    Super admin ham bundan mustasno emas: bunday ishni boshqa admin ko'rib chiqadi."""
+    if actor_id in party_ids:
+        raise Forbidden(f"O'zingiz ishtirok etgan {what} bo'yicha qaror chiqara olmaysiz — uni boshqa admin ko'rib chiqadi",
+                        code="CONFLICT_OF_INTEREST")

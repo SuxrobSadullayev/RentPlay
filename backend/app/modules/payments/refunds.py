@@ -13,7 +13,7 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import Conflict, NotFound
+from app.core.exceptions import Conflict, NotFound, forbid_own_case
 from app.modules.audit import service as audit
 from app.modules.bookings.models import Booking, BookingStatus, Party
 from app.modules.bookings.service import BookingService
@@ -27,6 +27,7 @@ async def mark_refunded(db: AsyncSession, admin: User, booking_id: uuid.UUID, re
                               .execution_options(populate_existing=True))
     if booking is None:
         raise NotFound("Bron topilmadi", code="BOOKING_NOT_FOUND")
+    forbid_own_case(admin.id, booking.renter_id, booking.host_id, what="bron")
     if booking.status != BookingStatus.REFUND_PENDING:
         raise Conflict("Faqat REFUND_PENDING holatidagi bron qaytarilgan deb belgilanadi",
                        code="NOT_REFUND_PENDING")
