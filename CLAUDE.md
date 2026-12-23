@@ -87,7 +87,7 @@ frontend/src/
   variants `hero-header:` / `overlay:` (`body:has([data-hero])`).
 - Listing images are served at `/media/listings/*` on the site's own origin (Next rewrite in dev, nginx in prod).
   Run the backend with `MEDIA_BASE_URL=/media FILES_BASE_URL=/api/v1/files`: private files (handover/evidence photos) come
-  as signed `/api/v1/files/<key>?exp&sig` links, proxied by a Next rewrite in dev (nginx `/api/` in prod). Show them with
+  as signed `/api/v1/files/<key>?exp&sig` links, proxied by a Next rewrite in dev (nginx `/api/v1/` in prod). Show them with
   a plain `<img>` (they expire in 1h, next/image must not cache them).
 - Bookings (F3, `lib/bookings.ts`, `components/booking/`): the price shown is always the backend `/bookings/quote`;
   create sends it as `expected_total`. Buttons follow `bookingActions(status, viewer)` (mirrors the backend; the backend
@@ -303,18 +303,19 @@ locations, listings, catalog, availability, bookings, payments, handover/return,
   phone or code). Eskiz needs an approved template matching the OTP text.
 - `Settings._production_is_safe`: production refuses to start without Redis, Eskiz, real Payme, https URLs, non-local
   CORS/DB. Alembic `fileConfig(disable_existing_loggers=False)` — otherwise in-process migrations silence app loggers.
-- Deploy: `backend/Dockerfile` (multi-stage, non-root), `docker-compose.prod.yml` (postgres, redis, migrate one-shot,
-  api 2 workers, scheduler running `cli tick` every 5 min, nginx), `infra/nginx/nginx.conf` (TLS, 90m body,
-  WebSocket, /media/listings only), `.env.production.example`, `docs/DEPLOY.md`. requirements.txt = production only,
+- Deploy: `backend/Dockerfile` (multi-stage, non-root), `frontend/Dockerfile` (Next `output: "standalone"`, non-root,
+  build arg SITE_URL), `docker-compose.prod.yml` (postgres, redis, migrate one-shot, api 2 workers, scheduler running
+  `cli tick` every 5 min, web = Next.js with API_ORIGIN=http://api:8000 + TRUST_PROXY_HEADERS=true, nginx),
+  `infra/nginx/nginx.conf` (TLS, 90m body; `/api/v1/` + WebSocket → api, everything else incl. the BFF `/api/auth/*`
+  and `/api/backend/*` → web with `proxy_buffering off` for streaming and HSTS; /media/listings only from disk),
+  `.env.production.example`, `docs/DEPLOY.md`. requirements.txt = production only,
   requirements-dev.txt = tests. NOT YET BUILT: no Docker on the dev machine — first deploy on a staging server.
 **Frontend:** F0 (foundation), F1 (auth, account page), F2 (catalog, listing page, FAQ/terms/privacy), F3 (booking
 widget, my bookings, booking page, Payme redirect), F4 (host panel, listing wizard, photos, calendar blocks), F5 (handover/return records, deposit
 status, disputes with evidence), F6 (chat with images/receipts/reports, notifications bell + page, realtime WebSocket),
 F7 (reviews on bookings, ratings on listing/host/renter), F8 (admin panel: dashboard, users, listing/review moderation,
-chat reports, bookings, payments, disputes) done, F9a (sitemap/robots/hreflang, CSP with nonce) — see docs/ROADMAP.md.
-**Next:** rest of F9 (a11y, nginx frontend service, Playwright e2e).
-F9 note: nginx sends all of `/api/` to the backend today; with the frontend service it must route `/api/auth/*` and
-`/api/backend/*` to Next and keep `/api/v1/` on the backend.
+chat reports, bookings, payments, disputes) done, F9a (sitemap/robots/hreflang, CSP with nonce), F9b (frontend Docker
+service + nginx routing) — see docs/ROADMAP.md. **Next:** rest of F9 (a11y, Playwright e2e).
 Other options: a staging deploy to verify the Docker setup, or the deferred backend items below. Still open from stage 10: cancellation after
 payment with a policy snapshot (TZ 9.5) — needs refunds initiated by us (Payme receipts API or manual by admin),
 host payouts (TZ 10.4), Click.

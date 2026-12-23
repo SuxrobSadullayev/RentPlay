@@ -1,7 +1,7 @@
 # Production: bitta server uchun to'liq to'plam. Qo'llanma: docs/DEPLOY.md
 #   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
 #
-# Tashqariga faqat nginx ochiq (80, 443). Postgres, Redis va API faqat ichki tarmoqda.
+# Tashqariga faqat nginx ochiq (80, 443). Postgres, Redis, API va sayt (web) faqat ichki tarmoqda.
 
 services:
   postgres:
@@ -64,6 +64,27 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  # Sayt (Next.js). Backend'ga ichki tarmoq orqali murojaat qiladi; tashqaridan faqat nginx orqali.
+  web:
+    build:
+      context: ./frontend
+      args:
+        # robots.txt / sitemap.xml build paytida shu manzil bilan tayyorlanadi.
+        SITE_URL: ${FRONTEND_URL}
+    restart: unless-stopped
+    environment:
+      API_ORIGIN: http://api:8000
+      SITE_URL: ${FRONTEND_URL}
+      # nginx X-Forwarded-For'ni o'zi yozadi ($remote_addr), shuning uchun mijoz IP'siga ishonish mumkin.
+      TRUST_PROXY_HEADERS: "true"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/robots.txt').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      retries: 6
+    depends_on:
+      api:
+        condition: service_healthy
+
   nginx:
     image: nginx:1.27
     restart: unless-stopped
@@ -77,6 +98,8 @@ services:
       - /var/www/certbot:/var/www/certbot:ro
     depends_on:
       api:
+        condition: service_healthy
+      web:
         condition: service_healthy
 
 volumes:

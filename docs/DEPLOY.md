@@ -2,20 +2,27 @@
 
 Bitta Linux server (Ubuntu 24.04, 2 CPU / 4 GB RAM — MVP uchun yetarli) va domen (`rentplay.uz` o'rniga o'zingiznikini yozing).
 
-> ⚠️ Bu fayllar (Dockerfile, `docker-compose.prod.yml`, `infra/nginx/nginx.conf`) yozilgan, lekin ishlab chiqish
+> ⚠️ Bu fayllar (`backend/Dockerfile`, `frontend/Dockerfile`, `docker-compose.prod.yml`, `infra/nginx/nginx.conf`) yozilgan, lekin ishlab chiqish
 > muhitida Docker yo'qligi sababli **hali build qilib sinalmagan**. Birinchi deploy'ni staging serverda qiling.
 
 ## Tuzilma
 
 ```
-Internet ──► nginx (80/443) ──► api (uvicorn, 2 worker) ──► postgres
-                │                    │                      redis (rate limit, chat Pub/Sub)
-                └─ /media/listings ──┘ (umumiy media volume)
+Internet ──► nginx (80/443) ─┬─ /api/v1/*, /api/v1/ws ──► api (uvicorn, 2 worker) ──► postgres
+                             │                              ▲                        redis (rate limit, chat Pub/Sub)
+                             ├─ qolgan hammasi ──► web (Next.js) ┘ (server tomonda: API_ORIGIN=http://api:8000)
+                             │   sahifalar, /_next/static, robots.txt, sitemap.xml, BFF: /api/auth/*, /api/backend/*
+                             └─ /media/listings ── diskdan (umumiy media volume)
              scheduler: har 5 daqiqada `python -m app.cli tick`
              migrate:   har deploy'da `alembic upgrade head` (bir martalik)
 ```
 
-Tashqariga faqat nginx ochiq. Postgres, Redis va API faqat Docker ichki tarmog'ida.
+Tashqariga faqat nginx ochiq. Postgres, Redis, API va web faqat Docker ichki tarmog'ida.
+
+Haqiqiy mijoz IP'si (login rate limit, sessiyalar ro'yxati): nginx `X-Forwarded-For`'ni o'zi `$remote_addr` bilan
+yozadi (mijoz yuborgan qiymat ustiga emas). Next.js uni faqat `TRUST_PROXY_HEADERS=true` bo'lganda backend'ga uzatadi
+(`web` servisida yoqilgan), backend esa `--proxy-headers` bilan o'qiydi. Sayt sahifalari streaming bilan keladi
+(statik qobiq darhol), shuning uchun nginx'da `proxy_buffering off`.
 
 ## 1. Server tayyorlash (bir marta)
 
@@ -52,7 +59,12 @@ Yangilash: `sudo certbot renew --webroot -w /var/www/certbot && docker compose -
 docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
 docker compose -f docker-compose.prod.yml ps          # hammasi "healthy" / "running"
 curl https://rentplay.uz/api/v1/health
+curl -sI https://rentplay.uz/uz | grep -i content-security-policy   # sayt + CSP
+curl https://rentplay.uz/robots.txt                                   # Sitemap: https://rentplay.uz/sitemap.xml
 ```
+
+`web` obrazi build paytida `SITE_URL` (= `FRONTEND_URL`) ni oladi: robots.txt va sitemap.xml shu manzil bilan
+tayyorlanadi. Domen o'zgarsa — `--build` bilan qayta yig'ing.
 
 Birinchi marta:
 
@@ -93,6 +105,7 @@ Zaxirani **boshqa** joyga ham ko'chiring va oyiga bir marta qayta tiklashni sina
 
 ```bash
 docker compose -f docker-compose.prod.yml logs -f api        # API
+docker compose -f docker-compose.prod.yml logs -f web        # sayt (Next.js)
 docker compose -f docker-compose.prod.yml logs -f scheduler  # davriy ishlar
 ```
 
