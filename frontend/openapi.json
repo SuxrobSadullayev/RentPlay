@@ -3864,6 +3864,431 @@
         }
       }
     },
+    "/api/v1/host/earnings": {
+      "get": {
+        "tags": [
+          "host"
+        ],
+        "summary": "Earnings",
+        "operationId": "earnings_api_v1_host_earnings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarningsOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/host/earnings/bookings": {
+      "get": {
+        "tags": [
+          "host"
+        ],
+        "summary": "Earning Items",
+        "operationId": "earning_items_api_v1_host_earnings_bookings_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_EarningOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/host/payouts": {
+      "get": {
+        "tags": [
+          "host"
+        ],
+        "summary": "Host Payouts",
+        "operationId": "host_payouts_api_v1_host_payouts_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_PayoutOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/host/payout-card": {
+      "put": {
+        "tags": [
+          "host"
+        ],
+        "summary": "Set Card",
+        "operationId": "set_card_api_v1_host_payout_card_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayoutCardIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutCardOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/payouts/due": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Due",
+        "operationId": "due_api_v1_admin_payouts_due_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_DueHostOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/payouts/due/{host_id}": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Due Detail",
+        "operationId": "due_detail_api_v1_admin_payouts_due__host_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "host_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Host Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DueDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/payouts": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "History",
+        "operationId": "history_api_v1_admin_payouts_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "host_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Host Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AdminPayoutOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Create",
+        "operationId": "create_api_v1_admin_payouts_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayoutIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPayoutOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/bookings/{booking_id}/handover": {
       "post": {
         "tags": [
@@ -6022,6 +6447,92 @@
         ],
         "title": "AdminBookingOut"
       },
+      "AdminCardOut": {
+        "properties": {
+          "last4": {
+            "type": "string",
+            "title": "Last4"
+          },
+          "holder": {
+            "type": "string",
+            "title": "Holder"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          }
+        },
+        "type": "object",
+        "required": [
+          "last4",
+          "holder",
+          "updated_at",
+          "number"
+        ],
+        "title": "AdminCardOut"
+      },
+      "AdminPayoutOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "host_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Host Id"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "card_last4": {
+            "type": "string",
+            "title": "Card Last4"
+          },
+          "card_holder": {
+            "type": "string",
+            "title": "Card Holder"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "paid_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Paid On"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "host_name": {
+            "type": "string",
+            "title": "Host Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "host_id",
+          "amount",
+          "card_last4",
+          "card_holder",
+          "reference",
+          "paid_on",
+          "created_at",
+          "host_name"
+        ],
+        "title": "AdminPayoutOut"
+      },
       "AdminUserOut": {
         "properties": {
           "id": {
@@ -7431,6 +7942,10 @@
             "type": "integer",
             "title": "Refunds"
           },
+          "payouts_due": {
+            "type": "integer",
+            "title": "Payouts Due"
+          },
           "open_disputes": {
             "type": "integer",
             "title": "Open Disputes"
@@ -7452,6 +7967,7 @@
           "gmv",
           "commission",
           "refunds",
+          "payouts_due",
           "open_disputes",
           "open_message_reports"
         ],
@@ -7886,6 +8402,205 @@
           "city_id"
         ],
         "title": "DistrictOut"
+      },
+      "DueDetailOut": {
+        "properties": {
+          "host_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Host Id"
+          },
+          "host_name": {
+            "type": "string",
+            "title": "Host Name"
+          },
+          "host_phone": {
+            "type": "string",
+            "title": "Host Phone"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminCardOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EarningOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "host_id",
+          "host_name",
+          "host_phone",
+          "amount",
+          "card",
+          "items"
+        ],
+        "title": "DueDetailOut"
+      },
+      "DueHostOut": {
+        "properties": {
+          "host_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Host Id"
+          },
+          "host_name": {
+            "type": "string",
+            "title": "Host Name"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "bookings": {
+            "type": "integer",
+            "title": "Bookings"
+          },
+          "ready_since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ready Since"
+          },
+          "has_card": {
+            "type": "boolean",
+            "title": "Has Card"
+          }
+        },
+        "type": "object",
+        "required": [
+          "host_id",
+          "host_name",
+          "amount",
+          "bookings",
+          "ready_since",
+          "has_card"
+        ],
+        "title": "DueHostOut"
+      },
+      "EarningOut": {
+        "properties": {
+          "booking_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Booking Id"
+          },
+          "listing_title": {
+            "type": "string",
+            "title": "Listing Title"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "state": {
+            "$ref": "#/components/schemas/PayoutState"
+          },
+          "available_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available At"
+          },
+          "payout_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payout Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "booking_id",
+          "listing_title",
+          "start_date",
+          "end_date",
+          "amount",
+          "state",
+          "available_at",
+          "payout_id"
+        ],
+        "title": "EarningOut"
+      },
+      "EarningsOut": {
+        "properties": {
+          "upcoming": {
+            "type": "integer",
+            "title": "Upcoming"
+          },
+          "waiting": {
+            "type": "integer",
+            "title": "Waiting"
+          },
+          "ready": {
+            "type": "integer",
+            "title": "Ready"
+          },
+          "paid": {
+            "type": "integer",
+            "title": "Paid"
+          },
+          "hold_days": {
+            "type": "integer",
+            "title": "Hold Days"
+          },
+          "card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PayoutCardOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "upcoming",
+          "waiting",
+          "ready",
+          "paid",
+          "hold_days",
+          "card"
+        ],
+        "title": "EarningsOut",
+        "description": "Host puli, tiyinda (komissiya allaqachon ayirilgan)."
       },
       "EventOut": {
         "properties": {
@@ -9658,6 +10373,37 @@
         ],
         "title": "OtpPurpose"
       },
+      "Page_AdminPayoutOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminPayoutOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "Page[AdminPayoutOut]"
+      },
       "Page_AdminUserOut_": {
         "properties": {
           "items": {
@@ -9813,6 +10559,68 @@
         ],
         "title": "Page[DisputeAdminOut]"
       },
+      "Page_DueHostOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DueHostOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "Page[DueHostOut]"
+      },
+      "Page_EarningOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EarningOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "Page[EarningOut]"
+      },
       "Page_ListingAdminOut_": {
         "properties": {
           "items": {
@@ -9967,6 +10775,37 @@
           "offset"
         ],
         "title": "Page[PaymentAdminOut]"
+      },
+      "Page_PayoutOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PayoutOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "Page[PayoutOut]"
       },
       "Page_ReviewAdminOut_": {
         "properties": {
@@ -10204,6 +11043,151 @@
         ],
         "title": "PaymentStatus",
         "description": "TZ 10.2."
+      },
+      "PayoutCardIn": {
+        "properties": {
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "holder": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 3,
+            "title": "Holder"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "holder"
+        ],
+        "title": "PayoutCardIn"
+      },
+      "PayoutCardOut": {
+        "properties": {
+          "last4": {
+            "type": "string",
+            "title": "Last4"
+          },
+          "holder": {
+            "type": "string",
+            "title": "Holder"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "last4",
+          "holder",
+          "updated_at"
+        ],
+        "title": "PayoutCardOut"
+      },
+      "PayoutIn": {
+        "properties": {
+          "host_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Host Id"
+          },
+          "expected_amount": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Expected Amount"
+          },
+          "expected_card_last4": {
+            "type": "string",
+            "pattern": "^[0-9]{4}$",
+            "title": "Expected Card Last4"
+          },
+          "reference": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 3,
+            "title": "Reference"
+          },
+          "paid_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Paid On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "host_id",
+          "expected_amount",
+          "expected_card_last4",
+          "reference",
+          "paid_on"
+        ],
+        "title": "PayoutIn"
+      },
+      "PayoutOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "host_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Host Id"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "card_last4": {
+            "type": "string",
+            "title": "Card Last4"
+          },
+          "card_holder": {
+            "type": "string",
+            "title": "Card Holder"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "paid_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Paid On"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "host_id",
+          "amount",
+          "card_last4",
+          "card_holder",
+          "reference",
+          "paid_on",
+          "created_at"
+        ],
+        "title": "PayoutOut"
+      },
+      "PayoutState": {
+        "type": "string",
+        "enum": [
+          "UPCOMING",
+          "WAITING",
+          "READY",
+          "PAID"
+        ],
+        "title": "PayoutState"
       },
       "PhotoOut": {
         "properties": {

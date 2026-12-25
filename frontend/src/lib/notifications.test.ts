@@ -45,6 +45,7 @@ describe("notificationPath", () => {
     expect(notificationPath({ type: "admin.sms_limit_near", booking_id: null })).toBeNull();
   });
   it("adminni pul qaytarish navbatiga olib boradi", () => {
+    expect(notificationPath({ type: "payout.sent", booking_id: null })).toBe("/host/earnings");
     expect(notificationPath({ type: "admin.refund_pending", booking_id: null })).toBe("/admin/bookings?status=REFUND_PENDING");
   });
 });

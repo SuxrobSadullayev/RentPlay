@@ -18,7 +18,7 @@ type StatKey = keyof Dashboard;
 const GROUPS: { id: "people" | "bookings" | "money" | "queue"; keys: StatKey[]; money?: boolean }[] = [
   { id: "people", keys: ["users_total", "active_hosts", "active_listings", "listings_pending_moderation"] },
   { id: "bookings", keys: ["bookings_total", "bookings_completed", "bookings_refund_pending"] },
-  { id: "money", keys: ["gmv", "commission", "refunds"], money: true },
+  { id: "money", keys: ["gmv", "commission", "refunds", "payouts_due"], money: true },
   { id: "queue", keys: ["open_disputes", "open_message_reports"] },
 ];
 
@@ -31,11 +31,12 @@ const LINKS: Partial<Record<StatKey, string>> = {
   bookings_total: "/admin/bookings",
   bookings_completed: "/admin/bookings?status=COMPLETED",
   bookings_refund_pending: "/admin/bookings?status=REFUND_PENDING",
+  payouts_due: "/admin/payouts",
   open_disputes: "/admin/disputes",
 };
 
 /** Nolga teng bo'lmasa — admin e'tibori kerak (sariq rang). */
-const ATTENTION: StatKey[] = ["listings_pending_moderation", "bookings_refund_pending", "open_disputes", "open_message_reports"];
+const ATTENTION: StatKey[] = ["listings_pending_moderation", "bookings_refund_pending", "payouts_due", "open_disputes", "open_message_reports"];
 
 export function AdminDashboard() {
   const { locale, dict } = useI18n();
