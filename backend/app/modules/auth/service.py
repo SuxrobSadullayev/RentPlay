@@ -11,6 +11,7 @@ hammasi saqlanadi, yoki hech narsa (tranzaksiya).
 
 import hmac
 import logging
+import math
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -23,11 +24,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import security
 from app.core.config import Settings
 from app.core.exceptions import AppError, Conflict, Forbidden, NotAuthenticated, NotFound, TooManyRequests
-from app.core.ratelimit import get_rate_limiter
-from app.core.sms import SmsSender
+from app.core.ratelimit import client_ip_key, get_rate_limiter
+from app.core.sms import SmsSender, SmsUnavailable
 from app.modules.auth.models import AuthSession, OtpCode, OtpPurpose
 from app.modules.auth.otp import SMS_TEXT, issue_otp
 from app.modules.auth.schemas import RegisterIn, TokenPair
+from app.modules.notifications.service import notify_admins
 from app.modules.telegram.client import TelegramClient, TelegramError
 from app.modules.telegram.service import TelegramService, bot_url
 from app.modules.users.models import Role, User, UserRole
@@ -48,6 +50,8 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
+SMS_BUDGET_WINDOW_SECONDS = 24 * 3600  # oyna UTC bo'yicha: hisob Toshkent vaqti bilan 05:00 da yangilanadi
+
 OtpChannel = Literal["telegram", "sms", "telegram_link"]
 
 
@@ -64,6 +68,10 @@ class OtpUnavailable(AppError):
     code = "OTP_UNAVAILABLE"
 
 
+class SmsBudgetExhausted(SmsUnavailable):
+    """Kunlik SMS chegarasi tugagan. Mijozga sabab aytilmaydi (oddiy SMS_UNAVAILABLE)."""
+
+
 class AuthService:
     def __init__(self, session: AsyncSession, settings: Settings, sms: SmsSender,
                  telegram: TelegramClient | None = None):
@@ -74,7 +82,14 @@ class AuthService:
 
     # ------------------------------------------------------------------ OTP
 
-    async def send_otp(self, phone: str, purpose: OtpPurpose) -> OtpSent:
+    async def send_otp(self, phone: str, purpose: OtpPurpose, client: ClientInfo) -> OtpSent:
+        # Raqamni bazadan qidirishdan OLDIN: "topilmadi / ro'yxatdan o'tgan" javoblari ham sanaladi, aks holda
+        # bitta joydan minglab raqamni tekshirib, kim saytda borligini bilib olish mumkin edi.
+        ip_key = f"otp:ip:{client_ip_key(client.ip_address)}"
+        if not await get_rate_limiter().hit(ip_key, self.settings.otp_requests_per_ip,
+                                            self.settings.otp_ip_window_seconds):
+            raise TooManyRequests("Juda ko'p so'rov. Birozdan keyin qayta urinib ko'ring", code="OTP_IP_LIMIT")
+
         user = await self._get_user_by_phone(phone)
         if purpose == OtpPurpose.REGISTER and user:
             raise Conflict("Bu raqam allaqachon ro'yxatdan o'tgan", code="PHONE_ALREADY_REGISTERED")
@@ -109,12 +124,42 @@ class AuthService:
                 if self.settings.sms_provider != "eskiz":
                     raise OtpUnavailable("Kodni yuborib bo'lmadi. Birozdan keyin qayta urinib ko'ring") from None
         if self.telegram is None or self.settings.sms_provider == "eskiz":
+            try:
+                await self._spend_sms_budget()
+            except SmsBudgetExhausted:
+                if self.telegram is None:
+                    raise
+                return "telegram_link"  # SMS tugadi, lekin bot bepul: foydalanuvchi kodni o'sha yerdan oladi
             await self.sms.send(phone, SMS_TEXT.format(code=code))
             return "sms"
         if self.settings.app_env in ("development", "test") and self.settings.sms_provider == "console":
             # Faqat development: kod terminalga ham chiqadi (botni ulamasdan sinash uchun). Production log'ga — hech qachon.
             await self.sms.send(phone, SMS_TEXT.format(code=code))
         return "telegram_link"
+
+    async def _spend_sms_budget(self) -> None:
+        """Pullik SMS'dan oldin chaqiriladi: kunlik chegara + adminlarga ogohlantirish.
+
+        IP limiti bitta hujumchini to'xtatadi, minglab IP'li botnet'ni esa yo'q. Bu — oxirgi himoya: nima bo'lganda
+        ham bir kunda `sms_daily_limit` tadan ortiq SMS puli ketmaydi. Hisoblagich atomar (Redis INCR), shuning
+        uchun har bir tartib raqamini faqat BITTA so'rov oladi — ogohlantirish ham bir martadan yoziladi.
+        """
+        if self.settings.sms_provider != "eskiz":
+            return
+        limit = self.settings.sms_daily_limit
+        used = await get_rate_limiter().count("sms:day", SMS_BUDGET_WINDOW_SECONDS)
+        if used == limit + 1:
+            logger.error("Kunlik SMS chegarasi tugadi (%s)", limit)
+            await notify_admins(self.db, "admin.sms_limit_reached", "Kunlik SMS chegarasi tugadi",
+                                f"Bugun {limit} ta SMS yuborildi, yangilari to'xtatildi. Hujum bo'lishi mumkin.")
+            await self.db.commit()
+        elif used == math.ceil(limit * 0.8) and used < limit:
+            logger.warning("Kunlik SMS chegarasining 80%% ishlatildi (%s/%s)", used, limit)
+            await notify_admins(self.db, "admin.sms_limit_near", "SMS chegarasi tugayapti",
+                                f"Bugun {used} ta SMS yuborildi, kunlik chegara — {limit} ta.")
+            await self.db.commit()
+        if used > limit:
+            raise SmsBudgetExhausted("SMS yuborib bo'lmadi. Birozdan keyin qayta urinib ko'ring")
 
     async def _check_otp_rate_limit(self, phone: str, purpose: OtpPurpose) -> None:
         """TZ 7.4: OTP qayta yuborish limiti. SMS pullik va spam uchun ishlatilishi mumkin."""
@@ -210,7 +255,8 @@ class AuthService:
         limiter = get_rate_limiter()
         window = self.settings.login_window_seconds
         allowed_phone = await limiter.hit(f"login:phone:{phone}", self.settings.login_attempts_per_phone, window)
-        allowed_ip = await limiter.hit(f"login:ip:{client.ip_address}", self.settings.login_attempts_per_ip, window)
+        allowed_ip = await limiter.hit(f"login:ip:{client_ip_key(client.ip_address)}",
+                                       self.settings.login_attempts_per_ip, window)
         if not (allowed_phone and allowed_ip):
             raise TooManyRequests("Juda ko'p urinish. Birozdan keyin qayta urinib ko'ring yoki SMS orqali kiring",
                                   code="LOGIN_RATE_LIMIT")

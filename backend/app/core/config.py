@@ -35,6 +35,10 @@ class Settings(BaseSettings):
     otp_max_attempts: int = 5  # bitta kodni necha marta noto'g'ri kiritish mumkin
     otp_resend_seconds: int = 60  # qayta yuborish orasidagi minimal vaqt
     otp_max_per_hour: int = 5  # bitta raqamga soatiga nechta SMS
+    # Bitta IP'dan (hamma raqamlar bo'yicha). Juda past qo'ymang: mobil operatorlar va umumiy Wi-Fi'da
+    # o'nlab odam bitta IP ortida bo'ladi (CGNAT).
+    otp_requests_per_ip: int = 30
+    otp_ip_window_seconds: int = 3600
 
     # --- Fayllar (TZ 8.2) ---
     # Development: rasmlar shu papkaga yoziladi va `/media` yo'li orqali beriladi.
@@ -70,6 +74,9 @@ class Settings(BaseSettings):
     eskiz_email: str = ""
     eskiz_password: str = ""
     eskiz_sender: str = "4546"  # Eskiz bergan jo'natuvchi nomi/raqami
+    # Butun sayt uchun kunlik pullik SMS chegarasi: hujum bo'lsa ham zarar shu summadan oshmaydi.
+    # 80% da va tugaganda adminlarga bildirishnoma boradi.
+    sms_daily_limit: int = Field(default=500, ge=1)
 
     # --- Telegram bot (TZ 15): OTP kodlari va xabarnomalar ---
     # Token BotFather'dan olinadi va MAXFIY — faqat .env'da, git'ga hech qachon tushmaydi.

@@ -20,7 +20,7 @@ Internet ──► nginx (80/443) ─┬─ /api/v1/*, /api/v1/ws ──► api 
 
 Tashqariga faqat nginx ochiq. Postgres, Redis, API va web faqat Docker ichki tarmog'ida.
 
-Haqiqiy mijoz IP'si (login rate limit, sessiyalar ro'yxati): nginx `X-Forwarded-For`'ni o'zi `$remote_addr` bilan
+Haqiqiy mijoz IP'si (login va OTP rate limit, sessiyalar ro'yxati): nginx `X-Forwarded-For`'ni o'zi `$remote_addr` bilan
 yozadi (mijoz yuborgan qiymat ustiga emas). Next.js uni faqat `TRUST_PROXY_HEADERS=true` bo'lganda backend'ga uzatadi
 (`web` servisida yoqilgan), backend esa `--proxy-headers` bilan o'qiydi. Sayt sahifalari streaming bilan keladi
 (statik qobiq darhol), shuning uchun nginx'da `proxy_buffering off`.

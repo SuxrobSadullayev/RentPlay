@@ -54,6 +54,7 @@ Har bir bosqich: **tushuncha → kod → test → commit**.
 - [x] **14. Admin API, audit log** — dashboard (ledger bo'yicha), bronlar, to'lovlar (provayder almashinuvi bilan), qo'lda pul qaytarish, e'lonni yashirish, chat shikoyatlari navbati
   - ⏳ Komissiyani bazadan sozlash, CMS (banner, FAQ) — keyinroq
 - [x] **15. Testlar, xavfsizlik, Docker, deploy** — yopiq fayllar (imzolangan havola), WebSocket sessiya nazorati, xavfsizlik sarlavhalari, Redis (rate limit, Pub/Sub), Eskiz SMS, production sozlamalari himoyasi, Dockerfile + compose + nginx + DEPLOY.md
+  - ✅ OTP so'rovlariga IP limiti va kunlik SMS byudjeti (2026-12-25, LAUNCH P0-3)
   - ⏳ Docker fayllarini staging serverda build qilib sinash (bu kompyuterda Docker yo'q)
   - ⏳ S3, ARQ navbati, monitoring
 
