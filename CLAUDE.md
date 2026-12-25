@@ -193,6 +193,7 @@ frontend/src/
 ## Tests
 
 - `cd backend && pytest`. Tests use the separate DB `rentplay_test` (override with `TEST_DATABASE_URL`) and truncate tables before each test.
+- `conftest.py` blanks the Telegram/Eskiz/Redis settings so a developer's real `.env` never reaches the tests.
 - Helpers are in `tests/helpers.py` (`register`, `make_user(..., roles=...)`, `age_otps`, `error_code`). `FakeSms` captures OTP codes.
 - For each new security or business rule: add a test, then temporarily break the rule and confirm the test fails (we've done this every stage).
 
@@ -224,10 +225,10 @@ frontend/src/
 `docker compose up -d` (Postgres on port 5433). Without Docker, use `./scripts/db.sh start`.
 Then `cd backend`, activate the venv, `alembic upgrade head`, `python -m app.cli seed-locations`, and `uvicorn app.main:app --reload`. Full guide: `docs/SETUP.md`.
 
-## Status (2026-12-23)
+## Status (2026-12-25)
 
 Done: stages 0–15 (foundation, DB, auth with OTP/JWT/rotating refresh sessions, users/roles/admin/audit log,
-locations, listings, catalog, availability, bookings, payments, handover/return, messaging, reviews, disputes, notifications, admin API, security/Docker), admin conflict-of-interest guard, Telegram bot (OTP + notifications). 431 tests.
+locations, listings, catalog, availability, bookings, payments, handover/return, messaging, reviews, disputes, notifications, admin API, security/Docker), admin conflict-of-interest guard, Telegram bot (OTP + notifications), OTP abuse limits. 446 tests.
 - Listings: status machine DRAFT → PENDING_MODERATION → ACTIVE/REJECTED, PAUSED, ARCHIVED (soft delete);
   admin moderation `/admin/listings` (approve/reject with reason, audit log). Content edits or a new image on an
   ACTIVE/PAUSED listing send it back to moderation; price/terms edits and image reordering don't.
@@ -320,6 +321,11 @@ locations, listings, catalog, availability, bookings, payments, handover/return,
   WebSockets re-check their session every `ws_session_check_seconds` and close 4401 (covers all 5 revocation paths).
   `core/middleware.py`: security headers (HSTS only in production) + Content-Length limit (`max_request_mb`, 413).
   CORS = `cors_origins` only. No /docs in production. `pytest-timeout` 60s.
+- OTP abuse limits (LAUNCH P0-3): `send_otp` counts per IP (`otp_requests_per_ip`, 30/h) BEFORE the user lookup, so
+  404/409 answers (phone enumeration) count too → 429 OTP_IP_LIMIT. Keys go through `client_ip_key()` (IPv6 = /64).
+  Paid SMS (`sms_provider=eskiz`) also spend a site-wide daily budget (`sms_daily_limit`, 500, UTC day): at 80% and when
+  exhausted `notifications.notify_admins()` alerts active admins once each (the atomic counter value is the dedupe);
+  over budget → bot link if the bot is configured, else 503 SMS_UNAVAILABLE.
 - Redis is optional (`REDIS_URL`): `core/ratelimit.py` (memory or Redis INCR+EXPIRE) on password login per phone and
   per IP; `ChatHub` publishes via Redis channel and each worker `listen()`s (lifespan). Tests use fakeredis.
   The client IP is `request.client.host` — never trust X-Forwarded-For in code; uvicorn `--proxy-headers` + nginx
@@ -359,8 +365,8 @@ service + nginx routing), F9c (accessibility), F9d (Playwright e2e) — all fron
 **Next: `docs/LAUNCH.md`** — the production-readiness plan (2026-12-23). NOT release-ready yet; do not propose
 develop → main before its P0 code items, staging/infra, QA and legal steps are done. P0 code: cancellation after
 payment with a policy snapshot (TZ 9.5; today a PAID booking only moves on host handover or a Payme cancel, so a host
-no-show leaves the money stuck), manual host payouts over `HOST_PAYABLE` (TZ 10.4), per-IP OTP limit (+ a daily SMS
-cap if Eskiz is enabled), Payme fiscal `detail`, contact/about pages, account deletion. Done: Telegram bot (P0-4, D7). Business numbers (refund %, payout timing, legal form) are the owner's decisions (LAUNCH.md §0).
+no-show leaves the money stuck), manual host payouts over `HOST_PAYABLE` (TZ 10.4), Payme fiscal `detail`,
+contact/about pages, account deletion. Done: Telegram bot (P0-4, D7), OTP limits (P0-3). Business numbers (refund %, payout timing, legal form) are the owner's decisions (LAUNCH.md §0).
 
 Locations reference data lives in `app/modules/locations/data.py`; load it with `python -m app.cli seed-locations`
 (idempotent, never deletes, keeps `is_active`). Tests that need it use the `seeded` fixture pattern in `tests/test_locations.py`.

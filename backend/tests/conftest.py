@@ -24,6 +24,12 @@ os.environ["MEDIA_BASE_URL"] = "http://testserver/media"
 os.environ["FILES_BASE_URL"] = "http://testserver/api/v1/files"
 os.environ["PAYME_MERCHANT_ID"] = "test-merchant"
 os.environ["PAYME_KEY"] = "test-payme-key"
+# Dasturchining backend/.env faylidagi haqiqiy bot tokeni va Eskiz kirishi testlarga o'tmasin:
+# testlar hech qachon tashqi servisga murojaat qilmaydi (FakeTelegram, FakeSms).
+os.environ["TELEGRAM_BOT_TOKEN"] = ""
+os.environ["TELEGRAM_BOT_USERNAME"] = ""
+os.environ["SMS_PROVIDER"] = "console"
+os.environ["REDIS_URL"] = ""
 
 from pathlib import Path
 

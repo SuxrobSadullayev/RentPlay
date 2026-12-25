@@ -5,6 +5,7 @@ Qayerdan keladi:
    chaqiradi. Holat faqat shu yerdan o'zgargani uchun HECH BIR hodisa e'tibordan chetda qolmaydi.
 2. Eslatmalar ("ertaga ijara boshlanadi", "bugun qaytarish kuni", "kechikdingiz") —
    `send_reminders()`, cron orqali (`python -m app.cli tick`).
+3. Tizim ogohlantirishlari adminlarga (`notify_admins()`): masalan, kunlik SMS chegarasi tugadi.
 
 Amalni bajargan odamga bildirishnoma yuborilmaydi: renter bekor qilsa, xabar faqat host'ga boradi.
 
@@ -27,7 +28,7 @@ from app.core.pagination import PageParams
 from app.modules.bookings.models import Booking, BookingStatus, Party
 from app.modules.messaging.hub import hub
 from app.modules.notifications.models import Notification
-from app.modules.users.models import User
+from app.modules.users.models import Role, User, UserRole, UserStatus
 
 B = BookingStatus
 R, H = Party.RENTER, Party.HOST
@@ -73,6 +74,18 @@ def add(db: AsyncSession, user_id: uuid.UUID, type_: str, title: str, body: str,
     n = Notification(id=uuid.uuid4(), user_id=user_id, type=type_, title=title, body=body, booking_id=booking_id)
     db.add(n)
     db.sync_session.info.setdefault(PUSH_KEY, []).append(_payload(n))
+
+
+async def notify_admins(db: AsyncSession, type_: str, title: str, body: str) -> None:
+    """Barcha faol adminlarga (sayt + Telegram bot). Commit qilmaydi."""
+    admin_ids = await db.scalars(
+        select(User.id).where(
+            User.status == UserStatus.ACTIVE,
+            User.roles.any(UserRole.role.in_([Role.ADMIN, Role.SUPER_ADMIN])),  # ikkala roli bor admin — bir marta
+        )
+    )
+    for user_id in admin_ids:
+        add(db, user_id, type_, title, body)
 
 
 def _payload(n: Notification) -> tuple[uuid.UUID, dict]:

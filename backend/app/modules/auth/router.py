@@ -39,9 +39,9 @@ def _client(request: Request) -> ClientInfo:
 
 
 @router.post("/send-otp", response_model=SendOtpOut)
-async def send_otp(data: SendOtpIn, service: Service) -> SendOtpOut:
+async def send_otp(data: SendOtpIn, request: Request, service: Service) -> SendOtpOut:
     """Tasdiqlash kodini yuborish (purpose: REGISTER | LOGIN | RESET_PASSWORD): Telegram bot yoki SMS orqali."""
-    sent = await service.send_otp(data.phone, data.purpose)
+    sent = await service.send_otp(data.phone, data.purpose, _client(request))
     return SendOtpOut(expires_in=sent.expires_in, resend_in=sent.resend_in, channel=sent.channel,
                       telegram_url=sent.telegram_url)
 
