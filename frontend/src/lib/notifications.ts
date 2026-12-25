@@ -54,5 +54,6 @@ export function localizeNotification(
 /** Bildirishnoma qaysi sahifaga olib boradi: bron sahifasi yoki (adminga) pul qaytarish navbati. */
 export function notificationPath(n: { type: string; booking_id: string | null }): string | null {
   if (n.type === "admin.refund_pending") return "/admin/bookings?status=REFUND_PENDING";
+  if (n.type.startsWith("payout.")) return "/host/earnings";
   return n.booking_id ? `/bookings/${n.booking_id}` : null;
 }

@@ -13,6 +13,7 @@ import {
   PlusIcon,
   SendIcon,
   Trash2Icon,
+  WalletIcon,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -64,10 +65,16 @@ export function HostDashboard() {
     <div className="grid gap-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-3xl font-extrabold">{t.dashboardTitle}</h1>
-        <Link href={localePath(locale, "/host/listings/new")} className={buttonVariants({ size: "lg" })}>
-          <PlusIcon />
-          {t.newListing}
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href={localePath(locale, "/host/earnings")} className={buttonVariants({ size: "lg", variant: "outline" })}>
+            <WalletIcon />
+            {t.earningsCta}
+          </Link>
+          <Link href={localePath(locale, "/host/listings/new")} className={buttonVariants({ size: "lg" })}>
+            <PlusIcon />
+            {t.newListing}
+          </Link>
+        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-[2fr_3fr]">

@@ -1213,6 +1213,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/host/earnings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Earnings */
+        get: operations["earnings_api_v1_host_earnings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/host/earnings/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Earning Items */
+        get: operations["earning_items_api_v1_host_earnings_bookings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/host/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Host Payouts */
+        get: operations["host_payouts_api_v1_host_payouts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/host/payout-card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Card */
+        put: operations["set_card_api_v1_host_payout_card_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payouts/due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Due */
+        get: operations["due_api_v1_admin_payouts_due_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payouts/due/{host_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Due Detail */
+        get: operations["due_detail_api_v1_admin_payouts_due__host_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** History */
+        get: operations["history_api_v1_admin_payouts_get"];
+        put?: never;
+        /** Create */
+        post: operations["create_api_v1_admin_payouts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bookings/{booking_id}/handover": {
         parameters: {
             query?: never;
@@ -1857,6 +1977,53 @@ export interface components {
             /** Dispute Id */
             dispute_id: string | null;
         };
+        /** AdminCardOut */
+        AdminCardOut: {
+            /** Last4 */
+            last4: string;
+            /** Holder */
+            holder: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Number */
+            number: string;
+        };
+        /** AdminPayoutOut */
+        AdminPayoutOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Host Id
+             * Format: uuid
+             */
+            host_id: string;
+            /** Amount */
+            amount: number;
+            /** Card Last4 */
+            card_last4: string;
+            /** Card Holder */
+            card_holder: string;
+            /** Reference */
+            reference: string;
+            /**
+             * Paid On
+             * Format: date
+             */
+            paid_on: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Host Name */
+            host_name: string;
+        };
         /**
          * AdminUserOut
          * @description Admin foydalanuvchi haqida ko'proq narsani ko'radi: blok sababi, muddati.
@@ -2403,6 +2570,8 @@ export interface components {
             commission: number;
             /** Refunds */
             refunds: number;
+            /** Payouts Due */
+            payouts_due: number;
             /** Open Disputes */
             open_disputes: number;
             /** Open Message Reports */
@@ -2555,6 +2724,88 @@ export interface components {
              * Format: uuid
              */
             city_id: string;
+        };
+        /** DueDetailOut */
+        DueDetailOut: {
+            /**
+             * Host Id
+             * Format: uuid
+             */
+            host_id: string;
+            /** Host Name */
+            host_name: string;
+            /** Host Phone */
+            host_phone: string;
+            /** Amount */
+            amount: number;
+            card: components["schemas"]["AdminCardOut"] | null;
+            /** Items */
+            items: components["schemas"]["EarningOut"][];
+        };
+        /** DueHostOut */
+        DueHostOut: {
+            /**
+             * Host Id
+             * Format: uuid
+             */
+            host_id: string;
+            /** Host Name */
+            host_name: string;
+            /** Amount */
+            amount: number;
+            /** Bookings */
+            bookings: number;
+            /**
+             * Ready Since
+             * Format: date-time
+             */
+            ready_since: string;
+            /** Has Card */
+            has_card: boolean;
+        };
+        /** EarningOut */
+        EarningOut: {
+            /**
+             * Booking Id
+             * Format: uuid
+             */
+            booking_id: string;
+            /** Listing Title */
+            listing_title: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Amount */
+            amount: number;
+            state: components["schemas"]["PayoutState"];
+            /** Available At */
+            available_at: string | null;
+            /** Payout Id */
+            payout_id: string | null;
+        };
+        /**
+         * EarningsOut
+         * @description Host puli, tiyinda (komissiya allaqachon ayirilgan).
+         */
+        EarningsOut: {
+            /** Upcoming */
+            upcoming: number;
+            /** Waiting */
+            waiting: number;
+            /** Ready */
+            ready: number;
+            /** Paid */
+            paid: number;
+            /** Hold Days */
+            hold_days: number;
+            card: components["schemas"]["PayoutCardOut"] | null;
         };
         /** EventOut */
         EventOut: {
@@ -3190,6 +3441,17 @@ export interface components {
          * @enum {string}
          */
         OtpPurpose: "REGISTER" | "LOGIN" | "RESET_PASSWORD";
+        /** Page[AdminPayoutOut] */
+        Page_AdminPayoutOut_: {
+            /** Items */
+            items: components["schemas"]["AdminPayoutOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
         /** Page[AdminUserOut] */
         Page_AdminUserOut_: {
             /** Items */
@@ -3245,6 +3507,28 @@ export interface components {
             /** Offset */
             offset: number;
         };
+        /** Page[DueHostOut] */
+        Page_DueHostOut_: {
+            /** Items */
+            items: components["schemas"]["DueHostOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** Page[EarningOut] */
+        Page_EarningOut_: {
+            /** Items */
+            items: components["schemas"]["EarningOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
         /** Page[ListingAdminOut] */
         Page_ListingAdminOut_: {
             /** Items */
@@ -3293,6 +3577,17 @@ export interface components {
         Page_PaymentAdminOut_: {
             /** Items */
             items: components["schemas"]["PaymentAdminOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** Page[PayoutOut] */
+        Page_PayoutOut_: {
+            /** Items */
+            items: components["schemas"]["PayoutOut"][];
             /** Total */
             total: number;
             /** Limit */
@@ -3398,6 +3693,80 @@ export interface components {
          * @enum {string}
          */
         PaymentStatus: "CREATED" | "PENDING" | "SUCCESS" | "FAILED" | "CANCELLED" | "REFUND_PENDING" | "REFUNDED" | "PARTIALLY_REFUNDED";
+        /** PayoutCardIn */
+        PayoutCardIn: {
+            /** Number */
+            number: string;
+            /** Holder */
+            holder: string;
+        };
+        /** PayoutCardOut */
+        PayoutCardOut: {
+            /** Last4 */
+            last4: string;
+            /** Holder */
+            holder: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** PayoutIn */
+        PayoutIn: {
+            /**
+             * Host Id
+             * Format: uuid
+             */
+            host_id: string;
+            /** Expected Amount */
+            expected_amount: number;
+            /** Expected Card Last4 */
+            expected_card_last4: string;
+            /** Reference */
+            reference: string;
+            /**
+             * Paid On
+             * Format: date
+             */
+            paid_on: string;
+        };
+        /** PayoutOut */
+        PayoutOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Host Id
+             * Format: uuid
+             */
+            host_id: string;
+            /** Amount */
+            amount: number;
+            /** Card Last4 */
+            card_last4: string;
+            /** Card Holder */
+            card_holder: string;
+            /** Reference */
+            reference: string;
+            /**
+             * Paid On
+             * Format: date
+             */
+            paid_on: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * PayoutState
+         * @enum {string}
+         */
+        PayoutState: "UPCOMING" | "WAITING" | "READY" | "PAID";
         /** PhotoOut */
         PhotoOut: {
             /** Url */
@@ -5959,6 +6328,252 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaymentStartOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    earnings_api_v1_host_earnings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EarningsOut"];
+                };
+            };
+        };
+    };
+    earning_items_api_v1_host_earnings_bookings_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_EarningOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    host_payouts_api_v1_host_payouts_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_PayoutOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_card_api_v1_host_payout_card_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayoutCardIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutCardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    due_api_v1_admin_payouts_due_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_DueHostOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    due_detail_api_v1_admin_payouts_due__host_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                host_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DueDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    history_api_v1_admin_payouts_get: {
+        parameters: {
+            query?: {
+                host_id?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AdminPayoutOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_api_v1_admin_payouts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayoutIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPayoutOut"];
                 };
             };
             /** @description Validation Error */
