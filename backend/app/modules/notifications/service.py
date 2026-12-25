@@ -179,6 +179,11 @@ async def send_reminders(db: AsyncSession) -> int:
             late = (day - b.end_date).days
             rows.append(_reminder(b.renter_id, b, "reminder.late", "Qaytarish kechikdi",
                                   f"Konsol {late} kun kechikmoqda. Iltimos, tezroq qaytaring.", f"late:{b.id}:{day}"))
+    return await insert_once(db, rows)
+
+
+async def insert_once(db: AsyncSession, rows: list[dict]) -> int:
+    """`dedupe_key` bo'yicha takrorlanmaydi. Commit qiladi."""
     if not rows:
         return 0
     result = await db.execute(insert(Notification).values(rows)

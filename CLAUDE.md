@@ -228,7 +228,7 @@ Then `cd backend`, activate the venv, `alembic upgrade head`, `python -m app.cli
 ## Status (2026-12-25)
 
 Done: stages 0–15 (foundation, DB, auth with OTP/JWT/rotating refresh sessions, users/roles/admin/audit log,
-locations, listings, catalog, availability, bookings, payments, handover/return, messaging, reviews, disputes, notifications, admin API, security/Docker), admin conflict-of-interest guard, Telegram bot (OTP + notifications), OTP abuse limits, cancellation after payment. 503 tests.
+locations, listings, catalog, availability, bookings, payments, handover/return, messaging, reviews, disputes, notifications, admin API, security/Docker), admin conflict-of-interest guard, Telegram bot (OTP + notifications), OTP abuse limits, cancellation after payment, host payouts. 517 tests.
 - Listings: status machine DRAFT → PENDING_MODERATION → ACTIVE/REJECTED, PAUSED, ARCHIVED (soft delete);
   admin moderation `/admin/listings` (approve/reject with reason, audit log). Content edits or a new image on an
   ACTIVE/PAUSED listing send it back to moderation; price/terms edits and image reordering don't.
@@ -273,6 +273,11 @@ locations, listings, catalog, availability, bookings, payments, handover/return,
 - Ledger (`payments/ledger.py`, the only writer): a refund is TWO steps — `accrue_refund` at the decision (HOST_PAYABLE and
   PLATFORM_REVENUE shrink, REFUND_PAYABLE grows) and `settle_refund` when the money is sent — so HOST_PAYABLE is always the
   real debt to hosts. PerformTransaction after `end_date` is refused (-31008). Payme CancelTransaction is accepted for PAID and for REFUND_PENDING with a FULL refund only.
+- Host payouts (`modules/payouts`, TZ 10.4, owner decision D3: `payout_hold_days`=2, card, no minimum). Stages UPCOMING →
+  WAITING → READY → PAID are COMPUTED in `PayoutService._earnings()` from the HOST_PAYABLE balance, never stored. The admin
+  sends money by hand, then `POST /admin/payouts` with `expected_amount` + `expected_card_last4` (409 if either changed);
+  the `payout_cards` row lock + UNIQUE `payout_items.booking_id` stop double payment. Ledger: HOST_PAYABLE → PAYOUTS_SENT
+  (not PROVIDER_CLEARING, whose negatives the dashboard counts as refunds). Full card number: admin due detail only.
 - `_expire_overdue` closes each booking in its own savepoint: one broken row is logged, the others still close.
 - Payments (`modules/payments`): Payme Merchant API (JSON-RPC) at `POST /payments/payme` — Check/Create/Perform/Cancel/
   CheckTransaction/GetStatement. Basic Auth `Paycom:<PAYME_KEY>` with `compare_digest`; always HTTP 200. Every
@@ -378,8 +383,8 @@ F7 (reviews on bookings, ratings on listing/host/renter), F8 (admin panel: dashb
 chat reports, bookings, payments, disputes) done, F9a (sitemap/robots/hreflang, CSP with nonce), F9b (frontend Docker
 service + nginx routing), F9c (accessibility), F9d (Playwright e2e) — all frontend stages done, see docs/ROADMAP.md.
 **Next: `docs/LAUNCH.md`** — the production-readiness plan (2026-12-23). NOT release-ready yet; do not propose
-develop → main before its P0 code items, staging/infra, QA and legal steps are done. P0 code: manual host payouts over `HOST_PAYABLE` (TZ 10.4), Payme fiscal `detail`,
-contact/about pages, account deletion. Done: cancellation after payment (P0-1, D2), Telegram bot (P0-4, D7),
+develop → main before its P0 code items, staging/infra, QA and legal steps are done. P0 code: Payme fiscal `detail`,
+contact/about pages, account deletion. Done: cancellation after payment (P0-1, D2), manual host payouts (P0-2, D3), Telegram bot (P0-4, D7),
 OTP limits (P0-3). Business numbers (refund %, payout timing, legal form) are the owner's decisions (LAUNCH.md §0).
 
 Locations reference data lives in `app/modules/locations/data.py`; load it with `python -m app.cli seed-locations`

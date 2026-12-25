@@ -12,6 +12,9 @@ To'langan bron yopilganda pul IKKI bosqichda harakat qiladi (misol: 450 000 to'l
 
 Bir bosqichda yozilsa, qaror bilan o'tkazma orasida (kunlar) HOST_PAYABLE "host'ga 405 000 qarzmiz"
 deb yolg'on ko'rsatib turardi va host'ga ortiqcha pul o'tkazib yuborilishi mumkin edi.
+
+Host'ga o'tkazma — `record_payout`: HOST_PAYABLE + (qarz uzildi), PAYOUTS_SENT −. PROVIDER_CLEARING'dan ayirilmaydi:
+undagi manfiy yozuvlar dashboard'da "ijarachiga qaytarilgan" deb hisoblanadi.
 """
 
 import uuid
@@ -40,6 +43,14 @@ def record_payment(db: AsyncSession, booking: Booking, payment: Payment) -> None
     _post(db, payment, "Payme to'lovi", {A.PROVIDER_CLEARING: booking.total_amount,
                                          A.HOST_PAYABLE: -booking.host_payout_amount,
                                          A.PLATFORM_REVENUE: -booking.commission_amount})
+
+
+def record_payout(db: AsyncSession, booking_id: uuid.UUID, amount: int, description: str) -> None:
+    """Admin host'ga shu bron uchun pul o'tkazdi (payouts/service.py)."""
+    group = uuid.uuid4()
+    for account, signed in ((A.HOST_PAYABLE, amount), (A.PAYOUTS_SENT, -amount)):
+        db.add(LedgerEntry(entry_group=group, booking_id=booking_id, account=account, amount=signed,
+                           description=description[:200]))
 
 
 def reverse_payment(db: AsyncSession, booking: Booking, payment: Payment, description: str) -> None:

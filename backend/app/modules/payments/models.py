@@ -54,6 +54,7 @@ class LedgerAccount(enum.StrEnum):
     HOST_PAYABLE = "HOST_PAYABLE"  # host'larga to'lanishi kerak bo'lgan pul
     PLATFORM_REVENUE = "PLATFORM_REVENUE"  # komissiya
     REFUND_PAYABLE = "REFUND_PAYABLE"  # ijarachilarga qaytarilishi kerak bo'lgan, hali yuborilmagan pul
+    PAYOUTS_SENT = "PAYOUTS_SENT"  # host'larga o'tkazilgan pul. Bizda qolgan pul = PROVIDER_CLEARING + PAYOUTS_SENT
 
 
 def _enum(e: type[enum.Enum]) -> Enum:

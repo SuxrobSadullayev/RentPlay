@@ -83,6 +83,7 @@ class DashboardOut(BaseModel):
     gmv: int
     commission: int
     refunds: int
+    payouts_due: int  # hozir host'larga o'tkazilishi kerak bo'lgan pul
     open_disputes: int
     open_message_reports: int
 
