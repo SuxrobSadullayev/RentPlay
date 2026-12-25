@@ -86,6 +86,9 @@ docker compose -f docker-compose.prod.yml exec api python -m app.cli create-supe
 - **Pul qaytarish** (`REFUND_PENDING` bronlar, admin panel → Bronlar): summa bronda ko'rsatilgan.
   To'liq summa bo'lsa, uni Payme kabinetidan tranzaksiyani bekor qilib qaytarish mumkin — bron o'zi `REFUNDED` bo'ladi.
   Qisman summani Payme rad etadi: o'tkazma bilan yuborib, admin panelda o'tkazma raqamini yozib belgilang.
+- **Host'larga to'lovlar** (admin panel → Hostlarga to'lovlar): ijara yakunlangandan `PAYOUT_HOLD_DAYS` (2) kun keyin
+  ro'yxatga chiqadi. Pulni kartaga o'zingiz o'tkazib, o'tkazma raqamini yozib belgilang. Karta raqamlari bazada ochiq
+  saqlanadi (o'tkazish uchun kerak) — zaxira nusxalarni ham begonalardan himoyalang.
 - **Bekor qilish foizlari**: `CANCELLATION_POLICY` (standart: 2+ kun — 100%, 1 kun — 50%, shu kuni — 0%). Faqat yangi
   bronlarga ta'sir qiladi; o'zgartirsangiz, saytdagi FAQ va shartlar matnini ham yangilang (`frontend/src/content/info.ts`).
 - **Eskiz** (ixtiyoriy): kabinetda SMS shablonini tasdiqlating. Matn `app/modules/auth/otp.py` dagi `SMS_TEXT`ga aynan

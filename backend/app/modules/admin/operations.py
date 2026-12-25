@@ -22,6 +22,7 @@ from app.modules.disputes.models import Dispute, DisputeStatus
 from app.modules.listings.models import Listing, ListingStatus
 from app.modules.messaging.models import Message, MessageReport
 from app.modules.payments.models import LedgerAccount, LedgerEntry, Payment, PaymentEvent, PaymentStatus, Provider
+from app.modules.payouts.service import PayoutService
 from app.modules.users.models import User, UserStatus
 
 
@@ -82,6 +83,7 @@ class AdminOperations:
             "gmv": gmv,
             "commission": commission,
             "refunds": refunds,
+            "payouts_due": await PayoutService(db).due_total(),
             "open_disputes": await db.scalar(select(func.count()).select_from(Dispute)
                                              .where(Dispute.status != DisputeStatus.RESOLVED)),
             "open_message_reports": await db.scalar(select(func.count()).select_from(MessageReport)

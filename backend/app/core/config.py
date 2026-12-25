@@ -103,6 +103,8 @@ class Settings(BaseSettings):
     # Platforma komissiyasi, basis point'da: 1000 bps = 10%. Foiz emas, butun son —
     # pul hisobida kasr sonlar (float) ishlatilmaydi.
     platform_commission_bps: int = 1000
+    # Ijara yakunlangandan (yoki bron yopilgandan) necha kun keyin pul host'ga o'tkaziladi (egasining qarori D3).
+    payout_hold_days: int = Field(default=2, ge=0)
     # To'lovdan keyin IJARACHI bekor qilsa (TZ 9.5; egasining qarori D2, 2026-12-25). Host bekor qilsa yoki
     # konsolni topshirmasa — har doim 100%. O'zgartirilsa, faqat YANGI bronlarga ta'sir qiladi (nusxa bronda).
     # .env'da: CANCELLATION_POLICY=[{"days_before":2,"refund_bps":10000},{"days_before":0,"refund_bps":0}]

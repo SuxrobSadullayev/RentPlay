@@ -123,13 +123,14 @@ async def _tick() -> dict[str, int]:
     Keyinchalik (Redis + ARQ) shu funksiyalar navbatdagi vazifalarga aylanadi."""
     from app.modules.bookings.service import BookingService
     from app.modules.notifications.service import send_reminders
+    from app.modules.payouts.service import remind_cards
     from app.modules.reviews.service import publish_due
 
     async with SessionLocal() as db:
         expired = await BookingService(db).expire_all()
         published = await publish_due(db)
         await db.commit()
-        reminders = await send_reminders(db)
+        reminders = await send_reminders(db) + await remind_cards(db)
     return {"bookings_closed": expired, "reviews_published": published, "reminders": reminders}
 
 
