@@ -28,6 +28,7 @@ class DisputeCategory(enum.StrEnum):
     MISSING_ITEMS = "MISSING_ITEMS"  # komplektatsiya to'liq emas
     NOT_RETURNED = "NOT_RETURNED"  # renter konsolni qaytarmayapti
     NOT_AS_DESCRIBED = "NOT_AS_DESCRIBED"  # e'londagidek emas / ishlamaydi
+    RENTER_NO_SHOW = "RENTER_NO_SHOW"  # ijarachi konsolni olishga kelmadi (to'langan, topshirilmagan bron)
     OTHER = "OTHER"
 
 

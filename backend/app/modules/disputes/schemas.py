@@ -31,8 +31,12 @@ class DisputeOpenIn(BaseModel):
 class ResolveIn(BaseModel):
     resolution: Resolution
     decision: Text
-    # COMPLETED — ijara yakunlangan deb hisoblanadi; REFUND_PENDING — renter'ga pul qaytarilishi kerak.
-    booking_outcome: Literal["COMPLETED", "REFUND_PENDING"]
+    # COMPLETED — ijara yakunlangan deb hisoblanadi; REFUND_PENDING — renter'ga pul qaytarilishi kerak;
+    # CANCELLED — faqat RENTER_NO_SHOW: ijara bo'lmagan, pul qaytarilmaydi (host'ga o'tadi).
+    booking_outcome: Literal["COMPLETED", "REFUND_PENDING", "CANCELLED"]
+    # Faqat REFUND_PENDING bilan, tiyinda. Bo'sh — to'liq summa; kamroq — qisman qaytarish (qolgani host'ga).
+    # Butun so'm (100 tiyin): tiyinlar bilan qaytarib bo'lmaydi va host'ga qolgan qism ham butun chiqsin.
+    refund_amount: Annotated[int, Field(gt=0, multiple_of=100)] | None = None
     deposit_decision: DepositDecision | None = None
     awarded_amount: Annotated[int, Field(gt=0)] | None = None
 

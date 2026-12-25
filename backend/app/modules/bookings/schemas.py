@@ -6,12 +6,14 @@ platforma komissiyasiz qoladi, renter va host esa himoyasiz (TZ 6.4, 11.2).
 """
 
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Annotated
 
-from pydantic import BaseModel, StringConstraints, model_validator
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
+from app.core.config import CancellationTier
 from app.core.storage import get_storage
+from app.modules.bookings.cancellation import split
 from app.modules.bookings.models import Booking, BookingEvent, BookingStatus, DepositStatus, Fulfillment, Party
 from app.modules.users.schemas import PublicUserOut
 
@@ -57,8 +59,36 @@ class ReasonIn(BaseModel):
     reason: Reason
 
 
-class OptionalReasonIn(BaseModel):
-    reason: Reason | None = None
+class CancelIn(BaseModel):
+    reason: Reason | None = None  # to'langan bronni host bekor qilsa — majburiy
+    # To'langan bron uchun majburiy: foydalanuvchi ekranda ko'rgan qaytarish summasi (`/cancel-quote`).
+    # Yarim tunda pog'ona o'zgarib qolsa — bron bekor qilinmaydi (409 REFUND_CHANGED), yangi summa ko'rsatiladi.
+    expected_refund: Annotated[int, Field(ge=0)] | None = None
+
+
+class CancellationTierOut(BaseModel):
+    """`last_day` kunigacha (shu kun ham kiradi) ijarachi bekor qilsa, `refund_bps` qaytadi (10000 = 100%)."""
+
+    days_before: int
+    refund_bps: int
+    last_day: date
+
+    @classmethod
+    def from_policy(cls, policy: list[dict], start: date) -> "list[CancellationTierOut]":
+        tiers = [CancellationTier.model_validate(t) for t in policy]
+        return [cls(days_before=t.days_before, refund_bps=t.refund_bps, last_day=start - timedelta(days=t.days_before))
+                for t in tiers]
+
+
+class CancelQuoteOut(BaseModel):
+    """Hozir bekor qilinsa nima bo'ladi. Pul — tiyinda."""
+
+    paid: bool  # false — to'lov qilinmagan, qaytariladigan pul yo'q
+    refund_bps: int
+    refund_amount: int  # ijarachiga qaytadi
+    kept_amount: int  # qaytarilmaydi
+    host_payout_amount: int | None  # qaytarilmagan qismdan host'ga tegadigani — faqat host'ga ko'rinadi
+    reason_required: bool
 
 
 class QuoteOut(BaseModel):
@@ -70,6 +100,7 @@ class QuoteOut(BaseModel):
     delivery_fee: int
     total_amount: int
     deposit_amount: int  # alohida, ma'lumot uchun (TZ 12)
+    cancellation_policy: list[CancellationTierOut]  # bron qilishdan OLDIN ko'rsatiladi
 
 
 class BookingListingOut(BaseModel):
@@ -119,6 +150,9 @@ class BookingOut(BaseModel):
     # Komissiya va host'ga tushadigan summa — faqat host'ga ko'rinadi (pastga qarang).
     commission_amount: int | None
     host_payout_amount: int | None
+    cancellation_policy: list[CancellationTierOut]
+    refund_amount: int | None  # to'langan bron yopilganda: ijarachiga qaytadigan summa (0 — qaytarilmaydi)
+    host_final_payout_amount: int | None  # shunday bronda host'ga qoladigan summa — faqat host'ga
 
     expires_at: datetime | None
     rejection_reason: str | None
@@ -156,6 +190,10 @@ class BookingOut(BaseModel):
             total_amount=b.total_amount, deposit_amount=b.deposit_amount,
             commission_amount=b.commission_amount if is_host else None,
             host_payout_amount=b.host_payout_amount if is_host else None,
+            cancellation_policy=CancellationTierOut.from_policy(b.cancellation_policy, b.start_date),
+            refund_amount=b.refund_amount,
+            host_final_payout_amount=split(b, b.refund_amount).payout
+            if is_host and b.refund_amount is not None else None,
             expires_at=b.expires_at, rejection_reason=b.rejection_reason,
             cancelled_by=b.cancelled_by, cancel_reason=b.cancel_reason, deposit_status=b.deposit_status,
             handed_over_at=b.handed_over_at, returned_at=b.returned_at, completed_at=b.completed_at,

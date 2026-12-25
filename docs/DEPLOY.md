@@ -83,6 +83,11 @@ docker compose -f docker-compose.prod.yml exec api python -m app.cli create-supe
   bo'lsa, production'dan oldin BotFather'da `/revoke` bilan yangisini oling. Bot webhook'siz (long polling) ishlaydi —
   serverga kiruvchi port kerak emas, faqat `api.telegram.org`ga chiquvchi ulanish. `telegram` servisini hech qachon
   ikki nusxada ishga tushirmang (Telegram ikkinchisiga 409 qaytaradi).
+- **Pul qaytarish** (`REFUND_PENDING` bronlar, admin panel → Bronlar): summa bronda ko'rsatilgan.
+  To'liq summa bo'lsa, uni Payme kabinetidan tranzaksiyani bekor qilib qaytarish mumkin — bron o'zi `REFUNDED` bo'ladi.
+  Qisman summani Payme rad etadi: o'tkazma bilan yuborib, admin panelda o'tkazma raqamini yozib belgilang.
+- **Bekor qilish foizlari**: `CANCELLATION_POLICY` (standart: 2+ kun — 100%, 1 kun — 50%, shu kuni — 0%). Faqat yangi
+  bronlarga ta'sir qiladi; o'zgartirsangiz, saytdagi FAQ va shartlar matnini ham yangilang (`frontend/src/content/info.ts`).
 - **Eskiz** (ixtiyoriy): kabinetda SMS shablonini tasdiqlating. Matn `app/modules/auth/otp.py` dagi `SMS_TEXT`ga aynan
   mos bo'lishi kerak, aks holda SMS ketmaydi. `SMS_PROVIDER=eskiz` bo'lsa, botga ulanmagan raqamlarga kod SMS bilan
   ketadi; bo'lmasa — foydalanuvchiga botni ochish havolasi ko'rsatiladi.
@@ -96,6 +101,10 @@ docker compose -f docker-compose.prod.yml --env-file .env.production up -d --bui
 
 `migrate` avtomatik ishlaydi; u muvaffaqiyatsiz bo'lsa, yangi API ishga tushmaydi (eski versiya ishlashda davom etadi).
 Migratsiyalar ma'lumotga xavfsiz yozilgan (expand → migrate → contract, CLAUDE.md).
+
+**Istisno:** `d717961e3b15` (to'lovdan keyin bekor qilish) eski API bilan birga ishlamaydi. Shu versiyadan oldingi API
+ishlab turgan bo'lsa, yangilashdan oldin uni to'xtating: `docker compose -f docker-compose.prod.yml stop api`.
+Bo'sh serverga birinchi o'rnatishda bu kerak emas.
 
 ## 7. Zaxira nusxa (backup)
 

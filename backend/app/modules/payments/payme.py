@@ -32,17 +32,12 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.clock import today
 from app.core.config import get_settings
 from app.modules.bookings.models import Booking, BookingStatus
 from app.modules.bookings.service import BookingService
-from app.modules.payments.models import (
-    LedgerAccount,
-    LedgerEntry,
-    Payment,
-    PaymentEvent,
-    PaymentStatus,
-    Provider,
-)
+from app.modules.payments import ledger
+from app.modules.payments.models import Payment, PaymentEvent, PaymentStatus, Provider
 
 TRANSACTION_TIMEOUT_MS = 12 * 60 * 60 * 1000  # Payme qoidasi: ochilgan tranzaksiya 12 soat yashaydi
 
@@ -50,9 +45,17 @@ TRANSACTION_TIMEOUT_MS = 12 * 60 * 60 * 1000  # Payme qoidasi: ochilgan tranzaks
 CREATED, PERFORMED, CANCELLED, CANCELLED_AFTER_PERFORM = 1, 2, -1, -2
 REASON_TIMEOUT = 4
 
-# Pulni qaytarish (state 2 → -2) faqat konsol hali topshirilmagan bo'lsa mumkin.
-# READY_FOR_HANDOVER — host konsolni allaqachon bergan (dalolatnoma bor), shuning uchun kirmaydi.
-REFUNDABLE = {BookingStatus.PAID}
+
+def is_refundable(booking: Booking) -> bool:
+    """Payme pulni qaytara oladimi (state 2 → -2)? Payme faqat TO'LIQ summani qaytaradi.
+
+    PAID — konsol hali topshirilmagan (READY_FOR_HANDOVER'da host uni allaqachon bergan — mumkin emas).
+    REFUND_PENDING — bizda to'liq qaytarishga qaror qilingan: admin buni Payme kabinetidan bajaryapti.
+    Qisman qaytarishda (50%) Payme orqali bekor qilish rad etiladi — u ijarachiga ortiqcha pul bergan bo'lardi.
+    """
+    if booking.status == BookingStatus.REFUND_PENDING:
+        return booking.refund_amount == booking.total_amount
+    return booking.status == BookingStatus.PAID
 
 
 def now_ms() -> int:
@@ -206,12 +209,14 @@ class PaymeService:
         booking = await self.bookings.lock_for_payment(payment.booking_id)
         if booking is None or booking.status != BookingStatus.AWAITING_PAYMENT:
             raise _cannot_perform()
+        if today() > booking.end_date:  # ijara kunlari o'tib ketgan — bo'lmaydigan ijara uchun pul yechilmasin
+            raise _cannot_perform()
 
         payment.provider_state = PERFORMED
         payment.status = PaymentStatus.SUCCESS
         payment.perform_time = now_ms()
         await self.bookings.mark_paid(booking)
-        self._ledger(booking, payment, sign=+1, description="Payme to'lovi")
+        ledger.record_payment(self.db, booking, payment)
         return self._perform_result(payment)
 
     async def cancel_transaction(self, params: dict) -> dict:
@@ -228,15 +233,18 @@ class PaymeService:
             self._cancel(payment, CANCELLED, PaymentStatus.CANCELLED, reason)
             return self._cancel_result(payment)
 
-        # PERFORMED: pulni qaytarish. Konsol topshirilgan bo'lsa — mumkin emas (-31007).
+        # PERFORMED: pulni qaytarish. Konsol topshirilgan yoki qisman qaytariladigan bo'lsa — mumkin emas (-31007).
         booking = await self.bookings.lock_for_payment(payment.booking_id)
-        if booking is None or booking.status not in REFUNDABLE:
+        if booking is None or not is_refundable(booking):
             raise PaymeError(-31007, "Buyurtma bajarilgan, bekor qilib bo'lmaydi",
                              "Заказ выполнен. Невозможно отменить транзакцию",
                              "Order completed. Unable to cancel transaction")
+        if booking.status == BookingStatus.REFUND_PENDING:
+            await ledger.settle_refund(self.db, booking, "Payme: pul qaytarildi")
+        else:
+            ledger.reverse_payment(self.db, booking, payment, "Payme: pul qaytarildi")
         self._cancel(payment, CANCELLED_AFTER_PERFORM, PaymentStatus.REFUNDED, reason)
         await self.bookings.mark_refunded(booking)
-        self._ledger(booking, payment, sign=-1, description="Payme: pul qaytarildi")
         return self._cancel_result(payment)
 
     async def check_transaction(self, params: dict) -> dict:
@@ -327,17 +335,6 @@ class PaymeService:
         payment.status = status
         payment.cancel_time = now_ms()
         payment.cancel_reason = int(reason) if isinstance(reason, int) else None
-
-    def _ledger(self, booking: Booking, payment: Payment, sign: int, description: str) -> None:
-        """Ikki tomonlama yozuv. Qaytarishda — xuddi shu qatorlar teskari ishora bilan."""
-        group = uuid.uuid4()
-        for account, amount in (
-            (LedgerAccount.PROVIDER_CLEARING, booking.total_amount),
-            (LedgerAccount.HOST_PAYABLE, -booking.host_payout_amount),
-            (LedgerAccount.PLATFORM_REVENUE, -booking.commission_amount),
-        ):
-            self.db.add(LedgerEntry(entry_group=group, booking_id=booking.id, payment_id=payment.id,
-                                    account=account, amount=sign * amount, description=description))
 
     @staticmethod
     def _create_result(p: Payment) -> dict:

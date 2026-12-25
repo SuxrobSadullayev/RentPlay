@@ -6,7 +6,7 @@ Server UTC'da ishlaydi. Toshkentda 1-yanvar soat 03:00 bo'lganda UTC'da hali
 Sana bilan bog'liq barcha biznes qoidalar shu funksiyadan foydalanadi.
 """
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from app.core.config import get_settings
@@ -14,6 +14,11 @@ from app.core.config import get_settings
 
 def today() -> date:
     return datetime.now(tz()).date()
+
+
+def end_of_day(day: date) -> datetime:
+    """Shu kunning oxiri = keyingi kunning 00:00 (Toshkent vaqti), UTC'da."""
+    return datetime.combine(day + timedelta(days=1), time.min, tzinfo=tz()).astimezone(UTC)
 
 
 def tz() -> ZoneInfo:

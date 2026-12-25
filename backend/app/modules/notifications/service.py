@@ -22,7 +22,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 
-from app.core.clock import today
+from app.core.clock import end_of_day, today
 from app.core.exceptions import NotFound
 from app.core.pagination import PageParams
 from app.modules.bookings.models import Booking, BookingStatus, Party
@@ -33,7 +33,7 @@ from app.modules.users.models import Role, User, UserRole, UserStatus
 B = BookingStatus
 R, H = Party.RENTER, Party.HOST
 
-# Holat → (kimga, sarlavha, matn). {dates} — ijara sanalari.
+# Holat → (kimga, sarlavha, matn). {dates} — ijara sanalari, {amount} — ijarachiga qaytadigan summa (so'm).
 TEMPLATES: dict[BookingStatus, list[tuple[Party, str, str]]] = {
     B.PENDING_HOST: [(H, "Yangi bron so'rovi", "{dates} uchun so'rov. 24 soat ichida javob bering.")],
     B.HOST_APPROVED: [(R, "Bron tasdiqlandi", "{dates}: host rozi. To'lovni amalga oshiring.")],
@@ -52,21 +52,56 @@ TEMPLATES: dict[BookingStatus, list[tuple[Party, str, str]]] = {
                   (H, "Ijara yakunlandi", "Rahmat! Ijarachi haqida sharh qoldiring.")],
     B.DISPUTED: [(R, "Nizo ochildi", "{dates} broni bo'yicha nizo ochildi. Dalillaringizni yuklang."),
                  (H, "Nizo ochildi", "{dates} broni bo'yicha nizo ochildi. Dalillaringizni yuklang.")],
-    B.REFUND_PENDING: [(R, "Pul qaytariladi", "Nizo qarori: to'lov sizga qaytarilishi kerak.")],
-    B.REFUNDED: [(R, "Pul qaytarildi", "{dates} broni uchun to'lov qaytarildi.")],
+    B.REFUNDED: [(R, "Pul qaytarildi", "{dates}: sizga {amount} so'm qaytarildi.")],
+}
+
+# Bir xil holat, lekin sababi boshqa bo'lganda — TEMPLATES o'rniga shu: (kimga, tur, sarlavha, matn).
+# Tur har bir tomon uchun alohida: sayt rus tilidagi matnni faqat `type` bo'yicha tanlaydi.
+NOTICES: dict[str, list[tuple[Party, str, str, str]]] = {
+    "CANCELLED_BY_RENTER": [
+        (H, "CANCELLED_BY_RENTER", "Ijarachi bronni bekor qildi",
+         "{dates}: to'langan bron bekor qilindi, kunlar bo'shadi.")],
+    "CANCELLED_BY_HOST": [
+        (R, "CANCELLED_BY_HOST", "Host bronni bekor qildi", "{dates}: to'lov sizga to'liq qaytariladi.")],
+    "NOT_HANDED_OVER": [
+        (R, "NOT_HANDED_OVER_RENTER", "Konsol topshirilmadi",
+         "{dates}: bron yopildi, to'lov sizga to'liq qaytariladi."),
+        (H, "NOT_HANDED_OVER_HOST", "Topshirish qayd etilmadi",
+         "{dates}: bron yopildi, to'lov ijarachiga qaytariladi.")],
+    "NO_SHOW": [
+        (R, "NO_SHOW_RENTER", "Nizo qarori: pul qaytarilmaydi",
+         "{dates}: siz konsolni olishga kelmagansiz deb topildi."),
+        (H, "NO_SHOW_HOST", "Nizo qarori sizning foydangizga",
+         "{dates}: ijarachi kelmagan deb topildi, to'lov sizga o'tadi.")],
+    "DISPUTE_REFUND": [
+        (R, "DISPUTE_REFUND_RENTER", "Nizo qarori: pul qaytariladi", "{dates}: sizga {amount} so'm qaytariladi."),
+        (H, "DISPUTE_REFUND_HOST", "Nizo qarori: pul ijarachiga qaytariladi",
+         "{dates}: ijarachiga {amount} so'm qaytariladi.")],
+    "PAYME_REFUND": [
+        (R, "REFUNDED", "Pul qaytarildi", "{dates}: sizga {amount} so'm qaytarildi."),
+        (H, "PAYME_REFUND_HOST", "Bron bekor qilindi",
+         "{dates}: to'lov ijarachiga qaytarildi, konsolni topshirmang.")],
 }
 
 PUSH_KEY = "pending_notifications"
 
 
-def notify_booking(db: AsyncSession, booking: Booking, status: BookingStatus, actor: Party) -> None:
+def format_sum(tiyin: int) -> str:
+    """45000000 → "450 000"."""
+    return f"{tiyin // 100:,}".replace(",", " ")
+
+
+def notify_booking(db: AsyncSession, booking: Booking, status: BookingStatus, actor: Party,
+                   notice: str | None = None) -> None:
     """Commit qilmaydi — chaqiruvchining tranzaksiyasiga qo'shiladi."""
     dates = f"{booking.start_date:%d.%m}–{booking.end_date:%d.%m}"
-    for party, title, body in TEMPLATES.get(status, []):
+    amount = format_sum(booking.refund_amount or 0)
+    messages = NOTICES[notice] if notice else [(p, status, t, b) for p, t, b in TEMPLATES.get(status, [])]
+    for party, kind, title, body in messages:
         if party == actor:
             continue
         user_id = booking.renter_id if party == R else booking.host_id
-        add(db, user_id, f"booking.{status}", title, body.format(dates=dates), booking.id)
+        add(db, user_id, f"booking.{kind}", title, body.format(dates=dates, amount=amount), booking.id)
 
 
 def add(db: AsyncSession, user_id: uuid.UUID, type_: str, title: str, body: str,
@@ -124,6 +159,17 @@ async def send_reminders(db: AsyncSession) -> int:
         for party, user_id in ((R, b.renter_id), (H, b.host_id)):
             rows.append(_reminder(user_id, b, "reminder.start", "Ertaga ijara boshlanadi",
                                   "Topshirish vaqti va joyini chatda kelishib oling.", f"start:{b.id}:{party}"))
+    # Topshirish kuni: kun oxirida dalolatnoma bo'lmasa, bron yopilib pul qaytadi (bookings._close_overdue).
+    # Muddat bo'yicha tanlanadi, start_date bo'yicha emas: yarim tundan keyin to'langan bronda ular farq qiladi.
+    waiting = await db.scalars(select(Booking).where(Booking.status == B.PAID, Booking.expires_at > func.now(),
+                                                     Booking.expires_at <= end_of_day(day)))
+    for b in waiting:
+        rows.append(_reminder(b.host_id, b, "reminder.handover_host", "Bugun topshirish kuni",
+                              "Topshirish dalolatnomasini bugun to'ldiring, aks holda kun oxirida pul ijarachiga "
+                              "qaytariladi. Ijarachi kelmasa, xabar bering.", f"handover:{b.id}:{H}"))
+        rows.append(_reminder(b.renter_id, b, "reminder.handover_renter", "Bugun konsolni olish kuni",
+                              "Host konsolni topshirmasa, bronni bekor qilmang: kun oxirida pul avtomatik "
+                              "to'liq qaytadi.", f"handover:{b.id}:{R}"))
     active = await db.scalars(select(Booking).where(Booking.status == B.ACTIVE, Booking.end_date <= day))
     for b in active:
         if b.end_date == day:

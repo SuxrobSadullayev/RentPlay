@@ -9,8 +9,15 @@ git'ga tushmaydi.
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class CancellationTier(BaseModel):
+    """"Boshlanishiga kamida `days_before` kun qolganda bekor qilinsa, `refund_bps` qaytadi" (10000 = 100%)."""
+
+    days_before: int = Field(ge=0, le=365)
+    refund_bps: int = Field(ge=0, le=10_000)
 
 
 class Settings(BaseSettings):
@@ -96,6 +103,14 @@ class Settings(BaseSettings):
     # Platforma komissiyasi, basis point'da: 1000 bps = 10%. Foiz emas, butun son —
     # pul hisobida kasr sonlar (float) ishlatilmaydi.
     platform_commission_bps: int = 1000
+    # To'lovdan keyin IJARACHI bekor qilsa (TZ 9.5; egasining qarori D2, 2026-12-25). Host bekor qilsa yoki
+    # konsolni topshirmasa — har doim 100%. O'zgartirilsa, faqat YANGI bronlarga ta'sir qiladi (nusxa bronda).
+    # .env'da: CANCELLATION_POLICY=[{"days_before":2,"refund_bps":10000},{"days_before":0,"refund_bps":0}]
+    cancellation_policy: list[CancellationTier] = [
+        CancellationTier(days_before=2, refund_bps=10_000),
+        CancellationTier(days_before=1, refund_bps=5_000),
+        CancellationTier(days_before=0, refund_bps=0),
+    ]
 
     # --- Topshirish va qaytarish (TZ 11.3, 11.4) ---
     handover_min_photos: int = 2  # kamida konsol va joystick rasmi
@@ -120,6 +135,17 @@ class Settings(BaseSettings):
     payme_checkout_url: str = "https://checkout.test.paycom.uz"  # production: https://checkout.paycom.uz
     # To'lovdan keyin Payme foydalanuvchini qaytaradigan sahifa (frontend).
     frontend_url: str = "http://localhost:3000"
+
+    @field_validator("cancellation_policy")
+    @classmethod
+    def _policy_is_consistent(cls, tiers: list[CancellationTier]) -> list[CancellationTier]:
+        days = [t.days_before for t in tiers]
+        if not tiers or days[-1] != 0 or days != sorted(set(days), reverse=True):
+            raise ValueError("CANCELLATION_POLICY: kunlar kamayish tartibida va oxirgisi 0 bo'lsin")
+        refunds = [t.refund_bps for t in tiers]
+        if refunds != sorted(refunds, reverse=True):
+            raise ValueError("CANCELLATION_POLICY: kechroq bekor qilganda ko'proq qaytishi mumkin emas")
+        return tiers
 
     @model_validator(mode="after")
     def _production_is_safe(self) -> "Settings":
