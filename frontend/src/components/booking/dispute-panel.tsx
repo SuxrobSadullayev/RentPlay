@@ -17,12 +17,16 @@ import { backendUrl, request } from "@/lib/api/browser";
 import type { Booking, Viewer } from "@/lib/bookings";
 import { formatDateTime } from "@/lib/dates";
 import { formatUZS, sumToTiyin } from "@/lib/format";
-import { disputeTextProblem, HANDOVER_LIMITS, type Dispute, type DisputeCategory } from "@/lib/handover";
+import { claimAllowed, disputeTextProblem, HANDOVER_LIMITS, onlyNoShow, type Dispute, type DisputeCategory, type DisputeOpenIn } from "@/lib/handover";
 import { imageProblem } from "@/lib/host-listings";
+import { useBookingError } from "./use-booking-error";
 
 export const disputeKey = (bookingId: string) => ["booking", bookingId, "dispute"] as const;
 
-/** Nizo ochish (TZ 11.4): turi faqat shu holatda ruxsat etilganlardan (`disputeCategories`). */
+/**
+ * Nizo ochish (TZ 11.4): turi faqat shu holatda ruxsat etilganlardan (`disputeCategories`). To'langan bronda host uchun
+ * yagona tur bor — "ijarachi kelmadi": u oddiy so'z bilan aytiladi, tur tanlash va summa so'ralmaydi.
+ */
 export function DisputeOpenDialog({
   booking,
   viewer,
@@ -40,12 +44,13 @@ export function DisputeOpenDialog({
 }) {
   const { dict } = useI18n();
   const t = dict.dispute;
+  const noShow = onlyNoShow(categories);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{t.openTitle}</DialogTitle>
-          <DialogDescription>{t.openIntro}</DialogDescription>
+          <DialogTitle>{noShow ? t.noShow.title : t.openTitle}</DialogTitle>
+          <DialogDescription>{noShow ? t.noShow.intro : t.openIntro}</DialogDescription>
         </DialogHeader>
         {open && categories.length > 0 && (
           <OpenForm booking={booking} viewer={viewer} categories={categories} onCancel={() => onOpenChange(false)} onDone={onDone} />
@@ -70,17 +75,18 @@ function OpenForm({
 }) {
   const { dict } = useI18n();
   const t = dict.dispute;
-  const errorMessage = useErrorMessage();
   const [category, setCategory] = useState<DisputeCategory>(categories[0]);
   const [description, setDescription] = useState("");
   const [claimed, setClaimed] = useState("");
   const [errors, setErrors] = useState<{ description?: string; claimed?: string }>({});
+  const noShow = category === "RENTER_NO_SHOW";
+  const choose = !onlyNoShow(categories);
+  const withClaim = claimAllowed(viewer, category);
 
   const open = useMutation({
-    mutationFn: (json: { category: DisputeCategory; description: string; claimed_amount: number | null }) =>
-      request<Dispute>(backendUrl(`/bookings/${booking.id}/disputes`), { method: "POST", json }),
+    mutationFn: (json: DisputeOpenIn) => request<Dispute>(backendUrl(`/bookings/${booking.id}/disputes`), { method: "POST", json }),
     onSuccess: onDone,
-    onError: (error) => toast.error(errorMessage(error)),
+    onError: useBookingError(booking.id),
   });
 
   return (
@@ -92,41 +98,43 @@ function OpenForm({
         const found: typeof errors = {};
         const problem = disputeTextProblem(description);
         if (problem) found.description = problem === "short" ? t.descriptionShort : t.descriptionLong;
-        const raw = claimed.trim();
-        // Summani faqat host talab qiladi (backend CLAIM_HOST_ONLY). So'mda kiritiladi, tiyinda yuboriladi.
+        const raw = withClaim ? claimed.trim() : "";
+        // So'mda kiritiladi, tiyinda yuboriladi.
         const sum = raw === "" ? null : /^\d{1,12}$/.test(raw) ? Number(raw) : NaN;
         if (sum !== null && (Number.isNaN(sum) || sum <= 0)) found.claimed = t.claimedInvalid;
         setErrors(found);
         if (Object.keys(found).length > 0) return;
-        open.mutate({ category, description: description.trim(), claimed_amount: viewer === "HOST" && sum ? sumToTiyin(sum) : null });
+        open.mutate({ category, description: description.trim(), ...(sum && { claimed_amount: sumToTiyin(sum) }) });
       }}
     >
-      <Field id="dp-category" label={t.category}>
-        <select id="dp-category" value={category} onChange={(e) => setCategory(e.target.value as DisputeCategory)} className={selectClass}>
-          {categories.map((c) => (
-            <option key={c} value={c}>{t.categories[c]}</option>
-          ))}
-        </select>
-      </Field>
-      <Field id="dp-description" label={t.description} error={errors.description}>
+      {choose && (
+        <Field id="dp-category" label={t.category}>
+          <select id="dp-category" value={category} onChange={(e) => setCategory(e.target.value as DisputeCategory)} className={selectClass}>
+            {categories.map((c) => (
+              <option key={c} value={c}>{t.categories[c]}</option>
+            ))}
+          </select>
+        </Field>
+      )}
+      <Field id="dp-description" label={t.description} error={errors.description} hint={noShow ? t.noShow.evidenceHint : undefined}>
         <textarea
-          {...fieldAria("dp-description", errors.description)}
+          {...fieldAria("dp-description", errors.description, noShow ? t.noShow.evidenceHint : undefined)}
           rows={4}
           maxLength={HANDOVER_LIMITS.disputeMax}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder={t.descriptionPlaceholder}
+          placeholder={noShow ? t.noShow.placeholder : t.descriptionPlaceholder}
           className={textareaClass}
         />
       </Field>
-      {viewer === "HOST" && (
+      {withClaim && (
         <Field id="dp-claimed" label={t.claimed} error={errors.claimed} hint={t.claimedHint}>
           <Input {...fieldAria("dp-claimed", errors.claimed, t.claimedHint)} inputMode="numeric" value={claimed} onChange={(e) => setClaimed(e.target.value)} className="h-11" />
         </Field>
       )}
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onCancel}>{dict.bookings.back}</Button>
-        <Button type="submit" variant="destructive" disabled={open.isPending}>{t.submit}</Button>
+        <Button type="submit" variant="destructive" disabled={open.isPending}>{choose ? t.submit : t.noShow.submit}</Button>
       </DialogFooter>
     </form>
   );

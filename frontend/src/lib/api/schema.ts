@@ -1161,9 +1161,32 @@ export interface paths {
         put?: never;
         /**
          * Cancel
-         * @description To'lovdan oldin bekor qilish (renter yoki host). Sabab ixtiyoriy — body yubormasa ham bo'ladi.
+         * @description Bekor qilish (renter yoki host), konsol topshirilguncha.
+         *
+         *     To'lovdan oldin — jarimasiz, body yubormasa ham bo'ladi. To'lovdan keyin — `expected_refund` majburiy
+         *     (avval `GET /cancel-quote`), pul siyosat bo'yicha qaytadi: REFUND_PENDING, qaytariladigan pul bo'lmasa CANCELLED.
          */
         post: operations["cancel_api_v1_bookings__booking_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{booking_id}/cancel-quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cancel Quote
+         * @description Hozir bekor qilsam, qancha qaytadi? (Bekor qilish oynasi ochilganda so'raladi.)
+         */
+        get: operations["cancel_quote_api_v1_bookings__booking_id__cancel_quote_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1797,6 +1820,12 @@ export interface components {
             commission_amount: number | null;
             /** Host Payout Amount */
             host_payout_amount: number | null;
+            /** Cancellation Policy */
+            cancellation_policy: components["schemas"]["CancellationTierOut"][];
+            /** Refund Amount */
+            refund_amount: number | null;
+            /** Host Final Payout Amount */
+            host_final_payout_amount: number | null;
             /** Expires At */
             expires_at: string | null;
             /** Rejection Reason */
@@ -2134,6 +2163,12 @@ export interface components {
             commission_amount: number | null;
             /** Host Payout Amount */
             host_payout_amount: number | null;
+            /** Cancellation Policy */
+            cancellation_policy: components["schemas"]["CancellationTierOut"][];
+            /** Refund Amount */
+            refund_amount: number | null;
+            /** Host Final Payout Amount */
+            host_final_payout_amount: number | null;
             /** Expires At */
             expires_at: string | null;
             /** Rejection Reason */
@@ -2199,6 +2234,46 @@ export interface components {
             to_date: string;
             /** Busy */
             busy: components["schemas"]["DateRange"][];
+        };
+        /** CancelIn */
+        CancelIn: {
+            /** Reason */
+            reason?: string | null;
+            /** Expected Refund */
+            expected_refund?: number | null;
+        };
+        /**
+         * CancelQuoteOut
+         * @description Hozir bekor qilinsa nima bo'ladi. Pul — tiyinda.
+         */
+        CancelQuoteOut: {
+            /** Paid */
+            paid: boolean;
+            /** Refund Bps */
+            refund_bps: number;
+            /** Refund Amount */
+            refund_amount: number;
+            /** Kept Amount */
+            kept_amount: number;
+            /** Host Payout Amount */
+            host_payout_amount: number | null;
+            /** Reason Required */
+            reason_required: boolean;
+        };
+        /**
+         * CancellationTierOut
+         * @description `last_day` kunigacha (shu kun ham kiradi) ijarachi bekor qilsa, `refund_bps` qaytadi (10000 = 100%).
+         */
+        CancellationTierOut: {
+            /** Days Before */
+            days_before: number;
+            /** Refund Bps */
+            refund_bps: number;
+            /**
+             * Last Day
+             * Format: date
+             */
+            last_day: string;
         };
         /**
          * CatalogSort
@@ -2411,7 +2486,7 @@ export interface components {
          * DisputeCategory
          * @enum {string}
          */
-        DisputeCategory: "DAMAGE" | "MISSING_ITEMS" | "NOT_RETURNED" | "NOT_AS_DESCRIBED" | "OTHER";
+        DisputeCategory: "DAMAGE" | "MISSING_ITEMS" | "NOT_RETURNED" | "NOT_AS_DESCRIBED" | "RENTER_NO_SHOW" | "OTHER";
         /** DisputeOpenIn */
         DisputeOpenIn: {
             category: components["schemas"]["DisputeCategory"];
@@ -3090,11 +3165,6 @@ export interface components {
              */
             booking_id: string;
         };
-        /** OptionalReasonIn */
-        OptionalReasonIn: {
-            /** Reason */
-            reason?: string | null;
-        };
         /** OtherPartyOut */
         OtherPartyOut: {
             /**
@@ -3408,6 +3478,8 @@ export interface components {
             total_amount: number;
             /** Deposit Amount */
             deposit_amount: number;
+            /** Cancellation Policy */
+            cancellation_policy: components["schemas"]["CancellationTierOut"][];
         };
         /** RatingSummary */
         RatingSummary: {
@@ -3510,7 +3582,9 @@ export interface components {
              * Booking Outcome
              * @enum {string}
              */
-            booking_outcome: "COMPLETED" | "REFUND_PENDING";
+            booking_outcome: "COMPLETED" | "REFUND_PENDING" | "CANCELLED";
+            /** Refund Amount */
+            refund_amount?: number | null;
             deposit_decision?: components["schemas"]["DepositDecision"] | null;
             /** Awarded Amount */
             awarded_amount?: number | null;
@@ -5812,7 +5886,7 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["OptionalReasonIn"] | null;
+                "application/json": components["schemas"]["CancelIn"] | null;
             };
         };
         responses: {
@@ -5823,6 +5897,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BookingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_quote_api_v1_bookings__booking_id__cancel_quote_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancelQuoteOut"];
                 };
             };
             /** @description Validation Error */

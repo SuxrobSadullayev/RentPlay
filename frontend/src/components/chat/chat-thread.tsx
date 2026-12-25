@@ -190,7 +190,7 @@ export function ChatThread({ conversationId, userId }: { conversationId: string;
         }}
         className="min-h-0 flex-1 overflow-y-auto bg-muted/30 px-3 py-4 sm:px-5"
       >
-        {contactsHidden(conversation.booking_status) && (
+        {conversation.can_write && contactsHidden(conversation.booking_status) && (
           <p className="mx-auto mb-4 flex max-w-lg items-start gap-2 rounded-2xl bg-primary/5 px-4 py-3 text-xs text-primary">
             <InfoIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             {dict.chat.contactsHint}

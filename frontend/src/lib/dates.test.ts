@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatDateTime } from "./dates";
+import { deadlineDay, formatDate, formatDateTime } from "./dates";
 
 describe("sanalar (Toshkent vaqti)", () => {
   it("o'zbekcha oy nomi bilan", () => {
@@ -10,6 +10,12 @@ describe("sanalar (Toshkent vaqti)", () => {
   it("UTC kechasi Toshkentda ertasi kun", () => {
     // 2026-12-31 20:30 UTC = 2027-01-01 01:30 Toshkent
     expect(formatDate("2026-12-31T20:30:00Z", "uz")).toBe("1-yanvar, 2027");
+  });
+
+  it("kun oxiri muddati (Toshkent 00:00) — oldingi kunniki", () => {
+    // 2026-12-20 19:00 UTC = 2026-12-21 00:00 Toshkent, ya'ni 20-dekabr oxiri.
+    expect(deadlineDay("2026-12-20T19:00:00Z")).toBe("2026-12-20");
+    expect(deadlineDay("2026-12-20T19:00:01Z")).toBe("2026-12-21");
   });
 
   it("ruscha Intl orqali", () => {

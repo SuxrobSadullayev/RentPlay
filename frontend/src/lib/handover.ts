@@ -1,11 +1,12 @@
 import type { components } from "@/lib/api/schema";
-import type { BookingStatus, Viewer } from "@/lib/bookings";
+import { passedStatus, type Booking, type BookingStatus, type Viewer } from "@/lib/bookings";
 import { addDays } from "@/lib/dates";
 import { imageProblem } from "@/lib/host-listings";
 
 export type HandoverRecord = components["schemas"]["HandoverRecordOut"];
 export type Dispute = components["schemas"]["DisputeOut"];
 export type DisputeCategory = components["schemas"]["DisputeCategory"];
+export type DisputeOpenIn = components["schemas"]["DisputeOpenIn"];
 export type DepositStatus = components["schemas"]["DepositStatus"];
 
 /** Backend chegaralari (core/config.py, handovers/router.py, disputes/schemas.py) bilan bir xil. */
@@ -56,15 +57,30 @@ export function handoverActions(status: BookingStatus, viewer: Viewer, startDate
 }
 
 /** Kim, qachon, qanday nizo ocha oladi — disputes/service.py `OPEN_RULES` bilan bir xil. */
-export function disputeCategories(status: BookingStatus, viewer: Viewer, endDate: string, today: string): DisputeCategory[] {
+export function disputeCategories(
+  status: BookingStatus,
+  viewer: Viewer,
+  dates: Pick<Booking, "start_date" | "end_date">,
+  today: string,
+): DisputeCategory[] {
   switch (`${status}:${viewer}`) {
+    case "PAID:HOST":
+      // "Ijarachi kelmadi" — faqat boshlanish kunidan. Kun oxirigacha xabar berilmasa, pul ijarachiga avtomatik qaytadi.
+      return today >= dates.start_date ? ["RENTER_NO_SHOW"] : [];
+    case "READY_FOR_HANDOVER:HOST": {
+      // Dalolatnoma to'ldirilgan, lekin ijarachi tasdiqlamadi: bron o'zi yopilmaydi, host faqat nizo orqali chiqa oladi.
+      const found: DisputeCategory[] = [];
+      if (today >= dates.start_date) found.push("RENTER_NO_SHOW");
+      if (today > dates.end_date) found.push("NOT_RETURNED");
+      return [...found, "OTHER"];
+    }
     case "READY_FOR_HANDOVER:RENTER":
       return ["NOT_AS_DESCRIBED", "MISSING_ITEMS", "OTHER"];
     case "ACTIVE:RENTER":
       return ["NOT_AS_DESCRIBED", "OTHER"];
     case "ACTIVE:HOST":
       // "Qaytarmayapti" faqat ijara muddati tugagandan keyin.
-      return today > endDate ? ["NOT_RETURNED", "OTHER"] : ["OTHER"];
+      return today > dates.end_date ? ["NOT_RETURNED", "OTHER"] : ["OTHER"];
     case "RETURN_PENDING:HOST":
       return ["DAMAGE", "MISSING_ITEMS", "OTHER"];
     default:
@@ -72,9 +88,25 @@ export function disputeCategories(status: BookingStatus, viewer: Viewer, endDate
   }
 }
 
-/** Topshirishdan keyingi holatlar — dalolatnomalar shu paytdan bor. */
-export function hasHandoverRecords(status: BookingStatus): boolean {
-  return ["READY_FOR_HANDOVER", "ACTIVE", "RETURN_PENDING", "COMPLETED", "DISPUTED", "REFUND_PENDING", "REFUNDED"].includes(status);
+/** Yagona tur — "ijarachi kelmadi" (to'langan bron): tur tanlanmaydi, tugma va oyna oddiy so'z bilan yoziladi. */
+export function onlyNoShow(categories: readonly DisputeCategory[]): boolean {
+  return categories.length === 1 && categories[0] === "RENTER_NO_SHOW";
+}
+
+/**
+ * Zararni qoplash summasini faqat host talab qiladi. "Ijarachi kelmadi"da summa yo'q: admin to'lovning o'zi
+ * kimga o'tishini hal qiladi (backend CLAIM_HOST_ONLY, CLAIM_NOT_ALLOWED).
+ */
+export function claimAllowed(viewer: Viewer, category: DisputeCategory): boolean {
+  return viewer === "HOST" && category !== "RENTER_NO_SHOW";
+}
+
+/**
+ * Dalolatnomalar faqat konsol topshirilgan bronda bor. Holatning o'zi yetarli emas: nizo ham, pul qaytarish ham
+ * topshirishdan oldin bo'lishi mumkin (ijarachi kelmadi, to'langan bron bekor qilindi).
+ */
+export function hasHandoverRecords(booking: Pick<Booking, "events">): boolean {
+  return passedStatus(booking, "READY_FOR_HANDOVER");
 }
 
 // ============================================================ dalolatnoma formasi

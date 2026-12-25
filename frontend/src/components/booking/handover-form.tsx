@@ -2,7 +2,6 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { toast } from "sonner";
 import { Field, fieldAria } from "@/components/auth/field";
 import { CheckRow, textareaClass } from "@/components/host/form-steps";
 import { Button } from "@/components/ui/button";
@@ -10,13 +9,13 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/i18n/dictionary-provider";
 import { formatMessage } from "@/i18n/format-message";
-import { useErrorMessage } from "@/i18n/use-error-message";
 import { backendUrl, request } from "@/lib/api/browser";
 import type { Booking } from "@/lib/bookings";
 import { formatUZS } from "@/lib/format";
 import { HANDOVER_LIMITS, kitFormData, validateKitForm, type Kit, type KitErrors, type KitForm } from "@/lib/handover";
 import { LIMITS } from "@/lib/host-listings";
 import { PhotoPicker } from "./photo-picker";
+import { useBookingError } from "./use-booking-error";
 
 type Kind = "HANDOVER" | "RETURN";
 
@@ -71,7 +70,6 @@ function HandoverFormBody({
 }) {
   const { locale, dict } = useI18n();
   const t = dict.handover;
-  const errorMessage = useErrorMessage();
   const [form, setForm] = useState<KitForm>({
     controllers_count: initialKit?.controllers_count ?? 1,
     has_hdmi_cable: initialKit?.has_hdmi_cable ?? true,
@@ -89,7 +87,7 @@ function HandoverFormBody({
     mutationFn: (data: FormData) =>
       request<Booking>(backendUrl(`/bookings/${booking.id}/${kind === "HANDOVER" ? "handover" : "return"}`), { method: "POST", formData: data }),
     onSuccess: onDone,
-    onError: (error) => toast.error(errorMessage(error)),
+    onError: useBookingError(booking.id),
   });
 
   const clearError = (key: keyof KitErrors) =>

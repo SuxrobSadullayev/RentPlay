@@ -3706,7 +3706,7 @@
           "bookings"
         ],
         "summary": "Cancel",
-        "description": "To'lovdan oldin bekor qilish (renter yoki host). Sabab ixtiyoriy — body yubormasa ham bo'ladi.",
+        "description": "Bekor qilish (renter yoki host), konsol topshirilguncha.\n\nTo'lovdan oldin — jarimasiz, body yubormasa ham bo'ladi. To'lovdan keyin — `expected_refund` majburiy\n(avval `GET /cancel-quote`), pul siyosat bo'yicha qaytadi: REFUND_PENDING, qaytariladigan pul bo'lmasa CANCELLED.",
         "operationId": "cancel_api_v1_bookings__booking_id__cancel_post",
         "security": [
           {
@@ -3731,7 +3731,7 @@
               "schema": {
                 "anyOf": [
                   {
-                    "$ref": "#/components/schemas/OptionalReasonIn"
+                    "$ref": "#/components/schemas/CancelIn"
                   },
                   {
                     "type": "null"
@@ -3749,6 +3749,55 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BookingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bookings/{booking_id}/cancel-quote": {
+      "get": {
+        "tags": [
+          "bookings"
+        ],
+        "summary": "Cancel Quote",
+        "description": "Hozir bekor qilsam, qancha qaytadi? (Bekor qilish oynasi ochilganda so'raladi.)",
+        "operationId": "cancel_quote_api_v1_bookings__booking_id__cancel_quote_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Booking Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelQuoteOut"
                 }
               }
             }
@@ -5763,6 +5812,35 @@
             ],
             "title": "Host Payout Amount"
           },
+          "cancellation_policy": {
+            "items": {
+              "$ref": "#/components/schemas/CancellationTierOut"
+            },
+            "type": "array",
+            "title": "Cancellation Policy"
+          },
+          "refund_amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund Amount"
+          },
+          "host_final_payout_amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host Final Payout Amount"
+          },
           "expires_at": {
             "anyOf": [
               {
@@ -5923,6 +6001,9 @@
           "deposit_amount",
           "commission_amount",
           "host_payout_amount",
+          "cancellation_policy",
+          "refund_amount",
+          "host_final_payout_amount",
           "expires_at",
           "rejection_reason",
           "cancelled_by",
@@ -6663,6 +6744,35 @@
             ],
             "title": "Host Payout Amount"
           },
+          "cancellation_policy": {
+            "items": {
+              "$ref": "#/components/schemas/CancellationTierOut"
+            },
+            "type": "array",
+            "title": "Cancellation Policy"
+          },
+          "refund_amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund Amount"
+          },
+          "host_final_payout_amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host Final Payout Amount"
+          },
           "expires_at": {
             "anyOf": [
               {
@@ -6804,6 +6914,9 @@
           "deposit_amount",
           "commission_amount",
           "host_payout_amount",
+          "cancellation_policy",
+          "refund_amount",
+          "host_final_payout_amount",
           "expires_at",
           "rejection_reason",
           "cancelled_by",
@@ -6919,6 +7032,108 @@
         ],
         "title": "CalendarOut",
         "description": "Ommaviy kalendar: faqat \"band\" oraliqlar.\n\nNima sababdan band (bron yoki host ta'tili) va izohlar ko'rsatilmaydi —\nbu host'ning shaxsiy ma'lumoti. Renter uchun \"bu kunlar bo'sh emas\" yetarli."
+      },
+      "CancelIn": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "expected_refund": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Refund"
+          }
+        },
+        "type": "object",
+        "title": "CancelIn"
+      },
+      "CancelQuoteOut": {
+        "properties": {
+          "paid": {
+            "type": "boolean",
+            "title": "Paid"
+          },
+          "refund_bps": {
+            "type": "integer",
+            "title": "Refund Bps"
+          },
+          "refund_amount": {
+            "type": "integer",
+            "title": "Refund Amount"
+          },
+          "kept_amount": {
+            "type": "integer",
+            "title": "Kept Amount"
+          },
+          "host_payout_amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host Payout Amount"
+          },
+          "reason_required": {
+            "type": "boolean",
+            "title": "Reason Required"
+          }
+        },
+        "type": "object",
+        "required": [
+          "paid",
+          "refund_bps",
+          "refund_amount",
+          "kept_amount",
+          "host_payout_amount",
+          "reason_required"
+        ],
+        "title": "CancelQuoteOut",
+        "description": "Hozir bekor qilinsa nima bo'ladi. Pul — tiyinda."
+      },
+      "CancellationTierOut": {
+        "properties": {
+          "days_before": {
+            "type": "integer",
+            "title": "Days Before"
+          },
+          "refund_bps": {
+            "type": "integer",
+            "title": "Refund Bps"
+          },
+          "last_day": {
+            "type": "string",
+            "format": "date",
+            "title": "Last Day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days_before",
+          "refund_bps",
+          "last_day"
+        ],
+        "title": "CancellationTierOut",
+        "description": "`last_day` kunigacha (shu kun ham kiradi) ijarachi bekor qilsa, `refund_bps` qaytadi (10000 = 100%)."
       },
       "CatalogSort": {
         "type": "string",
@@ -7462,6 +7677,7 @@
           "MISSING_ITEMS",
           "NOT_RETURNED",
           "NOT_AS_DESCRIBED",
+          "RENTER_NO_SHOW",
           "OTHER"
         ],
         "title": "DisputeCategory"
@@ -9392,25 +9608,6 @@
         ],
         "title": "OpenConversationIn"
       },
-      "OptionalReasonIn": {
-        "properties": {
-          "reason": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 500,
-                "minLength": 3
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reason"
-          }
-        },
-        "type": "object",
-        "title": "OptionalReasonIn"
-      },
       "OtherPartyOut": {
         "properties": {
           "id": {
@@ -10135,6 +10332,13 @@
           "deposit_amount": {
             "type": "integer",
             "title": "Deposit Amount"
+          },
+          "cancellation_policy": {
+            "items": {
+              "$ref": "#/components/schemas/CancellationTierOut"
+            },
+            "type": "array",
+            "title": "Cancellation Policy"
           }
         },
         "type": "object",
@@ -10144,7 +10348,8 @@
           "rental_amount",
           "delivery_fee",
           "total_amount",
-          "deposit_amount"
+          "deposit_amount",
+          "cancellation_policy"
         ],
         "title": "QuoteOut",
         "description": "Narx tafsiloti (TZ 9.1, 4-qadam: \"Narxni ko'radi\"). Hammasi tiyinda."
@@ -10405,9 +10610,23 @@
             "type": "string",
             "enum": [
               "COMPLETED",
-              "REFUND_PENDING"
+              "REFUND_PENDING",
+              "CANCELLED"
             ],
             "title": "Booking Outcome"
+          },
+          "refund_amount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "multipleOf": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund Amount"
           },
           "deposit_decision": {
             "anyOf": [
