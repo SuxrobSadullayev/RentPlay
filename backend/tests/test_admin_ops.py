@@ -90,7 +90,7 @@ def test_manual_refund(client, host, renter, admin, listing):
     # Ledger: har bir hisob bo'yicha qoldiq 0 — to'lov to'liq teskari yozildi.
     balances = sql("SELECT account, sum(amount) FROM ledger_entries WHERE booking_id = %s GROUP BY account",
                    b["id"])
-    assert all(total == 0 for _, total in balances) and len(balances) == 3
+    assert all(total == 0 for _, total in balances) and len(balances) == 4  # REFUND_PAYABLE ham yopildi
     assert sql("SELECT status, provider_state FROM payments WHERE booking_id = %s", b["id"])[0] == ("REFUNDED", 2)
 
     d = admin_get(client, admin, "/dashboard").json()

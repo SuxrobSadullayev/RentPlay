@@ -37,10 +37,11 @@ Har bir bosqich: **tushuncha → kod → test → commit**.
   - ⏳ Reyting — 13-bosqichda; "eng ko'p bron" — 9-bosqichda
 - [x] **8. Availability** — band sanalar, overlap'ni DB darajasida taqiqlash (PRIMARY KEY (listing_id, day)), katalog sana filtri
 - [x] **9. Bookings** — status mashinasi (state machine), host tasdig'i, EXPIRED, narx snapshot'i, booking_events
-  - ⏳ To'lovdan keyin bekor qilish va pul qaytarish siyosati — 10-bosqichda
+  - ✅ To'lovdan keyin bekor qilish va pul qaytarish siyosati (2026-12-25, LAUNCH P0-1)
   - ⏳ Fon vazifalari (Redis + ARQ) — hozircha "dangasa" muddat + `expire-bookings` CLI
 - [x] **10. Payments** — Payme Merchant API, Basic Auth, idempotency, ikki tomonlama daftar (ledger), qaytarish
-  - ⏳ To'lovdan keyin bekor qilish siyosati (TZ 9.5), host'ga pul o'tkazish (payout), Click
+  - ✅ Bekor qilishda qisman/to'liq qaytarish, `REFUND_PAYABLE` hisobi (2026-12-25, LAUNCH P0-1)
+  - ⏳ Host'ga pul o'tkazish (payout), Click
 - [x] **11. Handover / Deposit / Return** — dalolatnomalar (rasm + komplektatsiya), ikki tomon tasdig'i, kechikish, depozit qaydlari, 48 soatda avtomatik yakunlash
   - ⏳ Dalolatnoma rasmlarini yopiq saqlash (signed URL) — deploy bosqichida
   - ⏳ Erta qaytarilganda qolgan kunlarni bo'shatish
@@ -70,7 +71,7 @@ Tillar: `/uz/...` (asosiy) va `/ru/...` — o'z lug'atlarimiz (`src/i18n`), kutu
 - [x] **F2. Ochiq sahifalar** (TZ 4–6) — katalog (filtrlar URL'da, saralash, sahifalash, bo'sh holat), e'lon sahifasi (galereya + to'liq ekran, band kunlar kalendari, narx kalkulyatori, host, sharhlar), hero qidiruvi, FAQ / shartlar / maxfiylik, metadata
   - ⏳ "Eng ko'p bron qilingan" saralash (backend'da yo'q), "Biz haqimizda" va aloqa (egasidan ma'lumot kerak), shartlarning yuridik tahriri; sitemap — ✅ F9a
 - [x] **F3. Bron va to'lov** (TZ 9–10) — bron vidjeti (narx serverda: `/quote`, `expected_total` → PRICE_CHANGED), mening bronlarim (ijarachi / host), bron sahifasi (holat tarixi, narx, aloqa faqat to'lovdan keyin), Payme'ga o'tish (faqat paycom.uz manziliga), bekor qilish, host tasdiqlash/rad etish
-  - ⏳ To'lovdan keyin bekor qilish va pul qaytarish (TZ 9.5 — backend'da hali yo'q)
+  - ✅ To'lovdan keyin bekor qilish va pul qaytarish (2026-12-25, LAUNCH P0-1)
 - [x] **F4. Host paneli** (TZ 3.3, 8) — `/host`: mehmon/oddiy foydalanuvchi uchun tanishtiruv va "host bo'lish", host uchun panel (e'lonlar, holat bo'yicha amallar: pauza, qayta yoqish, o'chirish, moderatsiyaga yuborish; kutilayotgan bron so'rovlari soni); 7 qadamli e'lon yaratish/tahrirlash (konsol → komplekt → narx → joylashuv → rasmlar → kalendar → e'lon qilish), rasmlar (yuklash, tartib, asosiy rasm, o'chirish), kalendar bloklari
   - Qadamlar tartibi TZ'dan farq qiladi: backend e'lonni narx va shahar bilan yaratadi, rasm esa mavjud e'longa yuklanadi — shuning uchun rasmlar 5-qadamda
   - ⏳ Daromad/to'lovlar (TZ 10.4 — backend'da hali yo'q), host sharhlari va xabarlar (F6, F7)

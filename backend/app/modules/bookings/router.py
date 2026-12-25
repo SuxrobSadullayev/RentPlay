@@ -11,7 +11,8 @@ from app.modules.bookings.models import BookingStatus, Party
 from app.modules.bookings.schemas import (
     BookingCreateIn,
     BookingOut,
-    OptionalReasonIn,
+    CancelIn,
+    CancelQuoteOut,
     PaymentStartOut,
     QuoteIn,
     QuoteOut,
@@ -69,11 +70,19 @@ async def reject(booking_id: uuid.UUID, data: ReasonIn, user: CurrentUser, servi
 
 
 @router.post("/{booking_id}/cancel", response_model=BookingOut)
-async def cancel(booking_id: uuid.UUID, user: CurrentUser, service: Service,
-                 data: OptionalReasonIn | None = None):
-    """To'lovdan oldin bekor qilish (renter yoki host). Sabab ixtiyoriy — body yubormasa ham bo'ladi."""
-    reason = data.reason if data else None
-    return BookingOut.from_booking(await service.cancel(user, booking_id, reason), user.id)
+async def cancel(booking_id: uuid.UUID, user: CurrentUser, service: Service, data: CancelIn | None = None):
+    """Bekor qilish (renter yoki host), konsol topshirilguncha.
+
+    To'lovdan oldin — jarimasiz, body yubormasa ham bo'ladi. To'lovdan keyin — `expected_refund` majburiy
+    (avval `GET /cancel-quote`), pul siyosat bo'yicha qaytadi: REFUND_PENDING, qaytariladigan pul bo'lmasa CANCELLED.
+    """
+    return BookingOut.from_booking(await service.cancel(user, booking_id, data or CancelIn()), user.id)
+
+
+@router.get("/{booking_id}/cancel-quote", response_model=CancelQuoteOut)
+async def cancel_quote(booking_id: uuid.UUID, user: CurrentUser, service: Service) -> CancelQuoteOut:
+    """Hozir bekor qilsam, qancha qaytadi? (Bekor qilish oynasi ochilganda so'raladi.)"""
+    return await service.cancel_quote(user, booking_id)
 
 
 @router.post("/{booking_id}/pay", response_model=PaymentStartOut)

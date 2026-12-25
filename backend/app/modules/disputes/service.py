@@ -1,12 +1,16 @@
 """Nizolar (TZ 11.4, 16.5).
 
 Kim, qachon nizo ochadi (OPEN_RULES):
+    PAID                host: ijarachi kelmadi (boshlanish kunidan; kun oxirigacha, keyin pul avtomatik qaytadi)
     READY_FOR_HANDOVER  renter: konsol e'londagidek emas / to'liq emas — "oldim" deyish o'rniga
+                        host: dalolatnoma to'ldirilgan, lekin ijarachi kelmadi / tasdiqlamadi / qaytarmayapti
+                        (aks holda bron shu holatda qotib qoladi: muddati yo'q, bekor qilib bo'lmaydi)
     ACTIVE              renter: ishlamayapti; host: muddat o'tdi, konsol qaytmayapti
     RETURN_PENDING      host: qaytgan konsolda zarar yoki yetishmovchilik
 
     ... ──► DISPUTED ──admin qarori──► COMPLETED       (ijara yakunlangan, sharh yozish mumkin)
-                                   └─► REFUND_PENDING  (renter'ga pul qaytarilishi kerak)
+                                   ├─► REFUND_PENDING  (renter'ga to'liq yoki qisman pul qaytarilishi kerak)
+                                   └─► CANCELLED       (faqat "kelmadi": pul qaytmaydi, host'ga o'tadi)
 
 Depozit (host uni olgan bo'lsa): admin "qaytarilsin" (RELEASE_PENDING) yoki
 "ushlab qolinsin, N so'm" (CLAIMED) deb qaror qiladi. Platforma pulni o'zi ko'chirmaydi.
@@ -43,7 +47,9 @@ B = BookingStatus
 C = DisputeCategory
 
 OPEN_RULES: dict[tuple[BookingStatus, Party], set[DisputeCategory]] = {
+    (B.PAID, Party.HOST): {C.RENTER_NO_SHOW},
     (B.READY_FOR_HANDOVER, Party.RENTER): {C.NOT_AS_DESCRIBED, C.MISSING_ITEMS, C.OTHER},
+    (B.READY_FOR_HANDOVER, Party.HOST): {C.RENTER_NO_SHOW, C.NOT_RETURNED, C.OTHER},
     (B.ACTIVE, Party.RENTER): {C.NOT_AS_DESCRIBED, C.OTHER},
     (B.ACTIVE, Party.HOST): {C.NOT_RETURNED, C.OTHER},
     (B.RETURN_PENDING, Party.HOST): {C.DAMAGE, C.MISSING_ITEMS, C.OTHER},
@@ -74,6 +80,11 @@ class DisputeService:
             raise Conflict("Bu holatda bunday nizo turi mumkin emas", code="CATEGORY_NOT_ALLOWED")
         if data.category == C.NOT_RETURNED and today() <= booking.end_date:
             raise Conflict("Ijara muddati hali tugamagan", code="RENTAL_NOT_OVER")
+        if data.category == C.RENTER_NO_SHOW:
+            if today() < booking.start_date:
+                raise Conflict("Ijara hali boshlanmagan", code="RENTAL_NOT_STARTED")
+            if data.claimed_amount is not None:  # talab qilinadigan summa — zarar uchun; bu yerda to'lovning o'zi hal bo'ladi
+                raise AppError("Bu nizo turida summa ko'rsatilmaydi", code="CLAIM_NOT_ALLOWED")
         if data.claimed_amount is not None and party != Party.HOST:
             raise AppError("Summani faqat host talab qila oladi", code="CLAIM_HOST_ONLY")
 
@@ -85,7 +96,7 @@ class DisputeService:
         await self.bookings.transition(booking, B.DISPUTED, party, user.id, note=data.description)
         booking.expires_at = None  # nizo hal bo'lguncha hech narsa avtomatik yopilmaydi
         if was == B.RETURN_PENDING:  # qaytarilgan konsoldagi zarar — bron kartochkasida ham ko'rinsin
-            booking.damage_report = data.description
+            booking.damage_report = data.description[:1000]
         if booking.deposit_status == DepositStatus.HELD:
             booking.deposit_status = DepositStatus.DISPUTED
         await self.db.commit()
@@ -179,12 +190,16 @@ class DisputeService:
         self._apply_deposit(booking, data)
 
         now = datetime.now(UTC)
-        outcome = B(data.booking_outcome)
-        await self.bookings.transition(booking, outcome, Party.SYSTEM, admin.id, note=f"Admin qarori: {data.decision}")
-        if outcome == B.COMPLETED:
+        refund = self._refund(dispute, booking, data)
+        note = f"Admin qarori: {data.decision}"
+        if refund is None:
+            await self.bookings.transition(booking, B.COMPLETED, Party.SYSTEM, admin.id, note=note)
             booking.completed_at = now  # sharh yozish muddati shu paytdan boshlanadi
         else:
-            booking.closed_at = now  # pulni qaytarish hozircha admin tomonidan qo'lda (CLAUDE.md)
+            if dispute.category == C.RENTER_NO_SHOW:
+                booking.cancelled_by = Party.SYSTEM
+            await self.bookings.close_paid(booking, refund, Party.SYSTEM, admin.id, note=note,
+                                           notice="DISPUTE_REFUND" if refund else "NO_SHOW")
 
         dispute.status, dispute.resolution, dispute.decision = DisputeStatus.RESOLVED, data.resolution, data.decision
         dispute.deposit_decision, dispute.awarded_amount = data.deposit_decision, data.awarded_amount
@@ -193,11 +208,30 @@ class DisputeService:
         audit.record(self.db, actor_id=admin.id, action="dispute.resolve", entity_type="dispute",
                      entity_id=dispute.id, ip_address=ip,
                      data={"resolution": data.resolution, "booking_outcome": data.booking_outcome,
-                           "deposit_decision": data.deposit_decision, "awarded_amount": data.awarded_amount})
+                           "deposit_decision": data.deposit_decision, "awarded_amount": data.awarded_amount,
+                           "refund_amount": refund})
         await self.db.commit()
         return await self._load(dispute.id)
 
     # ============================================================ yordamchilar
+
+    @staticmethod
+    def _refund(dispute: Dispute, booking: Booking, data: ResolveIn) -> int | None:
+        """Qarorga ko'ra ijarachiga qaytadigan summa. None — ijara yakunlangan, to'lov host'niki."""
+        # "Kelmadi" — ijara bo'lmagan, COMPLETED (va sharhlar) ma'nosiz. Boshqalarida ijara bo'lgan.
+        instead_of_refund = B.CANCELLED if dispute.category == C.RENTER_NO_SHOW else B.COMPLETED
+        outcome = B(data.booking_outcome)
+        if outcome not in (instead_of_refund, B.REFUND_PENDING):
+            raise Conflict("Bu nizo turida bunday yakun mumkin emas", code="OUTCOME_NOT_ALLOWED")
+        if outcome == B.REFUND_PENDING:
+            if data.refund_amount is None:
+                return booking.total_amount
+            if data.refund_amount > booking.total_amount:
+                raise AppError("Qaytariladigan summa to'lovdan oshmasin", code="INVALID_REFUND_AMOUNT")
+            return data.refund_amount
+        if data.refund_amount is not None:
+            raise AppError("Summa faqat pul qaytarilganda ko'rsatiladi", code="INVALID_REFUND_AMOUNT")
+        return 0 if outcome == B.CANCELLED else None
 
     @staticmethod
     def _apply_deposit(booking: Booking, data: ResolveIn) -> None:

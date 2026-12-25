@@ -8,12 +8,12 @@ import psycopg
 import pytest
 
 from app.cli import main as cli_main
-from app.core.clock import today
+from app.core.clock import end_of_day, today
 from app.core.database import SessionLocal
 from app.modules.availability.service import DatesUnavailable
 from app.modules.bookings.models import Fulfillment
 from app.modules.bookings.schemas import BookingCreateIn
-from app.modules.bookings.service import BookingService, end_of_day
+from app.modules.bookings.service import BookingService
 from app.modules.users.models import User
 from tests.conftest import sql
 from tests.helpers import API, error_code, make_user
@@ -80,8 +80,10 @@ def busy_days() -> int:
 def test_quote_breakdown(client, listing):
     r = quote(client, listing, 5, 7)  # token shart emas
     assert r.status_code == 200
-    assert r.json() == {"days": 3, "daily_price": DAILY, "rental_amount": 3 * DAILY, "delivery_fee": 0,
-                        "total_amount": 3 * DAILY, "deposit_amount": 1_000_000_00}
+    body = r.json()
+    assert len(body.pop("cancellation_policy")) == 3  # batafsil — test_cancellation.py
+    assert body == {"days": 3, "daily_price": DAILY, "rental_amount": 3 * DAILY, "delivery_fee": 0,
+                    "total_amount": 3 * DAILY, "deposit_amount": 1_000_000_00}
     r = quote(client, listing, 5, 7, "DELIVERY")
     assert r.json()["delivery_fee"] == 30_000_00
     assert r.json()["total_amount"] == 3 * DAILY + 30_000_00
@@ -255,12 +257,6 @@ def test_cancel_before_payment(client, host, renter, listing, who, approved):
     assert r.json()["expires_at"] is None
     assert busy_days() == 0
     assert act(client, user, b["id"], "cancel").status_code == 409  # ikkinchi marta
-
-
-def test_cannot_cancel_after_payment_yet(client, renter, listing):
-    b = book(client, renter, listing).json()
-    sql("UPDATE bookings SET status = 'PAID', expires_at = NULL WHERE id = %s", b["id"])
-    assert act(client, renter, b["id"], "cancel").status_code == 409
 
 
 # ------------------------------------------------------------- muddat (EXPIRED)

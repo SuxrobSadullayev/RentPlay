@@ -228,7 +228,7 @@ Then `cd backend`, activate the venv, `alembic upgrade head`, `python -m app.cli
 ## Status (2026-12-25)
 
 Done: stages 0–15 (foundation, DB, auth with OTP/JWT/rotating refresh sessions, users/roles/admin/audit log,
-locations, listings, catalog, availability, bookings, payments, handover/return, messaging, reviews, disputes, notifications, admin API, security/Docker), admin conflict-of-interest guard, Telegram bot (OTP + notifications), OTP abuse limits. 446 tests.
+locations, listings, catalog, availability, bookings, payments, handover/return, messaging, reviews, disputes, notifications, admin API, security/Docker), admin conflict-of-interest guard, Telegram bot (OTP + notifications), OTP abuse limits, cancellation after payment. 503 tests.
 - Listings: status machine DRAFT → PENDING_MODERATION → ACTIVE/REJECTED, PAUSED, ARCHIVED (soft delete);
   admin moderation `/admin/listings` (approve/reject with reason, audit log). Content edits or a new image on an
   ACTIVE/PAUSED listing send it back to moderation; price/terms edits and image reordering don't.
@@ -258,8 +258,22 @@ locations, listings, catalog, availability, bookings, payments, handover/return,
   formula. Commission (`platform_commission_bps`, 10%) on rental only, floored to whole so'm. Deadlines: host 24h,
   payment 12h after approval, both capped at end of start day (Tashkent). EXPIRED is lazy (on create for that listing,
   on read/list, on any action) + `python -m app.cli expire-bookings` for cron. Max 3 pending bookings per renter
-  (renter row locked). Contacts (phones, pickup address) only from PAID on. Cancel only before payment for now.
+  (renter row locked). Contacts (phones, pickup address) only from PAID on.
   Listings with live bookings can't be archived (`live_bookings_exist`).
+- Cancellation after payment (TZ 9.5, owner decision D2, `bookings/cancellation.py` = pure math): settings
+  `cancellation_policy` tiers (2+ days 100%, 1 day 50%, start day 0%) are SNAPSHOTTED into `bookings.cancellation_policy`
+  (JSONB). Renter → tier refund of total_amount (rounded up to whole so'm); host → always 100%, reason required. The kept
+  part goes to the host minus a proportional commission (`split()`). `GET /bookings/{id}/cancel-quote`, then `POST cancel`
+  with `expected_refund` (409 REFUND_CHANGED if the tier moved). PAID has a deadline: `expires_at` = end of the start day;
+  no handover by then → automatic 100% (`_close_overdue`, `cancelled_by=SYSTEM`), actions after it → HANDOVER_OVERDUE.
+  Host's "renter did not come" = dispute RENTER_NO_SHOW (PAID, from start_date): outcomes CANCELLED (money to the host) or
+  REFUND_PENDING. The host may also dispute at READY_FOR_HANDOVER (no-show / not returned / other), otherwise an
+  unconfirmed handover would be stuck forever. Every close of a paid booking goes through `BookingService.close_paid(refund)`: refund 0 → CANCELLED, else
+  REFUND_PENDING (days are freed at once) + `notify_admins`. `refund_amount`: NULL = never paid-then-closed, 0 = nothing back.
+- Ledger (`payments/ledger.py`, the only writer): a refund is TWO steps — `accrue_refund` at the decision (HOST_PAYABLE and
+  PLATFORM_REVENUE shrink, REFUND_PAYABLE grows) and `settle_refund` when the money is sent — so HOST_PAYABLE is always the
+  real debt to hosts. PerformTransaction after `end_date` is refused (-31008). Payme CancelTransaction is accepted for PAID and for REFUND_PENDING with a FULL refund only.
+- `_expire_overdue` closes each booking in its own savepoint: one broken row is logged, the others still close.
 - Payments (`modules/payments`): Payme Merchant API (JSON-RPC) at `POST /payments/payme` — Check/Create/Perform/Cancel/
   CheckTransaction/GetStatement. Basic Auth `Paycom:<PAYME_KEY>` with `compare_digest`; always HTTP 200. Every
   request+response is stored in `payment_events` (errors too, after rollback). Idempotent: repeated Create/Perform/
@@ -267,7 +281,7 @@ locations, listings, catalog, availability, bookings, payments, handover/return,
   transaction per booking (-31099). 12h transaction timeout → cancel reason 4 (committed before the error reply).
   Renter: `POST /bookings/{id}/pay` (HOST_APPROVED → AWAITING_PAYMENT, returns checkout URL); PAID only via
   PerformTransaction. Bookings with a PENDING payment never expire and count as live (`has_pending_payment`).
-  Refund = Payme CancelTransaction on a performed tx (only PAID/READY_FOR_HANDOVER, else -31007) → REFUNDED.
+  Refund = Payme CancelTransaction on a performed tx (`is_refundable`, else -31007) → REFUNDED.
   `ledger_entries`: double-entry (PROVIDER_CLEARING +total, HOST_PAYABLE −payout, PLATFORM_REVENUE −commission;
   each group sums to 0; refunds are reversing entries). Append-only enforced by a DB trigger.
 - Handovers (`modules/handovers`): the GIVING party creates a record (2–8 photos re-encoded like listing images,
@@ -299,7 +313,8 @@ locations, listings, catalog, availability, bookings, payments, handover/return,
   (renter at READY_FOR_HANDOVER/ACTIVE, host at ACTIVE — NOT_RETURNED only after end_date — and RETURN_PENDING;
   `/report-damage` = DAMAGE shortcut). Booking → DISPUTED (never auto-closes), held deposit → DISPUTED. Evidence (note
   and/or photo, both parties, ≤10 photos each, closed after resolution). Admin must `take` (UNDER_REVIEW, assigned)
-  then `resolve`: booking → COMPLETED (completed_at = now, reviews open) or REFUND_PENDING; deposit → RELEASE_PENDING
+  then `resolve`: booking → COMPLETED (completed_at = now, reviews open) or REFUND_PENDING (optional partial
+  `refund_amount`); deposit → RELEASE_PENDING
   or CLAIMED (awarded ≤ deposit). `dispute_events` = decision history; audit log too. Evidence photos → private in prod.
 - Notifications (`modules/notifications`, TZ 15): in-app `notifications` table written in the SAME transaction as the
   change (outbox: the Telegram worker reads it, see below). Booking notifications come from `_transition()` and
@@ -363,10 +378,9 @@ F7 (reviews on bookings, ratings on listing/host/renter), F8 (admin panel: dashb
 chat reports, bookings, payments, disputes) done, F9a (sitemap/robots/hreflang, CSP with nonce), F9b (frontend Docker
 service + nginx routing), F9c (accessibility), F9d (Playwright e2e) — all frontend stages done, see docs/ROADMAP.md.
 **Next: `docs/LAUNCH.md`** — the production-readiness plan (2026-12-23). NOT release-ready yet; do not propose
-develop → main before its P0 code items, staging/infra, QA and legal steps are done. P0 code: cancellation after
-payment with a policy snapshot (TZ 9.5; today a PAID booking only moves on host handover or a Payme cancel, so a host
-no-show leaves the money stuck), manual host payouts over `HOST_PAYABLE` (TZ 10.4), Payme fiscal `detail`,
-contact/about pages, account deletion. Done: Telegram bot (P0-4, D7), OTP limits (P0-3). Business numbers (refund %, payout timing, legal form) are the owner's decisions (LAUNCH.md §0).
+develop → main before its P0 code items, staging/infra, QA and legal steps are done. P0 code: manual host payouts over `HOST_PAYABLE` (TZ 10.4), Payme fiscal `detail`,
+contact/about pages, account deletion. Done: cancellation after payment (P0-1, D2), Telegram bot (P0-4, D7),
+OTP limits (P0-3). Business numbers (refund %, payout timing, legal form) are the owner's decisions (LAUNCH.md §0).
 
 Locations reference data lives in `app/modules/locations/data.py`; load it with `python -m app.cli seed-locations`
 (idempotent, never deletes, keeps `is_active`). Tests that need it use the `seeded` fixture pattern in `tests/test_locations.py`.

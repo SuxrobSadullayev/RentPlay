@@ -13,7 +13,7 @@ bildirishnomalar, admin panel. Testlar: backend 412, frontend unit 137, e2e 42 (
 
 | Guruh | Asosiy muammo |
 |---|---|
-| Pul oqimi | To'lovdan keyin bekor qilish yo'q (host kelmasa pul osilib qoladi); hostlarga to'lovni kuzatish yo'q |
+| Pul oqimi | To'lovdan keyin bekor qilish — ✅ tayyor (P0-1); hostlarga to'lovni kuzatish yo'q (P0-2) |
 | Infratuzilma | Docker obrazlari hech qachon build qilinmagan, staging yo'q, Payme va Eskiz haqiqiy muhitda sinalmagan |
 | Xavfsizlik | OTP limiti (IP va kunlik SMS chegarasi) — ✅ tayyor; qolgani: staging'da haqiqiy IP to'g'ri kelishini tekshirish, Q-2 |
 | Huquqiy (TZ 29) | Yuridik shakl, oferta, shaxsiy ma'lumotlar talablari, Payme shartnomasi va fiskal chek |
@@ -33,7 +33,7 @@ Bular biznes qarorlari — Claude ularni o'zi tanlamaydi, lekin variantlar bilan
 | # | Savol | Nimaga ta'sir qiladi |
 |---|---|---|
 | D1 | Yuridik shakl: MChJ yoki YaTT? Platforma "sotuvchi"mi (to'liq summa) yoki "agent"mi (faqat komissiya)? | Payme shartnomasi, soliq, fiskal chek, payout |
-| D2 | Bekor qilish siyosati raqamlari: ijarachi to'lovdan keyin bekor qilsa (necha soat oldin → necha % qaytadi); host bekor qilsa; host kelmasa (boshlanishdan necha soat o'tib avtomatik qaytarish) | 1-bosqich, P0-1 |
+| D2 | ✅ **Qaror (2026-12-25):** ijarachi 2+ kun oldin bekor qilsa — 100%, 1 kun oldin — 50%, boshlanish kunida — 0%; host bekor qilsa yoki boshlanish kuni oxirigacha topshirmasa — 100%; "ijarachi kelmadi" — admin hal qiladi. Qaytmagan qism host'ga (10% komissiya bilan). Yurist ko'rib chiqishi kerak (H-2) | P0-1 |
 | D3 | Hostga pul o'tkazish: yakunlangandan necha kun keyin, qanday (karta / bank), minimal summa | P0-2 |
 | D4 | Ishga tushirish shahri (Toshkent tumanlari bazada bor; boshqa shaharlar — `locations/data.py`) | Kontent, marketing |
 | D5 | Qo'llab-quvvatlash: telefon, Telegram, ish vaqti | P0-6, footer |
@@ -44,7 +44,7 @@ Bular biznes qarorlari — Claude ularni o'zi tanlamaydi, lekin variantlar bilan
 
 | # | Ish | Nega to'siq | Hajm |
 |---|---|---|---|
-| P0-1 | **To'lovdan keyin bekor qilish (TZ 9.5).** Bron yaratilganda siyosat nusxasi saqlanadi; ijarachi / host bekor qilishi; host topshirmasa avtomatik → `REFUND_PENDING` → admin qaytaradi (mavjud "Qaytarildi deb belgilash"). FAQ va shartlar yangilanadi | Hozir `PAID` bron faqat host topshirsa yoki Payme tranzaksiyani bekor qilsa o'zgaradi. Host kelmasa, pul platformada osilib qoladi, ijarachi hech narsa qila olmaydi: `PAID`da nizo ochilmaydi | L |
+| P0-1 | ✅ **Bajarildi (2026-12-25): to'lovdan keyin bekor qilish (TZ 9.5).** Siyosat nusxasi bronda (`CANCELLATION_POLICY` sozlamasi); ijarachi / host bekor qiladi; topshirilmasa avtomatik → `REFUND_PENDING` → admin pulni Payme kabinetida (faqat to'liq summa) yoki o'tkazma bilan qaytaradi va belgilaydi; "ijarachi kelmadi" nizosi; nizoda qisman qaytarish. Qolgani: Payme'da haqiqiy qaytarishni sandbox'da sinash (I-4) | Hozir `PAID` bron faqat host topshirsa yoki Payme tranzaksiyani bekor qilsa o'zgaradi. Host kelmasa, pul platformada osilib qoladi, ijarachi hech narsa qila olmaydi: `PAID`da nizo ochilmaydi | L |
 | P0-2 | **Hostga to'lovlar (TZ 10.4), qo'lda.** Ledger'dagi `HOST_PAYABLE` bo'yicha "kimga qancha qarzmiz"; admin to'lov yozuvi (summa, o'tkazma raqami, sana) ledger'ga yoziladi va audit qilinadi; host panelida "Daromad" bo'limi | Platforma hostlar pulini qabul qiladi, lekin uni kimga, qachon o'tkazganini kuzatadigan joy yo'q — buxgalteriya va nizolar uchun xavfli | L |
 | P0-3 | ✅ **Bajarildi (2026-12-25): OTP so'rovlariga IP limiti.** Bitta IP'dan soatiga 30 ta (`OTP_REQUESTS_PER_IP`, IPv6 — /64 bo'yicha), 404/409 javoblar ham sanaladi; Eskiz uchun kunlik chegara (`SMS_DAILY_LIMIT`, 500): 80% da va tugaganda adminlarga bildirishnoma, tugagach kod bot orqali. Staging'da: ikki xil tarmoqdan sinab, limit alohida sanalishini tekshirish | Telegram'da bot faqat raqamini o'zi ulagan odamga yozadi, ulanmagan raqamga hech narsa ketmaydi — pul sarflanmaydi. Lekin limit faqat raqam bo'yicha (soatiga 5 ta), Eskiz yoqilsa minglab raqamga SMS yuborib pulni quritish mumkin | S |
 | P0-4 | ✅ **Bajarildi (2026-12-23): Telegram bot.** `telegram` servisi (`python -m app.cli telegram-bot`): raqamni «Raqamni yuborish» tugmasi bilan ulash, tasdiqlash kodlari, `notifications` outbox'idagi barcha xabarnomalar botga (bir marta, bloklasa — uziladi). Qolgani: production'dan oldin tokenni BotFather'da `/revoke` qilib yangilash | Host 24 soat ichida javob berishi kerak. Saytga kirmasa so'rovdan bexabar qoladi → bronlar muddati o'tadi | M |

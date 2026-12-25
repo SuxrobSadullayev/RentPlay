@@ -14,6 +14,7 @@ import uuid
 from datetime import date, datetime
 
 from sqlalchemy import BigInteger, CheckConstraint, Date, DateTime, Enum, ForeignKey, Index, Integer, String
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base, TimestampMixin, UUIDPrimaryKeyMixin
@@ -85,6 +86,10 @@ class Booking(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         CheckConstraint("total_amount = rental_amount + delivery_fee", name="total_formula"),
         CheckConstraint("host_payout_amount = total_amount - commission_amount", name="payout_formula"),
         CheckConstraint("commission_amount >= 0 AND host_payout_amount >= 0", name="amounts_non_negative"),
+        CheckConstraint("refund_amount IS NULL OR refund_amount BETWEEN 0 AND total_amount", name="refund_range"),
+        # Pul qaytarilishi kerak bo'lgan bronda summa albatta ma'lum — "qancha?" degan savol qolmasin.
+        CheckConstraint("status NOT IN ('REFUND_PENDING', 'REFUNDED') OR COALESCE(refund_amount, 0) > 0",
+                        name="refund_amount_known"),
         # "Javob/to'lov kutilayotgan, muddati o'tgan bronlar" — muddatni tekshirish so'rovi uchun.
         Index("ix_bookings_status_expires_at", "status", "expires_at"),
     )
@@ -114,8 +119,15 @@ class Booking(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     commission_amount: Mapped[int] = mapped_column(BigInteger)
     host_payout_amount: Mapped[int] = mapped_column(BigInteger)
 
+    # --- Bekor qilish (TZ 9.5)
+    # Bron yaratilgandagi siyosat nusxasi: [{"days_before": 2, "refund_bps": 10000}, ...] (cancellation.py).
+    cancellation_policy: Mapped[list[dict]] = mapped_column(JSONB)
+    # To'langan bron yopilganda ijarachiga qaytadigan summa. NULL — bunday bo'lmagan; 0 — qaytarilmaydi.
+    refund_amount: Mapped[int | None] = mapped_column(BigInteger)
+
     # --- Muddatlar va yakun
-    # PENDING_HOST: host javob berishi kerak bo'lgan vaqt; HOST_APPROVED: to'lov muddati.
+    # PENDING_HOST: host javob berishi kerak bo'lgan vaqt; HOST_APPROVED: to'lov muddati;
+    # PAID: konsol topshirilishi kerak bo'lgan muddat; RETURN_PENDING: host qabul qilishi kerak bo'lgan muddat.
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # REJECTED/CANCELLED/EXPIRED

@@ -15,7 +15,7 @@ ikki qatordan iborat va ularning yig'indisi har doim 0. Masalan, 450 000 so'm to
                          ───────
                                0
 
-Yig'indi 0 bo'lmasa — qayerdadir pul "paydo bo'lgan" yoki "yo'qolgan", ya'ni xato bor.
+Qaytarishda oraliq hisob — REFUND_PAYABLE (ledger.py). Yig'indi 0 bo'lmasa — qayerdadir pul "paydo bo'lgan" yoki "yo'qolgan", ya'ni xato bor.
 Qatorlar hech qachon o'zgartirilmaydi va o'chirilmaydi: xato yoki qaytarish teskari
 yozuv bilan tuzatiladi (tarix to'liq saqlanadi).
 """
@@ -53,6 +53,7 @@ class LedgerAccount(enum.StrEnum):
     PROVIDER_CLEARING = "PROVIDER_CLEARING"  # provayderdagi (Payme) bizga tegishli pul
     HOST_PAYABLE = "HOST_PAYABLE"  # host'larga to'lanishi kerak bo'lgan pul
     PLATFORM_REVENUE = "PLATFORM_REVENUE"  # komissiya
+    REFUND_PAYABLE = "REFUND_PAYABLE"  # ijarachilarga qaytarilishi kerak bo'lgan, hali yuborilmagan pul
 
 
 def _enum(e: type[enum.Enum]) -> Enum:

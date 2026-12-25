@@ -1,4 +1,7 @@
-"""Qo'lda pul qaytarish (nizo qarori → REFUND_PENDING → REFUNDED).
+"""Qo'lda pul qaytarish: REFUND_PENDING → REFUNDED.
+
+REFUND_PENDING qayerdan keladi: to'langan bron bekor qilindi, konsol topshirilmadi yoki nizo qarori.
+Summa — `booking.refund_amount` (to'liq yoki qisman), admin uni o'zgartira olmaydi.
 
 Nega qo'lda: to'lovni o'zimiz qaytarish uchun Payme'ning alohida (receipts) API'si va
 shartnomasi kerak — MVP'da yo'q. Admin pulni bank/karta orqali qaytaradi va bu yerda
@@ -17,7 +20,7 @@ from app.core.exceptions import Conflict, NotFound, forbid_own_case
 from app.modules.audit import service as audit
 from app.modules.bookings.models import Booking, BookingStatus, Party
 from app.modules.bookings.service import BookingService
-from app.modules.payments.models import LedgerAccount, LedgerEntry, Payment, PaymentStatus
+from app.modules.payments import ledger
 from app.modules.users.models import User
 
 
@@ -31,23 +34,12 @@ async def mark_refunded(db: AsyncSession, admin: User, booking_id: uuid.UUID, re
     if booking.status != BookingStatus.REFUND_PENDING:
         raise Conflict("Faqat REFUND_PENDING holatidagi bron qaytarilgan deb belgilanadi",
                        code="NOT_REFUND_PENDING")
-    payment = await db.scalar(select(Payment).where(Payment.booking_id == booking.id,
-                                                    Payment.status == PaymentStatus.SUCCESS).with_for_update())
-    if payment is None:
-        raise Conflict("Bu bron uchun muvaffaqiyatli to'lov topilmadi", code="NO_SUCCESSFUL_PAYMENT")
-
-    # Ledger: to'lovdagi yozuvlarning aynan teskarisi — har bir hisob bo'yicha qoldiq 0 ga qaytadi.
-    group = uuid.uuid4()
-    for account, amount in ((LedgerAccount.PROVIDER_CLEARING, booking.total_amount),
-                            (LedgerAccount.HOST_PAYABLE, -booking.host_payout_amount),
-                            (LedgerAccount.PLATFORM_REVENUE, -booking.commission_amount)):
-        db.add(LedgerEntry(entry_group=group, booking_id=booking.id, payment_id=payment.id, account=account,
-                           amount=-amount, description=f"Qo'lda qaytarildi: {reference}"[:200]))
-    payment.status = PaymentStatus.REFUNDED  # bizning hisobimizda; provider_state o'zgarmaydi
+    # Ledger'da ijarachiga qarz uziladi; to'lov — bizning hisobimizda qaytarilgan, provider_state o'zgarmaydi.
+    await ledger.settle_refund(db, booking, f"Qo'lda qaytarildi: {reference}")
     await BookingService(db).transition(booking, BookingStatus.REFUNDED, Party.SYSTEM, admin.id,
                                         note=f"Qo'lda qaytarildi: {reference}")
     audit.record(db, actor_id=admin.id, action="booking.mark_refunded", entity_type="booking",
-                 entity_id=booking.id, data={"reference": reference, "amount": booking.total_amount},
+                 entity_id=booking.id, data={"reference": reference, "amount": booking.refund_amount},
                  ip_address=ip)
     await db.commit()
     await db.refresh(booking)
