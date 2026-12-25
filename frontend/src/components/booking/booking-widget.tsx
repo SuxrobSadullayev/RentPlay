@@ -18,6 +18,7 @@ import type { Booking, Fulfillment, Quote } from "@/lib/bookings";
 import { inclusiveDays } from "@/lib/dates";
 import { formatUZS } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { CancellationPolicy } from "./cancellation-policy";
 
 export type ViewerState = "guest" | "user" | "owner";
 
@@ -246,6 +247,13 @@ export function BookingWidget({ listing, busy, today, viewer }: Props) {
             </>
           )}
         </dl>
+      )}
+
+      {quoteEnabled && quote.data && (
+        <div className="rounded-2xl border p-3">
+          <p className="mb-2 text-sm font-semibold">{dict.cancellation.title}</p>
+          <CancellationPolicy tiers={quote.data.cancellation_policy} today={today} viewer="RENTER" paid={false} />
+        </div>
       )}
 
       {formError && (

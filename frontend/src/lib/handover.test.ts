@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { disputeCategories, disputeTextProblem, handoverActions, kitDifferences, kitFormData, validateKitForm, type KitForm } from "./handover";
+import type { Booking, BookingStatus } from "./bookings";
+import { claimAllowed, disputeCategories, disputeTextProblem, handoverActions, hasHandoverRecords, kitDifferences, kitFormData, onlyNoShow, validateKitForm, type KitForm } from "./handover";
 
 const photo = (type = "image/jpeg", size = 1000) => new File([new Uint8Array(size)], "p.jpg", { type });
 const form = (over: Partial<KitForm> = {}): KitForm => ({
@@ -29,19 +30,54 @@ describe("handoverActions", () => {
 });
 
 describe("disputeCategories (backend OPEN_RULES)", () => {
+  const dates = { start_date: "2026-12-23", end_date: "2026-12-25" };
+  it("'ijarachi kelmadi' — faqat host, to'langan bronda, boshlanish kunidan", () => {
+    expect(disputeCategories("PAID", "HOST", dates, "2026-12-22")).toEqual([]);
+    expect(disputeCategories("PAID", "HOST", dates, "2026-12-23")).toEqual(["RENTER_NO_SHOW"]);
+    expect(disputeCategories("PAID", "RENTER", dates, "2026-12-23")).toEqual([]);
+  });
+  it("dalolatnomadan keyin ijarachi tasdiqlamasa, host qotib qolmaydi", () => {
+    expect(disputeCategories("READY_FOR_HANDOVER", "HOST", dates, "2026-12-22")).toEqual(["OTHER"]);
+    expect(disputeCategories("READY_FOR_HANDOVER", "HOST", dates, "2026-12-23")).toEqual(["RENTER_NO_SHOW", "OTHER"]);
+    expect(disputeCategories("READY_FOR_HANDOVER", "HOST", dates, "2026-12-26")).toEqual(["RENTER_NO_SHOW", "NOT_RETURNED", "OTHER"]);
+  });
+  it("tur tanlash faqat to'langan bronda ko'rsatilmaydi", () => {
+    expect(onlyNoShow(["RENTER_NO_SHOW"])).toBe(true);
+    expect(onlyNoShow(["RENTER_NO_SHOW", "OTHER"])).toBe(false);
+    expect(onlyNoShow([])).toBe(false);
+  });
   it("'qaytarmayapti' faqat ijara tugagandan keyin", () => {
-    expect(disputeCategories("ACTIVE", "HOST", "2026-12-25", "2026-12-25")).toEqual(["OTHER"]);
-    expect(disputeCategories("ACTIVE", "HOST", "2026-12-25", "2026-12-26")).toEqual(["NOT_RETURNED", "OTHER"]);
+    expect(disputeCategories("ACTIVE", "HOST", dates, "2026-12-25")).toEqual(["OTHER"]);
+    expect(disputeCategories("ACTIVE", "HOST", dates, "2026-12-26")).toEqual(["NOT_RETURNED", "OTHER"]);
   });
   it("qaytgan konsoldagi zarar — faqat host, RETURN_PENDING'da", () => {
-    expect(disputeCategories("RETURN_PENDING", "HOST", "2026-12-25", "2026-12-25")).toContain("DAMAGE");
-    expect(disputeCategories("RETURN_PENDING", "RENTER", "2026-12-25", "2026-12-25")).toEqual([]);
+    expect(disputeCategories("RETURN_PENDING", "HOST", dates, "2026-12-25")).toContain("DAMAGE");
+    expect(disputeCategories("RETURN_PENDING", "RENTER", dates, "2026-12-25")).toEqual([]);
   });
   it("to'lovdan oldin va yakunlangandan keyin nizo yo'q", () => {
-    for (const s of ["PENDING_HOST", "PAID", "COMPLETED", "DISPUTED"] as const) {
-      expect(disputeCategories(s, "RENTER", "2026-12-25", "2026-12-30")).toEqual([]);
-      expect(disputeCategories(s, "HOST", "2026-12-25", "2026-12-30")).toEqual([]);
+    for (const s of ["PENDING_HOST", "COMPLETED", "DISPUTED", "REFUND_PENDING", "CANCELLED"] as const) {
+      expect(disputeCategories(s, "RENTER", dates, "2026-12-30")).toEqual([]);
+      expect(disputeCategories(s, "HOST", dates, "2026-12-30")).toEqual([]);
     }
+  });
+});
+
+describe("claimAllowed", () => {
+  it("zarar summasi — faqat host, 'kelmadi' nizosida hech kim", () => {
+    expect(claimAllowed("HOST", "DAMAGE")).toBe(true);
+    expect(claimAllowed("RENTER", "NOT_AS_DESCRIBED")).toBe(false);
+    expect(claimAllowed("HOST", "RENTER_NO_SHOW")).toBe(false);
+  });
+});
+
+describe("hasHandoverRecords", () => {
+  const history = (...statuses: BookingStatus[]): Pick<Booking, "events"> => ({
+    events: statuses.map((to_status) => ({ from_status: null, to_status, actor: "SYSTEM", note: null, created_at: "2026-12-25T00:00:00Z" })),
+  });
+  it("faqat topshirilgan bronda; topshirishdan oldingi nizo va qaytarishda dalolatnoma yo'q", () => {
+    expect(hasHandoverRecords(history("PAID", "READY_FOR_HANDOVER", "ACTIVE", "DISPUTED"))).toBe(true);
+    expect(hasHandoverRecords(history("PAID", "DISPUTED", "REFUND_PENDING"))).toBe(false);
+    expect(hasHandoverRecords(history("PAID", "REFUND_PENDING", "REFUNDED"))).toBe(false);
   });
 });
 

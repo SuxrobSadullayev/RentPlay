@@ -18,17 +18,20 @@ import { formatMessage } from "@/i18n/format-message";
 import { localePath } from "@/i18n/paths";
 import { useErrorMessage } from "@/i18n/use-error-message";
 import { backendUrl, request } from "@/lib/api/browser";
-import { bookingActions, isPaymeCheckoutUrl, viewerOf, type Booking } from "@/lib/bookings";
+import { bookingActions, bookingKey, closedBy, isPaymeCheckoutUrl, passedStatus, viewerOf, type Booking } from "@/lib/bookings";
 import { chatKeys, type Conversation } from "@/lib/chat";
-import { formatDateTime, formatDay, todayInTashkent } from "@/lib/dates";
+import { deadlineDay, formatDateTime, formatDay, todayInTashkent } from "@/lib/dates";
 import { formatUZS } from "@/lib/format";
-import { disputeCategories, handoverActions, hasHandoverRecords, type HandoverRecord, type Kit } from "@/lib/handover";
+import { disputeCategories, handoverActions, hasHandoverRecords, onlyNoShow, type HandoverRecord, type Kit } from "@/lib/handover";
+import { CancelDialog } from "./cancel-dialog";
+import { CancellationPolicy } from "./cancellation-policy";
 import { DisputeCard, DisputeOpenDialog, disputeKey } from "./dispute-panel";
 import { HandoverDialog } from "./handover-form";
 import { HandoverRecords } from "./handover-records";
+import { RefundSummary } from "./refund-summary";
 import { StatusBadge } from "./status-badge";
+import { useBookingError } from "./use-booking-error";
 
-const bookingKey = (id: string) => ["booking", id] as const;
 const recordsKey = (id: string) => ["booking", id, "handovers"] as const;
 /** Host qabul qilmasa, shuncha soatdan keyin bron avtomatik yakunlanadi (backend `return_confirm_hours`). */
 const RETURN_CONFIRM_HOURS = 48;
@@ -38,9 +41,11 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
   const { locale, dict } = useI18n();
   const t = dict.bookings;
   const errorMessage = useErrorMessage();
+  const onBookingError = useBookingError(bookingId);
   const queryClient = useQueryClient();
   const router = useRouter();
-  const [dialog, setDialog] = useState<"cancel" | "reject" | "start" | "complete" | null>(null);
+  const [dialog, setDialog] = useState<"reject" | "start" | "complete" | null>(null);
+  const [cancelOpen, setCancelOpen] = useState(false);
   const [handover, setHandover] = useState<"HANDOVER" | "RETURN" | null>(null);
   const [disputeOpen, setDisputeOpen] = useState(false);
   const [depositReturned, setDepositReturned] = useState(false);
@@ -56,7 +61,7 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
 
   const booking = query.data;
   const viewer = booking ? viewerOf(booking, userId) : null;
-  const withRecords = booking ? hasHandoverRecords(booking.status) : false;
+  const withRecords = booking ? hasHandoverRecords(booking) : false;
 
   // Dalolatnomalar faqat topshirishdan keyin bor.
   const records = useQuery({
@@ -90,7 +95,7 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
       setDialog(null);
       toast.success(t.done);
     },
-    onError: (error) => toast.error(errorMessage(error)),
+    onError: onBookingError,
   });
 
   const pay = useMutation({
@@ -102,7 +107,7 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
       }
       window.location.assign(checkout_url);
     },
-    onError: (error) => toast.error(errorMessage(error)),
+    onError: onBookingError,
   });
 
   // Bron bo'yicha suhbat: bor bo'lsa o'sha, bo'lmasa yangisi ochiladi (backend ON CONFLICT DO NOTHING).
@@ -127,12 +132,20 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
   const ho = viewer
     ? handoverActions(b.status, viewer, b.start_date, today)
     : { handOver: false, handOverFrom: null, confirmStart: false, returnConsole: false, complete: false };
-  const categories = viewer ? disputeCategories(b.status, viewer, b.end_date, today) : [];
-  const hadDispute = b.events.some((e) => e.to_status === "DISPUTED");
+  const categories = viewer ? disputeCategories(b.status, viewer, b, today) : [];
+  const hadDispute = passedStatus(b, "DISPUTED");
+  const paid = b.status === "PAID";
+  // Konsol shu kun oxirigacha topshirilmasa, bron yopilib, pul qaytadi (odatda boshlanish kuni).
+  const handoverDay = b.expires_at ? deadlineDay(b.expires_at) : b.start_date;
+  const handoverDayCame = paid && today >= b.start_date;
+  const closed = closedBy(b);
+  // Topshirishdan oldin yopilgan bronda depozit umuman berilmagan — "topshirishda beriladi" degan holat chalg'itadi.
+  const showDeposit = b.deposit_amount > 0 && !(b.refund_amount !== null && b.deposit_status === "REQUIRED");
   const handoverRecord = records.data?.find((r) => r.kind === "HANDOVER") ?? null;
   const kit: Kit | null = listingKit.data ?? null;
   const hint =
     ho.handOverFrom ? formatMessage(dict.handover.handOverFrom, { date: formatDay(ho.handOverFrom, locale) })
+    : handoverDayCame ? formatMessage(viewer === "HOST" ? t.handoverDayHost : dict.cancellation.waitHint, { date: formatDay(handoverDay, locale) })
     : ho.confirmStart ? dict.handover.confirmStartHint
     : ho.complete ? dict.handover.completeHint
     : viewer === "HOST" && b.status === "READY_FOR_HANDOVER" ? dict.handover.waitingRenter
@@ -166,7 +179,9 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
             {b.expires_at && can.cancel && (
               <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                 <ClockIcon className="size-3.5" aria-hidden />
-                {formatMessage(t.deadline, { date: formatDateTime(b.expires_at, locale) })}
+                {paid
+                  ? formatMessage(t.handoverDeadline, { date: formatDay(handoverDay, locale) })
+                  : formatMessage(t.deadline, { date: formatDateTime(b.expires_at, locale) })}
               </span>
             )}
           </div>
@@ -184,12 +199,13 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
           {formatMessage(t.rejectionReason, { reason: b.rejection_reason })}
         </p>
       )}
-      {b.cancelled_by && (
-        <p className="rounded-2xl bg-muted px-4 py-3 text-sm text-muted-foreground">
-          {formatMessage(t.cancelledBy, { party: t.actors[b.cancelled_by] })}
+      {closed && (
+        <p className="rounded-2xl bg-muted px-4 py-3 text-sm text-foreground">
+          {closed === "RENTER" || closed === "HOST" ? formatMessage(t.cancelledBy, { party: t.actors[closed] }) : t.closedBy[closed]}
           {b.cancel_reason ? ` — ${b.cancel_reason}` : ""}
         </p>
       )}
+      {viewer && <RefundSummary booking={b} viewer={viewer} />}
 
       {hint && (
         <p className="flex items-start gap-2 rounded-2xl bg-primary/5 px-4 py-3 text-sm text-primary">
@@ -227,7 +243,7 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
           {categories.length > 0 && (
             <Button size="lg" variant="outline" className="border-rose-200 text-rose-700 hover:bg-rose-50 hover:text-rose-700" disabled={busy} onClick={() => setDisputeOpen(true)}>
               <AlertTriangleIcon />
-              {dict.dispute.open}
+              {onlyNoShow(categories) ? dict.dispute.noShow.open : dict.dispute.open}
             </Button>
           )}
           {can.pay && (
@@ -249,7 +265,7 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
             </Button>
           )}
           {can.cancel && (
-            <Button size="lg" variant="ghost" className="text-destructive hover:bg-rose-50 hover:text-destructive" disabled={busy} onClick={() => setDialog("cancel")}>
+            <Button size="lg" variant="ghost" className="text-destructive hover:bg-rose-50 hover:text-destructive" disabled={busy} onClick={() => setCancelOpen(true)}>
               {t.cancel}
             </Button>
           )}
@@ -293,20 +309,27 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
               <dt>{t.total}</dt>
               <dd>{formatUZS(b.total_amount, locale)}</dd>
             </div>
-            {b.deposit_amount > 0 && (
+            {showDeposit && (
               <>
                 <Row label={t.deposit} value={formatUZS(b.deposit_amount, locale)} />
                 <Row label={dict.deposit.title} value={dict.deposit.statuses[b.deposit_status]} />
               </>
             )}
-            {viewer === "HOST" && b.commission_amount != null && b.host_payout_amount != null && (
+            {/* Pul qaytarilgan bronda host'ga qoladigan summa boshqa — u "Pul qaytarish" bo'limida. */}
+            {viewer === "HOST" && b.refund_amount === null && b.commission_amount != null && b.host_payout_amount != null && (
               <>
                 <Row label={t.commission} value={`− ${formatUZS(b.commission_amount, locale)}`} />
                 <Row label={t.payout} value={formatUZS(b.host_payout_amount, locale)} />
               </>
             )}
           </dl>
-          {b.deposit_amount > 0 && <p className="mt-2.5 text-xs text-muted-foreground">{dict.deposit.note}</p>}
+          {showDeposit && <p className="mt-2.5 text-xs text-muted-foreground">{dict.deposit.note}</p>}
+          {can.cancel && viewer && (
+            <div className="mt-4 border-t pt-4">
+              <h3 className="mb-2 text-sm font-semibold">{dict.cancellation.title}</h3>
+              <CancellationPolicy tiers={b.cancellation_policy} today={today} viewer={viewer} paid={paid} />
+            </div>
+          )}
         </Card>
 
         <Card title={other.role}>
@@ -336,7 +359,7 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
               )}
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">{t.contactsHidden}</p>
+            <p className="text-sm text-muted-foreground">{can.cancel ? t.contactsHidden : t.contactsClosed}</p>
           )}
         </Card>
 
@@ -360,9 +383,8 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
         <DialogContent showCloseButton={false} className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {dialog === "reject" ? t.reject : dialog === "start" ? dict.handover.confirmStart : dialog === "complete" ? dict.handover.complete : t.cancel}
+              {dialog === "start" ? dict.handover.confirmStart : dialog === "complete" ? dict.handover.complete : t.reject}
             </DialogTitle>
-            {dialog === "cancel" && <DialogDescription>{t.cancelConfirm}</DialogDescription>}
             {dialog === "start" && <DialogDescription>{dict.handover.confirmStartDialog}</DialogDescription>}
             {dialog === "complete" && <DialogDescription>{dict.handover.completeDialog}</DialogDescription>}
           </DialogHeader>
@@ -388,7 +410,6 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
           <DialogFooter>
             <Button variant="ghost" onClick={() => setDialog(null)}>{t.back}</Button>
             <Button
-              variant={dialog === "cancel" ? "destructive" : "default"}
               disabled={action.isPending}
               onClick={() => {
                 if (dialog === "reject") {
@@ -401,8 +422,6 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
                   action.mutate({ path: "start" });
                 } else if (dialog === "complete") {
                   action.mutate({ path: "complete", json: { deposit_returned: depositReturned } });
-                } else {
-                  action.mutate({ path: "cancel" });
                 }
               }}
             >
@@ -412,11 +431,28 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
         </DialogContent>
       </Dialog>
 
+      {/* Amal xatosidan keyin bron yangilanib, amal endi mumkin bo'lmay qolsa (muddat o'tdi), oyna yopiladi. */}
+      {viewer && (
+        <CancelDialog
+          booking={b}
+          viewer={viewer}
+          handoverDay={handoverDay}
+          handoverDayCame={handoverDayCame}
+          open={cancelOpen && can.cancel}
+          onClose={() => setCancelOpen(false)}
+          onDone={(updated) => {
+            refresh(updated);
+            setCancelOpen(false);
+            toast.success(t.done);
+          }}
+        />
+      )}
+
       <HandoverDialog
         kind={handover ?? "HANDOVER"}
         booking={b}
         initialKit={handover === "RETURN" ? handoverRecord : kit}
-        open={handover !== null}
+        open={(handover === "HANDOVER" && ho.handOver) || (handover === "RETURN" && ho.returnConsole)}
         onOpenChange={(open) => !open && setHandover(null)}
         onDone={(updated) => {
           refresh(updated);
@@ -429,7 +465,7 @@ export function BookingDetail({ bookingId, userId }: { bookingId: string; userId
           booking={b}
           viewer={viewer}
           categories={categories}
-          open={disputeOpen}
+          open={disputeOpen && categories.length > 0}
           onOpenChange={setDisputeOpen}
           onDone={() => {
             setDisputeOpen(false);

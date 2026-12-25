@@ -1,6 +1,7 @@
 import type { components } from "@/lib/api/schema";
 import { addDays, todayInTashkent } from "@/lib/dates";
 import { sumToTiyin } from "@/lib/format";
+import type { DisputeCategory } from "@/lib/handover";
 
 /**
  * Admin paneli (TZ 16) uchun sof mantiq. Bu yerdagi qoidalar backend'ning nusxasi — faqat keraksiz tugmalarni
@@ -234,8 +235,15 @@ export function disputeStatuses(filter: DisputeFilter): DisputeStatus[] {
 }
 
 export const RESOLUTIONS = ["HOST_FAVOR", "RENTER_FAVOR", "PARTIAL", "NO_FAULT"] as const satisfies readonly Resolution[];
-export const BOOKING_OUTCOMES = ["COMPLETED", "REFUND_PENDING"] as const satisfies readonly BookingOutcome[];
 export const DECISION_LIMITS = { min: 10, max: 2000 } as const;
+
+/**
+ * Bron yakuni nizo turiga bog'liq (backend `_refund`, aks holda OUTCOME_NOT_ALLOWED). "Ijarachi kelmadi"da ijara
+ * bo'lmagan: COMPLETED (va sharhlar) o'rniga CANCELLED — pul qaytarilmaydi, to'lov host'ga o'tadi.
+ */
+export function bookingOutcomes(category: DisputeCategory): BookingOutcome[] {
+  return [category === "RENTER_NO_SHOW" ? "CANCELLED" : "COMPLETED", "REFUND_PENDING"];
+}
 
 /**
  * `disputes/service.py` take/resolve qoidalari (faqat tugmalarni ko'rsatish uchun — backend baribir tekshiradi):
@@ -251,44 +259,58 @@ export function disputeActions(dispute: Pick<AdminDispute, "status" | "assigned_
 
 export type ResolveForm = {
   resolution: Resolution | "";
-  outcome: BookingOutcome;
+  /** Oldindan tanlanmaydi: yakun pulning kimga o'tishini hal qiladi — admin uni o'zi belgilasin. */
+  outcome: BookingOutcome | "";
+  /** Faqat REFUND_PENDING: `false` — to'liq summa, `true` — `refund` (so'mda). */
+  refundPartial: boolean;
+  refund: string;
   depositDecision: DepositDecision | "";
   /** So'mda (forma), backend'ga tiyinda ketadi. */
   awarded: string;
   decision: string;
 };
-export type ResolveErrors = Partial<Record<"resolution" | "decision" | "depositDecision" | "awarded", "required" | "short" | "long" | "range">>;
+export type ResolveErrors = Partial<
+  Record<"resolution" | "outcome" | "refund" | "decision" | "depositDecision" | "awarded", "required" | "short" | "long" | "range">
+>;
+export type ResolveLimits = { depositDisputed: boolean; depositAmount: number; totalAmount: number };
+
+/** Forma maydonidagi so'm ("300 000") → tiyin; butun son bo'lmasa — NaN (har qanday solishtirish `false` beradi). */
+function sumFieldToTiyin(raw: string): number {
+  const digits = raw.replace(/\s/g, "");
+  return /^\d{1,12}$/.test(digits) ? sumToTiyin(Number(digits)) : NaN;
+}
 
 /**
- * `_apply_deposit` bilan bir xil: depozit DISPUTED bo'lsa qaror majburiy; CLAIM → 0 < summa ≤ depozit;
+ * Qisman qaytarish: 0 < summa ≤ to'langan summa (INVALID_REFUND_AMOUNT). Depozit `_apply_deposit` bilan bir xil: depozit DISPUTED bo'lsa qaror majburiy; CLAIM → 0 < summa ≤ depozit;
  * RETURN → summa yo'q. Depozit nizoda bo'lmasa, depozit maydonlari umuman yuborilmaydi.
  */
-export function resolveProblems(form: ResolveForm, depositDisputed: boolean, depositAmount: number): ResolveErrors {
+export function resolveProblems(form: ResolveForm, { depositDisputed, depositAmount, totalAmount }: ResolveLimits): ResolveErrors {
   const errors: ResolveErrors = {};
+  const inRange = (raw: string, max: number) => sumFieldToTiyin(raw) > 0 && sumFieldToTiyin(raw) <= max;
   if (!form.resolution) errors.resolution = "required";
+  if (!form.outcome) errors.outcome = "required";
+  if (form.outcome === "REFUND_PENDING" && form.refundPartial && !inRange(form.refund, totalAmount)) errors.refund = "range";
   const length = form.decision.trim().length;
   if (length < DECISION_LIMITS.min) errors.decision = "short";
   else if (length > DECISION_LIMITS.max) errors.decision = "long";
   if (depositDisputed) {
     if (!form.depositDecision) errors.depositDecision = "required";
-    if (form.depositDecision === "CLAIM") {
-      const sum = Number(form.awarded.replace(/\s/g, ""));
-      const tiyin = Number.isFinite(sum) ? sumToTiyin(sum) : NaN;
-      if (!form.awarded.trim() || !Number.isInteger(sum) || tiyin <= 0 || tiyin > depositAmount) errors.awarded = "range";
-    }
+    if (form.depositDecision === "CLAIM" && !inRange(form.awarded, depositAmount)) errors.awarded = "range";
   }
   return errors;
 }
 
+/** Faqat `resolveProblems`dan o'tgan formadan chaqiriladi. */
 export function resolvePayload(form: ResolveForm, depositDisputed: boolean): ResolveIn {
   const payload: ResolveIn = {
     resolution: form.resolution as Resolution,
     decision: form.decision.trim(),
-    booking_outcome: form.outcome,
+    booking_outcome: form.outcome as BookingOutcome,
   };
+  if (form.outcome === "REFUND_PENDING" && form.refundPartial) payload.refund_amount = sumFieldToTiyin(form.refund);
   if (depositDisputed && form.depositDecision) {
     payload.deposit_decision = form.depositDecision;
-    if (form.depositDecision === "CLAIM") payload.awarded_amount = sumToTiyin(Number(form.awarded.replace(/\s/g, "")));
+    if (form.depositDecision === "CLAIM") payload.awarded_amount = sumFieldToTiyin(form.awarded);
   }
   return payload;
 }

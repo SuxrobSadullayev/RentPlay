@@ -18,7 +18,7 @@ import { useI18n } from "@/i18n/dictionary-provider";
 import { localePath } from "@/i18n/paths";
 import { backendUrl, request } from "@/lib/api/browser";
 import {
-  BOOKING_OUTCOMES,
+  bookingOutcomes,
   DECISION_LIMITS,
   disputeActions,
   isOwnCase,
@@ -196,6 +196,7 @@ function BookingSummary({ data }: { data: Case }) {
     [t.fields.deposit, formatUZS(b.deposit_amount, locale)],
     [t.fields.depositStatus, dict.deposit.statuses[b.deposit_status]],
   ];
+  if (b.refund_amount !== null) rows.push([t.fields.refund, formatUZS(b.refund_amount, locale)]);
   return (
     <AdminCard title={dict.admin.disputes.booking}>
       <p className="mb-3 font-medium">{b.listing.title}</p>
@@ -264,7 +265,15 @@ function Actions({ data, adminId }: { data: Case; adminId: string }) {
   );
 }
 
-const EMPTY: ResolveForm = { resolution: "", outcome: "COMPLETED", depositDecision: "", awarded: "", decision: "" };
+const EMPTY: ResolveForm = {
+  resolution: "",
+  outcome: "",
+  refundPartial: false,
+  refund: "",
+  depositDecision: "",
+  awarded: "",
+  decision: "",
+};
 
 function ResolveFormView({
   data,
@@ -284,6 +293,7 @@ function ResolveFormView({
   const [errors, setErrors] = useState<ResolveErrors>({});
   const depositDisputed = data.booking.deposit_status === "DISPUTED";
   const deposit = data.booking.deposit_amount;
+  const total = data.booking.total_amount;
   const resolve = useAdminMutation({
     fn: () =>
       request<AdminDispute>(backendUrl(`/admin/disputes/${data.dispute.id}/resolve`), {
@@ -298,7 +308,7 @@ function ResolveFormView({
   const error = (key: keyof ResolveErrors) => {
     const code = errors[key];
     if (!code) return null;
-    const text = code === "range" ? t.errors.range.replace("{max}", formatUZS(deposit, locale)) : t.errors[code];
+    const text = code === "range" ? t.errors.range.replace("{max}", formatUZS(key === "refund" ? total : deposit, locale)) : t.errors[code];
     return (
       <p id={`${id}-${key}-error`} role="alert" className="text-sm text-destructive">
         {text}
@@ -312,7 +322,7 @@ function ResolveFormView({
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        const found = resolveProblems(form, depositDisputed, deposit);
+        const found = resolveProblems(form, { depositDisputed, depositAmount: deposit, totalAmount: total });
         setErrors(found);
         if (Object.keys(found).length === 0) resolve.mutate(undefined);
       }}
@@ -341,16 +351,56 @@ function ResolveFormView({
         {error("resolution")}
       </div>
 
-      <fieldset className="grid gap-2">
+      <fieldset className="grid gap-2" aria-describedby={describedBy("outcome")}>
         <legend className="mb-1 text-sm font-medium">{t.outcome}</legend>
-        {BOOKING_OUTCOMES.map((o) => (
-          <label key={o} className="flex items-center gap-2 text-sm">
-            <input type="radio" name={`${id}-outcome`} value={o} checked={form.outcome === o} onChange={() => set("outcome", o)} className="accent-primary" />
-            {t.outcomes[o]}
+        {bookingOutcomes(data.dispute.category).map((o) => (
+          <label key={o} className="flex items-start gap-2 text-sm">
+            <input type="radio" name={`${id}-outcome`} value={o} checked={form.outcome === o} onChange={() => set("outcome", o)} className="mt-1 accent-primary" />
+            <span>
+              {t.outcomes[o]}
+              <span className="block text-xs text-muted-foreground">{t.outcomeHints[o]}</span>
+            </span>
           </label>
         ))}
-        {form.outcome === "REFUND_PENDING" && <p className="text-xs text-muted-foreground">{t.outcomeHint}</p>}
+        {error("outcome")}
       </fieldset>
+
+      {form.outcome === "REFUND_PENDING" && (
+        <fieldset className="grid gap-2">
+          <legend className="mb-1 text-sm font-medium">{t.refundSize}</legend>
+          {([false, true] as const).map((partial) => (
+            <label key={String(partial)} className="flex items-center gap-2 text-sm">
+              <input
+                type="radio"
+                name={`${id}-refund-size`}
+                value={partial ? "partial" : "full"}
+                checked={form.refundPartial === partial}
+                onChange={() => set("refundPartial", partial)}
+                className="accent-primary"
+              />
+              {partial ? t.refundPartial : t.refundFull.replace("{amount}", formatUZS(total, locale))}
+            </label>
+          ))}
+          {form.refundPartial && (
+            <div className="grid gap-2">
+              <Label htmlFor={`${id}-refund`}>{t.refundAmount}</Label>
+              <Input
+                id={`${id}-refund`}
+                inputMode="numeric"
+                value={form.refund}
+                aria-invalid={errors.refund ? true : undefined}
+                aria-describedby={describedBy("refund") ?? `${id}-refund-hint`}
+                onChange={(e) => set("refund", e.target.value)}
+              />
+              {error("refund") ?? (
+                <p id={`${id}-refund-hint`} className="text-xs text-muted-foreground">
+                  {t.refundHint}
+                </p>
+              )}
+            </div>
+          )}
+        </fieldset>
+      )}
 
       {depositDisputed && (
         <fieldset className="grid gap-2" aria-describedby={describedBy("depositDecision")}>

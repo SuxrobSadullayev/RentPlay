@@ -64,6 +64,14 @@ export function tashkentDay(iso: string): string {
   return `${p.year}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}`;
 }
 
+/**
+ * "Kun oxirigacha" muddati qaysi kunga tegishli. Backend uni keyingi kunning 00:00 vaqti qilib yozadi:
+ * "21-dekabr 00:00" deb ko'rsatish chalg'itadi, aslida bu 20-dekabr oxiri.
+ */
+export function deadlineDay(iso: string): string {
+  return tashkentDay(new Date(Date.parse(iso) - 1).toISOString());
+}
+
 /** Toshkent bo'yicha bugungi sana "YYYY-MM-DD" ko'rinishida (backend `clock.today()` bilan bir xil). */
 export function todayInTashkent(now: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(now);

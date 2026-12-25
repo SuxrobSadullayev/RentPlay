@@ -12,6 +12,7 @@ import { useI18n } from "@/i18n/dictionary-provider";
 import { localePath } from "@/i18n/paths";
 import { backendUrl, request } from "@/lib/api/browser";
 import { canMarkRefunded, isOwnCase, type AdminBookingDetail, type AdminPayment } from "@/lib/admin";
+import { closedBy } from "@/lib/bookings";
 import { formatDateTime, formatDay } from "@/lib/dates";
 import { formatUZS } from "@/lib/format";
 import { formatUzPhone } from "@/lib/phone";
@@ -59,6 +60,8 @@ function BookingBody({ booking: b, actorId }: { booking: AdminBookingDetail; act
     [f.deposit, formatUZS(b.deposit_amount, locale)],
     [f.depositStatus, dict.deposit.statuses[b.deposit_status]],
   ];
+  if (b.refund_amount !== null) money.push([f.refund, <strong key="refund">{formatUZS(b.refund_amount, locale)}</strong>]);
+  if (b.host_final_payout_amount !== null) money.push([f.finalPayout, formatUZS(b.host_final_payout_amount, locale)]);
   const dates: [string, ReactNode][] = [
     [f.dates, `${formatDay(b.start_date, locale)} – ${formatDay(b.end_date, locale)} · ${f.days.replace("{n}", String(b.days))}`],
     [t.fulfillment[b.fulfillment], b.fulfillment === "DELIVERY" ? (b.delivery_address ?? "—") : (b.contacts?.pickup_address ?? "—")],
@@ -68,9 +71,12 @@ function BookingBody({ booking: b, actorId }: { booking: AdminBookingDetail; act
   if (b.returned_at) dates.push([f.returned, formatDateTime(b.returned_at, locale)]);
   if (b.completed_at) dates.push([f.completed, formatDateTime(b.completed_at, locale)]);
 
+  const closed = closedBy(b);
+  const closedText =
+    closed === "RENTER" || closed === "HOST" ? t.cancel.replace("{party}", dict.bookings.actors[closed]) : closed && dict.bookings.closedBy[closed];
   const notes = [
     b.rejection_reason && t.rejection.replace("{reason}", b.rejection_reason),
-    b.cancelled_by && `${t.cancel.replace("{party}", dict.bookings.actors[b.cancelled_by])}${b.cancel_reason ? ` — ${b.cancel_reason}` : ""}`,
+    closedText && `${closedText}${b.cancel_reason ? ` — ${b.cancel_reason}` : ""}`,
     b.late_days > 0 && t.lateDays.replace("{n}", String(b.late_days)),
     b.damage_report && t.damage.replace("{text}", b.damage_report),
   ].filter((x): x is string => Boolean(x));
@@ -150,9 +156,12 @@ function BookingBody({ booking: b, actorId }: { booking: AdminBookingDetail; act
   );
 }
 
-/** REFUND_PENDING: admin pulni to'lov tizimida qaytaradi, keyin shu yerda qaytarish raqami bilan belgilaydi. */
+/**
+ * REFUND_PENDING: admin aynan `refund_amount`ni yuboradi, keyin shu yerda qaytarish raqami bilan belgilaydi. Payme
+ * kabinetidan faqat to'liq summa qaytariladi (qismanini backend rad etadi), shuning uchun ko'rsatma ikki xil.
+ */
 function RefundNotice({ booking, own }: { booking: AdminBookingDetail; own: boolean }) {
-  const { dict } = useI18n();
+  const { locale, dict } = useI18n();
   const t = dict.admin.bookings;
   const [open, setOpen] = useState(false);
   const refund = useAdminMutation({
@@ -162,12 +171,18 @@ function RefundNotice({ booking, own }: { booking: AdminBookingDetail; own: bool
     invalidate: [adminBookingKey(booking.id), ["admin", "bookings"], ["admin", "payments"], ["admin", "payment"]],
     onSuccess: () => setOpen(false),
   });
+  if (booking.refund_amount === null) return null;
+  const amount = formatUZS(booking.refund_amount, locale);
+  if (booking.status === "REFUNDED") {
+    return <p className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-900">{t.refundSent.replace("{amount}", amount)}</p>;
+  }
   if (!canMarkRefunded(booking.status)) return null;
+  const partial = booking.refund_amount < booking.total_amount;
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
       <p className="flex max-w-xl items-start gap-2">
         <AlertTriangleIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
-        {t.refundPending}
+        {(partial ? t.refundPendingPartial : t.refundPendingFull).replace("{amount}", amount).replace("{total}", formatUZS(booking.total_amount, locale))}
       </p>
       {own ? (
         <p className="text-xs">{dict.admin.ownCase}</p>
@@ -181,7 +196,7 @@ function RefundNotice({ booking, own }: { booking: AdminBookingDetail; own: bool
         open={open}
         kind="refund"
         title={t.refundTitle}
-        text={t.refundText}
+        text={t.refundText.replace("{amount}", amount)}
         label={t.refundReference}
         confirmLabel={t.markRefunded}
         pending={refund.isPending}

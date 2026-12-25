@@ -3,7 +3,7 @@ import type { components } from "@/lib/api/schema";
 /**
  * Bildirishnomalar (TZ 15). Backend matnni o'zbekcha tayyorlab yozadi (`notifications/service.py`, `TEMPLATES`).
  * O'zbek tilida aynan shu matn ko'rsatiladi. Rus tilida `type` bo'yicha lug'atdagi andoza olinadi va
- * sanalar/kunlar backend matnidan ajratib qo'yiladi. Andoza yo'q yoki kerakli raqam topilmasa — backend matni.
+ * sanalar/kunlar/summa backend matnidan ajratib qo'yiladi. Andoza yo'q yoki kerakli raqam topilmasa — backend matni.
  */
 export type Notification = components["schemas"]["NotificationOut"];
 export type NotificationsPage = components["schemas"]["NotificationsPage"];
@@ -22,6 +22,8 @@ export const BELL_SIZE = 8;
 /** Backend sanalar oralig'ini "24.12–26.12" ko'rinishida yozadi. */
 const DATES = /\d{2}\.\d{2}–\d{2}\.\d{2}/;
 const NUMBER = /\d+/;
+/** Summa: "150 000 so'm". */
+const AMOUNT = /(\d[\d\s]*?)\s*so'm/;
 
 export function localizeNotification(
   n: { type: string; title: string; body: string },
@@ -41,10 +43,16 @@ export function localizeNotification(
     if (!days) return original;
     body = body.replace("{days}", days);
   }
+  if (body.includes("{amount}")) {
+    const amount = n.body.match(AMOUNT)?.[1];
+    if (!amount) return original;
+    body = body.replace("{amount}", amount);
+  }
   return { title: template.title, body };
 }
 
-/** Bildirishnoma qaysi sahifaga olib boradi (hozir hammasi bronga bog'langan). */
-export function notificationPath(n: { booking_id: string | null }): string | null {
+/** Bildirishnoma qaysi sahifaga olib boradi: bron sahifasi yoki (adminga) pul qaytarish navbati. */
+export function notificationPath(n: { type: string; booking_id: string | null }): string | null {
+  if (n.type === "admin.refund_pending") return "/admin/bookings?status=REFUND_PENDING";
   return n.booking_id ? `/bookings/${n.booking_id}` : null;
 }

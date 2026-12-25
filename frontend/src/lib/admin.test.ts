@@ -17,6 +17,7 @@ import {
   dateParam,
   canMarkRefunded,
   disputeStatuses,
+  bookingOutcomes,
   disputeActions,
   resolveProblems,
   resolvePayload,
@@ -183,23 +184,59 @@ describe("bronlar va nizolar", () => {
     expect(disputeActions({ status: "RESOLVED", assigned_admin_id: "a" }, "a")).toEqual({ take: false, resolve: false, otherAdmin: false });
   });
 
-  const base: ResolveForm = { resolution: "HOST_FAVOR", outcome: "COMPLETED", depositDecision: "", awarded: "", decision: "Rasmlar zararni tasdiqlaydi" };
+  const base: ResolveForm = {
+    resolution: "HOST_FAVOR",
+    outcome: "COMPLETED",
+    refundPartial: false,
+    refund: "",
+    depositDecision: "",
+    awarded: "",
+    decision: "Rasmlar zararni tasdiqlaydi",
+  };
+  const noDeposit = { depositDisputed: false, depositAmount: 0, totalAmount: 30_000_000 };
 
   it("qaror matni va natija majburiy", () => {
-    expect(resolveProblems(base, false, 0)).toEqual({});
-    expect(resolveProblems({ ...base, resolution: "", decision: "qisqa" }, false, 0)).toEqual({ resolution: "required", decision: "short" });
-    expect(resolveProblems({ ...base, decision: "x".repeat(2001) }, false, 0)).toEqual({ decision: "long" });
+    expect(resolveProblems(base, noDeposit)).toEqual({});
+    expect(resolveProblems({ ...base, resolution: "", decision: "qisqa" }, noDeposit)).toEqual({ resolution: "required", decision: "short" });
+    expect(resolveProblems({ ...base, decision: "x".repeat(2001) }, noDeposit)).toEqual({ decision: "long" });
+    expect(resolveProblems({ ...base, outcome: "" }, noDeposit)).toEqual({ outcome: "required" });
+  });
+
+  it("bron yakuni nizo turiga bog'liq: \"kelmadi\"da ijara bo'lmagan — COMPLETED emas, CANCELLED", () => {
+    expect(bookingOutcomes("RENTER_NO_SHOW")).toEqual(["CANCELLED", "REFUND_PENDING"]);
+    for (const c of ["DAMAGE", "MISSING_ITEMS", "NOT_RETURNED", "NOT_AS_DESCRIBED", "OTHER"] as const) {
+      expect(bookingOutcomes(c)).toEqual(["COMPLETED", "REFUND_PENDING"]);
+    }
+  });
+
+  it("qisman qaytarish: 0 < summa ≤ to'langan summa (300 000 so'm)", () => {
+    const partial: ResolveForm = { ...base, outcome: "REFUND_PENDING", refundPartial: true };
+    for (const refund of ["", "0", "-5", "12.5", "300 001", "abc"]) {
+      expect(resolveProblems({ ...partial, refund }, noDeposit)).toEqual({ refund: "range" });
+    }
+    expect(resolveProblems({ ...partial, refund: "150 000" }, noDeposit)).toEqual({});
+    expect(resolveProblems({ ...partial, refund: "300 000" }, noDeposit)).toEqual({});
+    // To'liq qaytarish yoki boshqa yakun — summa maydoni tekshirilmaydi.
+    expect(resolveProblems({ ...partial, refundPartial: false }, noDeposit)).toEqual({});
+    expect(resolveProblems({ ...partial, outcome: "CANCELLED" }, noDeposit)).toEqual({});
+  });
+
+  it("payload: refund_amount faqat qisman qaytarishda", () => {
+    const refund: ResolveForm = { ...base, outcome: "REFUND_PENDING", refund: "150 000" };
+    expect(resolvePayload({ ...refund, refundPartial: true }, false)).toMatchObject({ booking_outcome: "REFUND_PENDING", refund_amount: 15_000_000 });
+    expect(resolvePayload(refund, false)).not.toHaveProperty("refund_amount");
+    expect(resolvePayload({ ...refund, refundPartial: true, outcome: "CANCELLED" }, false)).not.toHaveProperty("refund_amount");
   });
 
   it("depozit nizoda bo'lsa: qaror majburiy, ushlab qolish 0 < summa ≤ depozit", () => {
-    const deposit = 50_000_000; // 500 000 so'm
-    expect(resolveProblems(base, true, deposit)).toEqual({ depositDecision: "required" });
-    expect(resolveProblems({ ...base, depositDecision: "RETURN" }, true, deposit)).toEqual({});
-    expect(resolveProblems({ ...base, depositDecision: "CLAIM", awarded: "" }, true, deposit)).toEqual({ awarded: "range" });
-    expect(resolveProblems({ ...base, depositDecision: "CLAIM", awarded: "0" }, true, deposit)).toEqual({ awarded: "range" });
-    expect(resolveProblems({ ...base, depositDecision: "CLAIM", awarded: "500 001" }, true, deposit)).toEqual({ awarded: "range" });
-    expect(resolveProblems({ ...base, depositDecision: "CLAIM", awarded: "12.5" }, true, deposit)).toEqual({ awarded: "range" });
-    expect(resolveProblems({ ...base, depositDecision: "CLAIM", awarded: "500 000" }, true, deposit)).toEqual({});
+    const disputed = { ...noDeposit, depositDisputed: true, depositAmount: 50_000_000 }; // 500 000 so'm
+    expect(resolveProblems(base, disputed)).toEqual({ depositDecision: "required" });
+    expect(resolveProblems({ ...base, depositDecision: "RETURN" }, disputed)).toEqual({});
+    expect(resolveProblems({ ...base, depositDecision: "CLAIM", awarded: "" }, disputed)).toEqual({ awarded: "range" });
+    expect(resolveProblems({ ...base, depositDecision: "CLAIM", awarded: "0" }, disputed)).toEqual({ awarded: "range" });
+    expect(resolveProblems({ ...base, depositDecision: "CLAIM", awarded: "500 001" }, disputed)).toEqual({ awarded: "range" });
+    expect(resolveProblems({ ...base, depositDecision: "CLAIM", awarded: "12.5" }, disputed)).toEqual({ awarded: "range" });
+    expect(resolveProblems({ ...base, depositDecision: "CLAIM", awarded: "500 000" }, disputed)).toEqual({});
   });
 
   it("payload: depozit maydonlari faqat kerak bo'lganda, summa tiyinda", () => {
